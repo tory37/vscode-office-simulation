@@ -183,6 +183,7 @@
         <fieldset><legend>Room</legend>
           <select id="sim-scene" aria-label="Scene"></select>
           <label><input type="checkbox" id="sim-daynight" checked> day and night</label>
+          <label>weather <select id="sim-weather"></select></label>
           <label><input type="checkbox" id="sim-races" checked> races</label>
         </fieldset>
         <fieldset><legend>Workers (click one to change his status)</legend>
@@ -359,6 +360,18 @@
       </div>
 
       <div class="demo">
+        <h3>Weather</h3>
+        <p>The weather runs on your clock. A system comes through every hour and a half or so: clouds build, a drizzle or a rain or a thunderstorm comes and goes, and it clears, with a rainbow for a few minutes if the sun is out and low. What comes depends on the scene's climate and the season: snow, sleet, and blizzards in a temperate winter, thunderstorms, hail, and heatwaves in its summer, no snow at the beach, sandstorms and heat in the desert, snow most of the time on the snowfield, and none at all on the moon. Kinds fade into each other over a few minutes, and every open Office has the same weather at the same moment. Outdoors, rain leaves puddles, snow settles and melts, umbrellas come out, leaves blow past in the wind, fog banks drift through, and nothing flies in a storm. The office and library see it through their windows (rain running down the glass, snow, the flash of lightning) and dim under dark clouds, so the screens and lamps matter more. The server room's lights flicker when lightning strikes, and rain up top drips into the cave. The guys say something when it turns and jump at the thunder. <code>officeSim.weather</code> is the forecast (auto), off, or one kind held for good; Change Weather in the title bar sets it. The readout in the corner says what it's doing.</p>
+        <div id="demo-weather"></div>
+        <div class="controls" id="weather-buttons"></div>
+        <div class="controls">
+          <label>Scene <select id="weather-scene"></select></label>
+          <label>Sky <select id="weather-sky"><option value="">clock</option><option value="day">day</option><option value="night">night</option></select></label>
+        </div>
+        <p class="log" id="weather-now"></p>
+      </div>
+
+      <div class="demo">
         <h3>Day and night, and races</h3>
         <p>Outdoor scenes follow the sun for your clock and the moon's real phase. Guys come in 36 races, each as likely as human.</p>
         <div id="demo-world"></div>
@@ -394,7 +407,7 @@
 
     <h3>Your guy</h3>
     <p>You get the station in the middle with two monitors. Between events you take breaks: wander, chat, or go look over a busy guy's shoulder. <code>officeYou</code> scripts each moment of an ERROR, HACK, or DEFENSE event (your pose, line, main monitor, and shake), and the room's one-word reactions. A tint message recolors your second monitor's graph with a sweep.</p>
-    <p>The Office view's title bar has its buttons in this order: Trigger Event, Stop, Quiet, Day / Night, Switch Scene, Chatter, Customize Your Guy, and Settings. Stop ends whatever's playing: the show goes home, an invasion snaps back (everyone up, the mess gone), a gathering breaks up (the desks slide back), visitors say bye, and a scene event ends. Quiet (<code>officeSim.quiet</code>, the bell) keeps shows, visitors, invasions, gatherings, and scene events from coming on their own, in the Office only (a host's own views keep theirs), while Trigger Event still starts any of them. Day / Night makes it night when it's day, or day when it's night, for ten minutes, in every open Office at once; press it again for the clock. Settings opens Settings on <code>officeSim</code>. Trigger Event (<code>officeTriggers</code>) starts anything the Office can play, from one list: the scene events, the invasions, the shows, the gatherings, and a visitor from any department, or Surprise Me for any of them. A keybinding can pass an id like <code>"invasion:zombies"</code>. A scene event picked there goes to the host when one has taken over events (<code>onDidRequestEvent</code>), so Overseer plays it in its own views at the same moment.</p>
+    <p>The Office view's title bar has its buttons in this order: Trigger Event, Stop, Quiet, Day / Night, Change Weather, Switch Scene, Chatter, Customize Your Guy, and Settings. Stop ends whatever's playing: the show goes home, an invasion snaps back (everyone up, the mess gone), a gathering breaks up (the desks slide back), visitors say bye, and a scene event ends. Quiet (<code>officeSim.quiet</code>, the bell) keeps shows, visitors, invasions, gatherings, and scene events from coming on their own, in the Office only (a host's own views keep theirs), while Trigger Event still starts any of them. Day / Night makes it night when it's day, or day when it's night, for ten minutes, in every open Office at once; press it again for the clock. Change Weather sets <code>officeSim.weather</code>: the forecast, off, or one kind to keep. Settings opens Settings on <code>officeSim</code>. Trigger Event (<code>officeTriggers</code>) starts anything the Office can play, from one list: the scene events, the invasions, the shows, the gatherings, and a visitor from any department, or Surprise Me for any of them. A keybinding can pass an id like <code>"invasion:zombies"</code>. A scene event picked there goes to the host when one has taken over events (<code>onDidRequestEvent</code>), so Overseer plays it in its own views at the same moment.</p>
     <p>On its own, the Office plays an event every few minutes (<code>officeSim.events</code>) and moves the tint every 20 to 40 seconds. An extension that plays events or sets the tint itself takes over, so Overseer's views and the Office play the same event at the same moment.</p>
 
     <h3>Visitors and shows</h3>
@@ -408,6 +421,7 @@
 
     <h3>The world</h3>
     <p><code>officeCritters</code> sends a troupe along a clear row from one edge to the other; <code>officeFliers</code> sends a lone flier, a V, a line, or a swarm overhead. Some keep day or night hours, some glow, trail sparks, or cast a shadow. <code>officeDaylight</code> works out the sun's elevation from your clock and a guessed latitude, the moon's real phase, and per scene the sky, stars, and room tint. The webview multiplies the room by a light map that keeps open sky bright and adds pools of light around screens, lamps, and fires.</p>
+    <p><code>officeWeather</code> is the weather, worked out from the time itself so every view agrees without talking to each other. Real time is cut into 90-minute slots, and a hash of the slot and the scene's climate picks a system for each, weighted by the climate (temperate, coastal, polar, arid, or airless for the moon) and how cold the season is where you probably are. A system is a run of kinds with relative lengths, like cloudy, overcast, rain, thunderstorm, rain, cloudy. Neighbors of the same kind join up, and each change fades over four minutes. Each kind is a set of levels (cloud cover, gloom, rain, snow, hail, fog, wind and its direction, sand, heat, lightning), so a fade blends them, and the view draws from the levels, not the kind. Lightning strikes are hashed from 1.5-second ticks, so a flash and its bolt land at the same moment everywhere, with the thunder a little after. The ground is the last two hours played forward: puddles dry over about forty minutes, and snow builds, then melts in rain, heat, or a mild season. <code>weatherLight</code> turns the scene's light into the light under the weather: clouds grey the sky and hide the stars, dark clouds dim the room as much as the scene sees the sky, sand and heat warm it, and a strike lights it up, or dips the server room's lights. The view draws clouds, the bolt, and rainbows in the back row's sky, the weather in the office and library windows, and rain, snow, hail, fog, sand, shimmer, and leaves over outdoor rooms, under the light map so night dims them.</p>
 
     <h3>Talking</h3>
     <p><code>officePhrases</code> holds what they say: small talk and scene lines, exchanges the other guy answers, mutters while typing, and musings while idle. <code>officeChatter</code> decides what shows: in tidy, a few bubbles at once by room width, ranked so your lines and visitors go first, and a shown bubble keeps its slot until its line ends. Lines that must be seen always get a bubble. Bubbles are lifted out of each other's way, so they never overlap.</p>
@@ -675,6 +689,7 @@ npx serve docs      # or any static server, then open the page</code></pre>
   const simToggle = (id, key) => document.getElementById(id).addEventListener("change", (event) => sim.set({ [key]: event.target.checked }));
   simSelect("sim-scene", SITE.scenes, "office", "scene");
   simToggle("sim-daynight", "dayNight");
+  simSelect("sim-weather", [{ id: "auto", label: "forecast" }, { id: "off", label: "off" }, ...SITE.weathers], "auto", "weather");
   simToggle("sim-races", "races");
   simSelect("sim-activities", SITE.activityLevels, "some", "activities");
   simSelect("sim-activity-swaps", SITE.activitySwaps, "normal", "activitySwaps");
@@ -857,6 +872,27 @@ npx serve docs      # or any static server, then open the page</code></pre>
   const talk = document.getElementById("talk");
   options(talk, SITE.talkFrequencies, "often");
   talk.addEventListener("change", () => chatter.set({ talk: talk.value }));
+
+  // Weather.
+  const skies = new OfficeDemo(document.getElementById("demo-weather"), { scene: "field", weather: "auto", agents: workers(["idle", "working", "idle", "idle", "working", "idle"]), visitors: "off" });
+  const weatherButtons = document.getElementById("weather-buttons");
+  const weatherNow = document.getElementById("weather-now");
+  const showWeather = (id) => {
+    const kind = SITE.weathers.find((item) => item.id === id);
+    weatherNow.textContent = id === "auto" ? "the forecast for your clock right now." : `${kind.label}: ${kind.description}.`;
+  };
+  const weatherButton = (label, id) => {
+    const element = button(label, () => { skies.set({ weather: id }); pressed(weatherButtons, element); showWeather(id); });
+    if (id === "auto") element.setAttribute("aria-pressed", "true");
+    weatherButtons.appendChild(element);
+  };
+  weatherButton("Forecast", "auto");
+  for (const kind of SITE.weathers) weatherButton(kind.label, kind.id);
+  showWeather("auto");
+  const weatherScene = document.getElementById("weather-scene");
+  options(weatherScene, SITE.scenes.filter((scene) => scene.climate !== "airless"), "field");
+  weatherScene.addEventListener("change", () => skies.set({ scene: weatherScene.value }));
+  document.getElementById("weather-sky").addEventListener("change", (event) => skies.set({ sky: event.target.value || null }));
 
   // Day and night, and races.
   const world = new OfficeDemo(document.getElementById("demo-world"), { scene: "field", agents: workers(["idle", "working", "idle", "idle", "working"]) });

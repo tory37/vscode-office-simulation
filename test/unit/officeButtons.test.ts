@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as vscode from "vscode";
 import { isNight, NIGHT_SKY, DAYTIME_SKY, skyToggle } from "../../src/officeDaylight";
 import { OfficeDirector } from "../../src/officeDirector";
-import { OfficePanelProvider, SKY_OVERRIDE_MS } from "../../src/officePanel";
+import { OfficePanelProvider, registerOfficeCommands, SKY_OVERRIDE_MS } from "../../src/officePanel";
 import { buildOfficeLayout } from "../../src/officeLayout";
 import { createOffice, sendVisitorsHome, stepOffice, syncOffice, visitorAgents, visitorArrives } from "../../src/officeSim";
 import { seededRandom } from "../../src/pixelGuy";
@@ -19,6 +19,7 @@ function openOffice(): { office: OfficePanelProvider; view: FakeWebviewView } {
 afterEach(() => {
   vi.useRealTimers();
   fake.settings.delete("officeSim.quiet");
+  fake.settings.delete("officeSim.weather");
 });
 
 describe("the Office's buttons", () => {
@@ -40,6 +41,20 @@ describe("the Office's buttons", () => {
     office.toggleSky(noon);
     expect(office.toggleSky(noon)).toBeUndefined();
     expect(view.last("office")).toMatchObject({ sky: null });
+    office.dispose();
+  });
+
+  it("sends the weather setting to the view, and Change Weather sets it", async () => {
+    const { office, view } = openOffice();
+    expect(view.last("office")).toMatchObject({ weather: "auto" });
+    const disposables = registerOfficeCommands(office);
+    await fake.registered.get("officeSim.changeWeather")?.("storm");
+    expect(fake.settings.get("officeSim.weather")).toBe("storm");
+    expect(view.last("office")).toMatchObject({ weather: "storm" });
+    // Not a weather: it asks instead (and the test's picker cancels).
+    await fake.registered.get("officeSim.changeWeather")?.("tornado");
+    expect(fake.settings.get("officeSim.weather")).toBe("storm");
+    disposables.forEach((disposable) => disposable.dispose());
     office.dispose();
   });
 

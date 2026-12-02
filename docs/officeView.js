@@ -434,6 +434,9 @@
     library: 0.32,
     rooftop: 1
   };
+  function sceneExposure(scene) {
+    return SCENE_EXPOSURE[scene];
+  }
   function sceneLight(scene, sky) {
     const sunUp = sky.sun.elevation;
     const exposure = SCENE_EXPOSURE[scene];
@@ -3866,12 +3869,12 @@
   var CUP = "#FFFFFF";
   var OUTLINE = "#14141C";
   function hashSeed(text) {
-    let hash = 2166136261;
+    let hash2 = 2166136261;
     for (let index = 0; index < text.length; index++) {
-      hash ^= text.charCodeAt(index);
-      hash = Math.imul(hash, 16777619);
+      hash2 ^= text.charCodeAt(index);
+      hash2 = Math.imul(hash2, 16777619);
     }
-    return hash >>> 0;
+    return hash2 >>> 0;
   }
   function seededRandom(seed) {
     let state2 = seed >>> 0;
@@ -6286,6 +6289,22 @@
       }
     }
     return watchers;
+  }
+  function remarkOnWeather(state2, lines, count, random2, lookUp = false) {
+    if (lines.length === 0) {
+      return [];
+    }
+    const free = state2.agents.filter((agent) => agent.status !== "working" && agent.mode !== "sleep" && !agent.leaving && agent.bubble === void 0 && agent.crew === void 0 && agent.performer === void 0 && !inInvasion(agent));
+    const speakers = [];
+    while (speakers.length < count && free.length > 0) {
+      const [agent] = free.splice(Math.floor(random2() * free.length) % free.length, 1);
+      say(state2, agent, lines[Math.floor(random2() * lines.length) % lines.length], 1.8);
+      if (lookUp && !SEATED_MODES.has(agent.mode) && agent.mode !== "play") {
+        agent.watch = { facing: "up", until: state2.time + between(random2, 1, 1.8) };
+      }
+      speakers.push(agent.id);
+    }
+    return speakers;
   }
   var ACTIVITY_FRAME_RATE = { build: 3, punch: 2.5, lift: 0.7, yoga: 0.25, walk: 7, type: 5, cheer: 3, talk: 4 };
   function activityPose(agent, kind, time, phase) {
@@ -11205,15 +11224,15 @@
     return row;
   }
   function toggle(text, checked, onChange, disabled = false) {
-    const wrap2 = document.createElement("label");
-    wrap2.className = "maker-toggle";
+    const wrap3 = document.createElement("label");
+    wrap3.className = "maker-toggle";
     const input = document.createElement("input");
     input.type = "checkbox";
     input.checked = checked;
     input.disabled = disabled;
     input.addEventListener("change", () => onChange(input.checked));
-    wrap2.append(input, document.createTextNode(` ${text}`));
-    return wrap2;
+    wrap3.append(input, document.createTextNode(` ${text}`));
+    return wrap3;
   }
 
   // src/officeView/palettes.ts
@@ -12855,9 +12874,764 @@
     }
   }
 
-  // src/officeView/scenery.ts
+  // src/officeWeather.ts
+  var WEATHER_KINDS = [
+    "clear",
+    "cloudy",
+    "overcast",
+    "fog",
+    "drizzle",
+    "rain",
+    "storm",
+    "hail",
+    "sleet",
+    "snow",
+    "blizzard",
+    "windy",
+    "sandstorm",
+    "heatwave"
+  ];
+  var WEATHER = {
+    clear: {
+      label: "Clear",
+      description: "a few small clouds drifting by",
+      levels: { cover: 0.12 },
+      lines: ["Sun's out!", "Nice out now.", "Cleared right up.", "Blue skies.", "Finally."]
+    },
+    cloudy: {
+      label: "Cloudy",
+      description: "clouds come and go over the sun",
+      levels: { cover: 0.5, gloom: 0.08 },
+      lines: ["Clouding over.", "Bit grey.", "Here come the clouds."]
+    },
+    overcast: {
+      label: "Overcast",
+      description: "one grey sheet of cloud, a little dim",
+      levels: { cover: 1, gloom: 0.32 },
+      lines: ["Grey day.", "Gloomy out.", "No sun today."]
+    },
+    fog: {
+      label: "Fog",
+      description: "banks of fog drift through and hide the sky",
+      levels: { cover: 0.75, gloom: 0.22, fog: 1 },
+      lines: ["Pea soup out there.", "Where'd everything go?", "Foggy!", "Can't see a thing."]
+    },
+    drizzle: {
+      label: "Drizzle",
+      description: "a fine rain, a few puddles",
+      levels: { cover: 1, gloom: 0.38, rain: 0.3, wind: 0.08 },
+      lines: ["Bit drizzly.", "Spitting out.", "Is that rain?"]
+    },
+    rain: {
+      label: "Rain",
+      description: "steady rain, puddles, umbrellas out",
+      levels: { cover: 1, gloom: 0.5, rain: 0.7, wind: 0.25 },
+      lines: ["Raining again.", "Good coding weather.", "Anyone bring an umbrella?", "Listen to that rain.", "Here it comes."]
+    },
+    storm: {
+      label: "Thunderstorm",
+      description: "heavy rain, dark sky, lightning and thunder",
+      levels: { cover: 1, gloom: 0.75, rain: 1, wind: 0.6, lightning: 1 },
+      lines: ["Storm's here.", "That's a big one.", "Save your work!", "Whoa, it's coming down."]
+    },
+    hail: {
+      label: "Hail",
+      description: "ice bouncing off everything, now and then a flash",
+      levels: { cover: 1, gloom: 0.62, rain: 0.35, hail: 1, wind: 0.45, lightning: 0.35 },
+      lines: ["Hail!", "Is that ice?", "Ow! Ow!", "My car!"]
+    },
+    sleet: {
+      label: "Sleet",
+      description: "half rain, half snow",
+      levels: { cover: 1, gloom: 0.45, rain: 0.45, snow: 0.35, wind: 0.3 },
+      lines: ["Ugh, sleet.", "Can't decide what it wants to be.", "Slushy out."]
+    },
+    snow: {
+      label: "Snow",
+      description: "flakes drifting down; outside, the ground goes white",
+      levels: { cover: 1, gloom: 0.3, snow: 0.6, wind: 0.12 },
+      lines: ["Snow!", "It's snowing!", "Snow day?", "Look at it come down."]
+    },
+    blizzard: {
+      label: "Blizzard",
+      description: "snow sideways in a howling wind",
+      levels: { cover: 1, gloom: 0.55, snow: 1, wind: 1, fog: 0.35 },
+      lines: ["We're snowed in.", "Can't see the door!", "Nobody's going home tonight."]
+    },
+    windy: {
+      label: "Windy",
+      description: "clouds racing, leaves and litter blowing past",
+      levels: { cover: 0.35, wind: 0.9 },
+      lines: ["Windy one.", "Hold onto your papers!", "Blowing a gale."]
+    },
+    sandstorm: {
+      label: "Sandstorm",
+      description: "sand blowing through in an orange haze",
+      levels: { cover: 0.4, gloom: 0.4, sand: 1, wind: 1 },
+      lines: ["Sand in everything.", "Cover the keyboards!", "Not again."]
+    },
+    heatwave: {
+      label: "Heatwave",
+      description: "not a cloud, a warm glow, the air shimmers",
+      levels: { cover: 0, heat: 1 },
+      lines: ["It's roasting.", "Is the AC on?", "I'm melting.", "Too hot to code."]
+    }
+  };
+  var THUNDER_LINES = ["Whoa!", "That was close!", "Eek!", "Did the power blink?", "One Mississippi...", "Yikes."];
+  var LEVEL_KEYS = ["cover", "gloom", "rain", "snow", "hail", "fog", "wind", "sand", "heat", "lightning"];
+  function weatherLevels(kind) {
+    const levels = WEATHER[kind].levels;
+    return { cover: 0, gloom: 0, rain: 0, snow: 0, hail: 0, fog: 0, wind: 0, sand: 0, heat: 0, lightning: 0, ...levels };
+  }
+  function isWeatherKind(value) {
+    return WEATHER_KINDS.includes(value);
+  }
+  function weatherSetting(value) {
+    return value === "off" || isWeatherKind(value) ? value : "auto";
+  }
+  var SCENE_CLIMATES = {
+    office: "temperate",
+    serverRoom: "temperate",
+    forest: "temperate",
+    field: "temperate",
+    riverbed: "temperate",
+    cave: "temperate",
+    moon: "airless",
+    beach: "coastal",
+    snowfield: "polar",
+    desert: "arid",
+    reef: "coastal",
+    library: "temperate",
+    rooftop: "temperate"
+  };
+  function sceneClimate(scene) {
+    return SCENE_CLIMATES[scene];
+  }
+  var SYSTEMS = {
+    fair: [["clear", 1]],
+    fairClouds: [["clear", 1], ["cloudy", 1.5], ["clear", 1]],
+    grey: [["cloudy", 1], ["overcast", 2], ["drizzle", 1.5], ["overcast", 1], ["cloudy", 1]],
+    showers: [["cloudy", 1], ["rain", 1], ["cloudy", 0.8], ["drizzle", 0.6], ["rain", 1], ["cloudy", 1]],
+    thunder: [["cloudy", 0.8], ["overcast", 0.7], ["rain", 0.8], ["storm", 1.8], ["rain", 0.8], ["cloudy", 1]],
+    hailstorm: [["cloudy", 0.8], ["overcast", 0.6], ["storm", 1], ["hail", 0.8], ["storm", 0.6], ["rain", 0.8], ["cloudy", 1]],
+    fog: [["fog", 2], ["cloudy", 1], ["clear", 1]],
+    blustery: [["windy", 1.5], ["cloudy", 1], ["windy", 1]],
+    snow: [["overcast", 1], ["snow", 3], ["cloudy", 1]],
+    blizzard: [["overcast", 0.8], ["snow", 1], ["blizzard", 2], ["snow", 1], ["cloudy", 0.8]],
+    sleet: [["overcast", 1], ["sleet", 1.5], ["snow", 1], ["cloudy", 1]],
+    sandstorm: [["windy", 1], ["sandstorm", 2], ["windy", 1], ["clear", 1]],
+    heat: [["clear", 1], ["heatwave", 3], ["clear", 1]]
+  };
+  function systemWeights(climate, cold) {
+    const warm = 1 - cold;
+    const over = (value, from) => Math.max(0, value - from) / (1 - from);
+    switch (climate) {
+      case "temperate":
+        return [
+          ["fair", 3],
+          ["fairClouds", 3],
+          ["grey", 2 + cold],
+          ["showers", 2.5],
+          ["thunder", 0.4 + 2 * warm],
+          ["hailstorm", 0.2 + 0.5 * warm],
+          ["fog", 1 + cold],
+          ["blustery", 1.5],
+          ["snow", 4 * over(cold, 0.5)],
+          ["blizzard", 2 * over(cold, 0.7)],
+          ["sleet", 1.5 * over(cold, 0.45)],
+          ["heat", 2.5 * over(warm, 0.7)]
+        ];
+      case "coastal":
+        return [
+          ["fair", 4],
+          ["fairClouds", 3],
+          ["grey", 1],
+          ["showers", 2.5],
+          ["thunder", 1 + warm],
+          ["hailstorm", 0.2],
+          ["fog", 1.5],
+          ["blustery", 2],
+          ["heat", 1.5 * over(warm, 0.5)]
+        ];
+      case "polar":
+        return [
+          ["fair", 2],
+          ["fairClouds", 2],
+          ["grey", 1],
+          ["snow", 4],
+          ["blizzard", 2],
+          ["fog", 1.5],
+          ["blustery", 1.5],
+          ["sleet", 0.6 * warm]
+        ];
+      case "arid":
+        return [
+          ["fair", 6],
+          ["fairClouds", 2],
+          ["heat", 1 + 3 * warm],
+          ["sandstorm", 2],
+          ["blustery", 2],
+          ["thunder", 0.4],
+          ["showers", 0.3]
+        ];
+      case "airless":
+        return [["fair", 1]];
+    }
+  }
+  function seasonColdness(date) {
+    const turn = guessLatitude(date) < 0 ? 0.5 : 0;
+    return (1 + Math.cos(2 * Math.PI * ((dayOfYear(date) - 15) / 365 - turn))) / 2;
+  }
+  var SYSTEM_MS = 90 * 6e4;
+  var BLEND_MS = 4 * 6e4;
+  var RAINBOW_MS = 10 * 6e4;
+  var WET = /* @__PURE__ */ new Set(["drizzle", "rain", "storm", "hail"]);
+  function hash(...values) {
+    let state2 = 625341585;
+    for (const value of values) {
+      state2 = Math.imul(state2 ^ (value | 0), 2246822507);
+      state2 ^= state2 >>> 13;
+      state2 = Math.imul(state2, 3266489909);
+      state2 ^= state2 >>> 16;
+    }
+    return (state2 >>> 0) / 4294967296;
+  }
+  var CLIMATE_SALT = { temperate: 11, coastal: 23, polar: 37, arid: 53, airless: 71 };
+  function systemAt(slot, climate, cold) {
+    const weights = systemWeights(climate, cold).filter(([, weight]) => weight > 0);
+    const total = weights.reduce((sum, [, weight]) => sum + weight, 0);
+    let roll = hash(slot, CLIMATE_SALT[climate]) * total;
+    for (const [id, weight] of weights) {
+      roll -= weight;
+      if (roll < 0) {
+        return id;
+      }
+    }
+    return weights[weights.length - 1][0];
+  }
+  function stagesOf(slot, climate, cold) {
+    const system = SYSTEMS[systemAt(slot, climate, cold)];
+    const total = system.reduce((sum, [, length]) => sum + length, 0);
+    const windSign = hash(slot, CLIMATE_SALT[climate], 5) < 0.5 ? -1 : 1;
+    const stages = [];
+    let start = slot * SYSTEM_MS;
+    for (const [kind, length] of system) {
+      const end = start + length / total * SYSTEM_MS;
+      stages.push({ kind, start, end, windSign });
+      start = end;
+    }
+    stages[stages.length - 1].end = (slot + 1) * SYSTEM_MS;
+    return stages;
+  }
+  function levelsOf(stage) {
+    const levels = weatherLevels(stage.kind);
+    return { ...levels, wind: levels.wind * stage.windSign };
+  }
+  function blend(first, second, amount) {
+    const result = { ...first };
+    for (const key of LEVEL_KEYS) {
+      result[key] = first[key] + (second[key] - first[key]) * amount;
+    }
+    return result;
+  }
+  function smooth(value) {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * (3 - 2 * t);
+  }
+  function forecastAt(time, climate, cold) {
+    const slot = Math.floor(time / SYSTEM_MS);
+    const stages = [...stagesOf(slot - 1, climate, cold), ...stagesOf(slot, climate, cold), ...stagesOf(slot + 1, climate, cold)];
+    const runs = [];
+    for (const stage2 of stages) {
+      const last = runs[runs.length - 1];
+      if (last !== void 0 && last.kind === stage2.kind && last.windSign === stage2.windSign) {
+        last.end = stage2.end;
+      } else {
+        runs.push({ ...stage2 });
+      }
+    }
+    const index = runs.findIndex((stage2) => time >= stage2.start && time < stage2.end);
+    const stage = runs[index];
+    let levels = levelsOf(stage);
+    const previous = runs[index - 1];
+    const next = runs[index + 1];
+    const half = BLEND_MS / 2;
+    if (previous !== void 0 && time - stage.start < half) {
+      levels = blend(levelsOf(previous), levels, smooth(0.5 + (time - stage.start) / BLEND_MS));
+    } else if (next !== void 0 && stage.end - time < half) {
+      levels = blend(levels, levelsOf(next), smooth(0.5 - (stage.end - time) / BLEND_MS));
+    }
+    let rainbow = 0;
+    if ((stage.kind === "clear" || stage.kind === "cloudy") && previous !== void 0 && WET.has(previous.kind)) {
+      const age = time - stage.start;
+      rainbow = smooth((age - half * 0.5) / 6e4) * smooth((RAINBOW_MS - age) / (3 * 6e4));
+    }
+    return { kind: stage.kind, ...levels, rainbow };
+  }
+  function steadyWeather(kind) {
+    return { kind, ...weatherLevels(kind), rainbow: 0 };
+  }
+  function weatherNow(setting, scene, date) {
+    const climate = sceneClimate(scene);
+    if (climate === "airless") {
+      return steadyWeather("clear");
+    }
+    if (setting === "off") {
+      return steadyWeather(scene === "snowfield" ? "snow" : "clear");
+    }
+    if (setting !== "auto") {
+      return steadyWeather(setting);
+    }
+    return forecastAt(date.getTime(), climate, seasonColdness(date));
+  }
+  var GROUND_STEP_MS = 2 * 6e4;
+  var GROUND_HISTORY_MS = 2 * 60 * 6e4;
+  function groundAt(time, climate, cold) {
+    let wet = 0;
+    let snow = 0;
+    for (let at = time - GROUND_HISTORY_MS; at <= time; at += GROUND_STEP_MS) {
+      const weather2 = forecastAt(at, climate, cold);
+      const minutes = GROUND_STEP_MS / 6e4;
+      const water = Math.min(1, weather2.rain * 1.2 + weather2.hail * 0.5);
+      wet = Math.max(water, wet - minutes / 40, 0);
+      const melt = (weather2.rain * 2 + weather2.heat * 3 + Math.max(0, 0.6 - cold) + 0.15) * (minutes / 60);
+      snow = Math.max(0, Math.min(1, snow + weather2.snow * (minutes / 15) - melt));
+    }
+    return { wet: climate === "arid" ? Math.min(wet, 0.3) : wet, snow };
+  }
+  function steadyGround(weather2) {
+    return { wet: Math.min(1, weather2.rain * 1.2 + weather2.hail * 0.5), snow: weather2.snow > 0.5 ? 1 : weather2.snow };
+  }
+  var STRIKE_TICK_MS = 1500;
+  var STRIKE_CHANCE = 0.09;
+  function strikeIn(tick, lightning) {
+    if (lightning <= 0 || hash(tick, 7) >= lightning * STRIKE_CHANCE) {
+      return void 0;
+    }
+    return { id: tick, at: (tick + hash(tick, 13) * 0.8) * STRIKE_TICK_MS, x: 0.1 + hash(tick, 17) * 0.8 };
+  }
+  function lightningAt(time, lightning) {
+    const tick = Math.floor(time / STRIKE_TICK_MS);
+    let flash2 = 0;
+    let latest;
+    for (const candidate of [tick - 1, tick]) {
+      const strike3 = strikeIn(candidate, lightning);
+      if (strike3 === void 0 || strike3.at > time) {
+        continue;
+      }
+      latest = strike3;
+      flash2 = Math.max(flash2, flashAt((time - strike3.at) / 1e3));
+    }
+    return { flash: flash2, strike: latest };
+  }
+  function flashAt(age) {
+    if (age < 0.06) {
+      return 1;
+    }
+    if (age < 0.12) {
+      return 0.25;
+    }
+    if (age < 0.2) {
+      return 0.85;
+    }
+    return 0.85 * Math.exp(-(age - 0.2) * 7);
+  }
+  var THUNDER_DELAY = 1.2;
+  function grounded(weather2) {
+    return weather2.rain > 0.6 || weather2.hail > 0.3 || weather2.snow > 0.8 || weather2.sand > 0.5 || Math.abs(weather2.wind) > 0.85;
+  }
+  function umbrellaWeather(weather2) {
+    return weather2.rain + weather2.hail * 0.6 + weather2.snow * 0.3 > 0.4;
+  }
+  function weatherLight(scene, light2, weather2, flash2 = 0) {
+    const exposure = sceneExposure(scene);
+    if (sceneClimate(scene) === "airless") {
+      return light2;
+    }
+    if (scene === "serverRoom" || scene === "cave") {
+      const dip = scene === "serverRoom" ? flash2 * 0.55 : 0;
+      return dip > 0.01 ? { ...light2, ambient: multiply(light2.ambient, mix("#FFFFFF", "#2A3246", dip)), darkness: Math.max(light2.darkness, dip) } : light2;
+    }
+    const reach = scene === "reef" ? 0.6 : Math.sqrt(exposure);
+    const cover = weather2.cover;
+    const grey = greyOf(light2.sky, 1 - weather2.gloom * 0.45);
+    let sky = mix(light2.sky, grey, Math.pow(cover, 1.3) * 0.9);
+    sky = mix(sky, multiply("#D0D4D8", greyOf(light2.sky, 1)), weather2.fog * 0.6);
+    sky = mix(sky, multiply("#D9A35E", greyOf(light2.sky, 1.15)), weather2.sand * 0.75);
+    sky = mix(sky, "#F4E6B8", weather2.heat * 0.2 * (1 - light2.stars));
+    const cloud = mix(light2.cloud, mix(greyOf(light2.cloud, 0.55), "#4A505C", 0.3), weather2.gloom * 0.9);
+    const stars = light2.stars * Math.pow(1 - cover, 2) * (1 - weather2.fog) * (1 - weather2.sand);
+    const dim = Math.min(1, weather2.gloom * 0.5 + weather2.fog * 0.08) * reach;
+    let ambient = multiply(light2.ambient, mix("#FFFFFF", "#5C6678", Math.min(1, dim * 1.5)));
+    ambient = multiply(ambient, mix("#FFFFFF", "#E8B070", weather2.sand * 0.55 * reach));
+    ambient = multiply(ambient, mix("#FFFFFF", "#FFE2B8", weather2.heat * 0.3 * reach));
+    let darkness = Math.min(0.88, 1 - (1 - light2.darkness) * (1 - dim));
+    const lit = flash2 * reach;
+    if (lit > 0.01) {
+      ambient = mix(ambient, "#F2F4FF", lit * 0.85);
+      darkness *= 1 - lit * 0.85;
+      sky = mix(sky, "#E6EAFF", flash2 * 0.8);
+    }
+    return { ...light2, ambient, darkness, sky, cloud, stars, sun: light2.sun };
+  }
+  function greyOf(hex, scale2) {
+    const value = parseInt(hex.slice(1), 16);
+    const luma = 0.3 * (value >> 16 & 255) + 0.59 * (value >> 8 & 255) + 0.11 * (value & 255);
+    const level = Math.max(0, Math.min(255, Math.round(luma * scale2)));
+    return `#${(1 << 24 | level << 16 | level << 8 | level).toString(16).slice(1).toUpperCase()}`;
+  }
+  function multiply(first, second) {
+    const a = parseInt(first.slice(1), 16);
+    const b = parseInt(second.slice(1), 16);
+    const channel = (shift) => Math.round((a >> shift & 255) * (b >> shift & 255) / 255);
+    return `#${(1 << 24 | channel(16) << 16 | channel(8) << 8 | channel(0)).toString(16).slice(1).toUpperCase()}`;
+  }
+  function weatherWord(weather2) {
+    return weather2.kind === "clear" ? void 0 : WEATHER[weather2.kind].label.toLowerCase();
+  }
+
+  // src/officeView/weather.ts
   var TILE5 = 16;
   var noise = (value) => {
+    const wave = Math.sin(value * 12.9898) * 43758.5453;
+    return wave - Math.floor(wave);
+  };
+  function wrap2(value, span) {
+    return (value % span + span) % span;
+  }
+  function bodyVisibility(weather2) {
+    return Math.max(0, Math.min(1, 1 - (weather2.cover - 0.55) / 0.35)) * (1 - weather2.fog * 0.8) * (1 - weather2.sand * 0.6);
+  }
+  function drawClouds(kit2, weather2, width2, seconds, color) {
+    const { rect: rect2, context: context2 } = kit2;
+    const speed = 1.5 + weather2.wind * 14;
+    const count = Math.ceil(width2 / 70 * (0.6 + weather2.cover * 3));
+    const span = width2 + 30;
+    for (let cloud = 0; cloud < count; cloud++) {
+      const size = 0.8 + noise(cloud * 5) * 0.6 + weather2.cover * 0.7;
+      const cloudWidth = Math.round(9 * size);
+      const x = Math.floor(wrap2(seconds * speed * (0.7 + noise(cloud * 3) * 0.6) + cloud * span / count + noise(cloud) * 30, span) - 15);
+      const y = 1 + cloud % 3 + Math.floor(noise(cloud * 11) * 2);
+      rect2(x, y + 1, cloudWidth, 2, color);
+      rect2(x + 2, y, Math.max(2, cloudWidth - 5), 1, color);
+      if (size > 1.3) {
+        rect2(x + 1, y + 3, cloudWidth - 2, 1, color);
+      }
+    }
+    const deck = (weather2.cover - 0.6) / 0.4;
+    if (deck > 0) {
+      context2.globalAlpha = Math.min(1, deck);
+      rect2(0, 0, width2, 3, color);
+      for (let x = 0; x < width2; x += 3) {
+        const drift = Math.floor(x + seconds * speed);
+        rect2(x, 3, 3, 1 + Math.floor(noise(Math.floor(drift / 3)) * 3), color);
+      }
+      context2.globalAlpha = 1;
+    }
+  }
+  function drawRainbow(kit2, strength, width2, sunX) {
+    if (strength <= 0.02) {
+      return;
+    }
+    const { rect: rect2, context: context2 } = kit2;
+    const colors = ["#FF5A5A", "#FFA94D", "#FFE066", "#69DB7C", "#4DABF7", "#9775FA"];
+    const centerX = Math.round(width2 - sunX);
+    const centerY = 22;
+    context2.globalAlpha = strength * 0.5;
+    colors.forEach((color, band) => {
+      const radius = 24 - band;
+      for (let dx = -radius; dx <= radius; dx++) {
+        const y = Math.round(centerY - Math.sqrt(radius * radius - dx * dx));
+        if (y < TILE5) {
+          rect2(centerX + dx, y, 1, 1, color);
+        }
+      }
+    });
+    context2.globalAlpha = 1;
+  }
+  function drawBolt(kit2, strike3, width2, age, bottom) {
+    if (age < 0 || age > 0.28 || age > 0.07 && age < 0.13) {
+      return;
+    }
+    const { rect: rect2 } = kit2;
+    let x = Math.round(strike3.x * width2);
+    for (let y = 0; y < bottom; y++) {
+      rect2(x, y, 1, 1, "#FFFFFF");
+      if (y % 3 === 2) {
+        x += noise(strike3.id * 7 + y) < 0.5 ? -1 : 1;
+        rect2(x, y, 1, 1, "#DDE6FF");
+      }
+      if (y === 4) {
+        for (let branch = 1; branch < 4; branch++) {
+          rect2(x + branch, y + branch, 1, 1, "#C8D4FF");
+        }
+      }
+    }
+  }
+  function drawPaneWeather(kit2, left, top, paneWidth, paneHeight, weather2, seconds, cloud, flash2) {
+    const { rect: rect2, context: context2 } = kit2;
+    context2.save();
+    context2.beginPath();
+    context2.rect(left, top, paneWidth, paneHeight);
+    context2.clip();
+    if (weather2.cover > 0.4) {
+      context2.globalAlpha = Math.min(1, (weather2.cover - 0.4) / 0.5);
+      rect2(left, top, paneWidth, 2, cloud);
+      for (let x = 0; x < paneWidth; x += 2) {
+        rect2(left + x, top + 2, 2, Math.floor(noise(left + x + Math.floor(seconds * (0.3 + Math.abs(weather2.wind)))) * 3), cloud);
+      }
+    }
+    const tilt = weather2.wind * 0.6;
+    if (weather2.rain > 0.05) {
+      context2.globalAlpha = 0.45 + weather2.rain * 0.35;
+      const drops = Math.ceil(weather2.rain * 6);
+      for (let drop = 0; drop < drops; drop++) {
+        const fall = wrap2(seconds * (40 + noise(drop + left) * 20) + noise(drop * 3 + left) * paneHeight * 2, paneHeight + 4) - 3;
+        const x = Math.floor(wrap2(noise(drop * 7 + left) * paneWidth + fall * tilt, paneWidth));
+        rect2(left + x, top + Math.floor(fall), 1, 2 + Math.round(weather2.rain), "#C4DAF2");
+      }
+      for (let bead = 0; bead < 2; bead++) {
+        const slide = wrap2(seconds * (2 + bead) + noise(bead + left) * paneHeight, paneHeight);
+        rect2(left + 2 + Math.floor(noise(bead * 9 + left) * (paneWidth - 4)), top + Math.floor(slide), 1, 1, "#E8F2FF");
+      }
+    }
+    if (weather2.snow > 0.05 || weather2.hail > 0.05) {
+      context2.globalAlpha = 0.9;
+      const flakes = Math.ceil((weather2.snow + weather2.hail) * 5);
+      for (let flake = 0; flake < flakes; flake++) {
+        const fall = wrap2(seconds * (weather2.hail > weather2.snow ? 50 : 6 + noise(flake) * 5) + noise(flake * 5 + left) * paneHeight, paneHeight);
+        const x = wrap2(noise(flake * 3 + left) * paneWidth + seconds * weather2.wind * 20 + Math.sin(seconds + flake) * 1.5, paneWidth);
+        rect2(left + Math.floor(x), top + Math.floor(fall), 1, 1, "#FFFFFF");
+      }
+    }
+    if (weather2.fog > 0.05 || weather2.sand > 0.05) {
+      context2.globalAlpha = Math.min(0.7, weather2.fog * 0.6 + weather2.sand * 0.55);
+      rect2(left, top, paneWidth, paneHeight, weather2.sand > weather2.fog ? "#D8A868" : "#DDE2E6");
+    }
+    if (flash2 > 0.05) {
+      context2.globalAlpha = flash2 * 0.9;
+      rect2(left, top, paneWidth, paneHeight, "#F4F6FF");
+    }
+    context2.globalAlpha = 1;
+    context2.restore();
+  }
+  var LEAVES = {
+    forest: ["#C8742E", "#E0A23A", "#7FA84A", "#A0522D"],
+    field: ["#E0A23A", "#9CC45A", "#C8742E"],
+    riverbed: ["#7FA84A", "#C8742E", "#E0A23A"],
+    beach: ["#E8D4A0", "#D8C08A"],
+    desert: ["#D8B47A", "#B89060"],
+    snowfield: ["#FFFFFF", "#DDE8F2"],
+    rooftop: ["#F0F0E8", "#DADAD0", "#E8D8A0"]
+  };
+  function drawGroundWeather(kit2, ground2, weather2, width2, height2, seconds, sceneId2) {
+    const { rect: rect2, context: context2 } = kit2;
+    if (ground2.wet > 0.05) {
+      const puddles = Math.floor(width2 * height2 / 2600);
+      for (let puddle = 0; puddle < puddles; puddle++) {
+        const need = noise(puddle * 19 + 3);
+        if (need > ground2.wet) {
+          continue;
+        }
+        const size = Math.min(1, (ground2.wet - need) * 3);
+        const puddleWidth = 4 + Math.round(size * (4 + noise(puddle * 7) * 7));
+        const x = Math.floor(noise(puddle * 5 + 1) * width2);
+        const y = TILE5 + 2 + Math.floor(noise(puddle * 13 + 2) * (height2 - TILE5 - 5));
+        context2.globalAlpha = 0.5;
+        rect2(x + 2, y, puddleWidth - 4, 1, "#5E7C9C");
+        rect2(x, y + 1, puddleWidth, 1, "#5E7C9C");
+        if (puddleWidth > 7) {
+          rect2(x + 2, y + 2, puddleWidth - 4, 1, "#5E7C9C");
+        }
+        context2.globalAlpha = 0.55;
+        rect2(x + 1, y, Math.max(1, Math.floor(puddleWidth / 3)), 1, "#A8C8E8");
+        if (weather2.rain > 0.1) {
+          const ring = Math.floor(seconds * 4 + puddle) % 4;
+          if (noise(puddle + Math.floor(seconds * 4)) < weather2.rain) {
+            context2.globalAlpha = 0.6;
+            rect2(x + Math.floor(noise(puddle * 3 + Math.floor(seconds * 4)) * puddleWidth), y + (ring > 1 ? 1 : 0), 1, 1, "#D8EAFA");
+          }
+        }
+      }
+      context2.globalAlpha = 1;
+    }
+    if (ground2.snow > 0.03 && sceneId2 !== "snowfield") {
+      const cell = 4;
+      for (let y = TILE5; y < height2; y += cell) {
+        for (let x = 0; x < width2; x += cell) {
+          const patch = noise(Math.floor(x / 12) * 3.1 + Math.floor(y / 12) * 7.7) * 0.6 + noise(x * 0.37 + y * 1.91) * 0.4;
+          if (patch < ground2.snow) {
+            context2.globalAlpha = Math.min(0.92, 0.5 + (ground2.snow - patch) * 2);
+            rect2(x, y, cell, cell, noise(x * 1.3 + y * 0.7) < 0.15 ? "#DCE6F0" : "#F2F6FA");
+          }
+        }
+      }
+      context2.globalAlpha = 1;
+    }
+  }
+  function drawPrecipitation(kit2, weather2, width2, height2, seconds, sceneId2) {
+    const { rect: rect2, context: context2 } = kit2;
+    const area = width2 * height2;
+    if (weather2.heat > 0.05) {
+      context2.globalAlpha = weather2.heat * 0.14;
+      for (let y = TILE5 + 6; y < height2; y += 20) {
+        const rise2 = wrap2(y - seconds * 6, height2 - TILE5) + TILE5;
+        for (let x = 0; x < width2; x += 4) {
+          rect2(x, Math.round(rise2 + Math.sin(x / 6 + seconds * 3) * 1.5), 3, 1, "#FFF2CC");
+        }
+      }
+    }
+    if (weather2.rain > 0.03) {
+      const tilt = weather2.wind * 0.7;
+      const length = 2 + Math.round(weather2.rain * 3);
+      context2.globalAlpha = 0.45 + weather2.rain * 0.35;
+      const drops = Math.floor(area / 330 * weather2.rain);
+      for (let drop = 0; drop < drops; drop++) {
+        const speed = 120 + noise(drop * 3) * 50;
+        const y = wrap2(seconds * speed + noise(drop) * height2, height2 + length);
+        const x = wrap2(noise(drop * 7) * width2 + y * tilt, width2);
+        for (let step = 0; step < length; step++) {
+          rect2(Math.floor(x + step * tilt), Math.floor(y + step - length), 1, 1, "#C8DCF4");
+        }
+      }
+      context2.globalAlpha = 0.55;
+      const splashes = Math.floor(area / 1800 * weather2.rain);
+      for (let splash = 0; splash < splashes; splash++) {
+        const beat = seconds * 3 + noise(splash) * 3;
+        const slot = Math.floor(beat);
+        if (beat - slot > 0.4) {
+          continue;
+        }
+        const x = Math.floor(noise(splash * 13 + slot * 7) * width2);
+        const y = TILE5 + Math.floor(noise(splash * 17 + slot * 3) * (height2 - TILE5));
+        rect2(x - 1, y, 1, 1, "#D0E4F8");
+        rect2(x + 1, y, 1, 1, "#D0E4F8");
+        rect2(x, y - 1, 1, 1, "#D0E4F8");
+      }
+    }
+    if (weather2.hail > 0.03) {
+      context2.globalAlpha = 0.95;
+      const stones = Math.floor(area / 900 * weather2.hail);
+      for (let stone = 0; stone < stones; stone++) {
+        const land = TILE5 + noise(stone * 3) * (height2 - TILE5);
+        const cycle = land + 10;
+        const at = wrap2(seconds * 150 + noise(stone) * cycle, cycle);
+        const x = noise(stone * 7) * width2 + weather2.wind * at * 0.3;
+        if (at < land) {
+          rect2(Math.floor(wrap2(x, width2)), Math.floor(at), stone % 3 === 0 ? 2 : 1, stone % 3 === 0 ? 2 : 1, "#F2F8FF");
+        } else {
+          const bounce = at - land;
+          rect2(Math.floor(wrap2(x + bounce * 0.4, width2)), Math.floor(land - bounce * (10 - bounce) / 8), 1, 1, "#F2F8FF");
+        }
+      }
+    }
+    if (weather2.snow > 0.03) {
+      context2.globalAlpha = 0.9;
+      const flakes = Math.floor(area / 420 * weather2.snow);
+      const gust = weather2.wind * 45;
+      for (let flake = 0; flake < flakes; flake++) {
+        const fall = (8 + noise(flake * 5) * 8) * (1 + Math.abs(weather2.wind) * 1.5);
+        const x = wrap2(noise(flake) * width2 + Math.sin(seconds * 0.7 + flake) * 4 + seconds * (3 + gust * (0.7 + noise(flake * 2) * 0.6)), width2);
+        const y = wrap2(noise(flake * 3) * height2 + seconds * fall, height2);
+        const big = weather2.snow > 0.5 && flake % 5 === 0;
+        rect2(Math.floor(x), Math.floor(y), big ? 2 : 1, 1, "#FFFFFF");
+        if (Math.abs(weather2.wind) > 0.7 && flake % 2 === 0) {
+          rect2(Math.floor(x) - Math.sign(weather2.wind) * 2, Math.floor(y), 2, 1, "#E8F0F8");
+        }
+      }
+    }
+    if (weather2.sand > 0.03) {
+      context2.globalAlpha = weather2.sand * 0.18;
+      rect2(0, 0, width2, height2, "#D8A060");
+      context2.globalAlpha = 0.6;
+      const grains = Math.floor(area / 500 * weather2.sand);
+      const dir = weather2.wind >= 0 ? 1 : -1;
+      for (let grain = 0; grain < grains; grain++) {
+        const x = wrap2(noise(grain) * width2 + dir * seconds * (110 + noise(grain * 3) * 60), width2);
+        const y = Math.floor(noise(grain * 7) * height2 + Math.sin(seconds * 2 + grain) * 2);
+        rect2(Math.floor(x), y, 3 + grain % 4, 1, grain % 3 === 0 ? "#C8955A" : "#E8C890");
+      }
+    }
+    const gusty = Math.abs(weather2.wind) - 0.35;
+    const leaves = LEAVES[sceneId2];
+    if (gusty > 0 && leaves !== void 0 && weather2.sand < 0.5) {
+      context2.globalAlpha = 1;
+      const dir = weather2.wind >= 0 ? 1 : -1;
+      const count = Math.ceil(width2 / 30 * gusty);
+      for (let leaf = 0; leaf < count; leaf++) {
+        const x = wrap2(noise(leaf * 5) * width2 + dir * seconds * (60 + noise(leaf) * 50), width2 + 20) - 10;
+        const y = TILE5 + noise(leaf * 9) * (height2 - TILE5 * 2) + Math.sin(seconds * 4 + leaf) * 6;
+        const flip = Math.floor(seconds * 8 + leaf) % 2;
+        rect2(Math.floor(x), Math.floor(y), flip === 0 ? 2 : 1, flip === 0 ? 1 : 2, leaves[leaf % leaves.length]);
+      }
+    }
+    if (weather2.fog > 0.03) {
+      context2.globalAlpha = weather2.fog * 0.22;
+      rect2(0, 0, width2, height2, "#E4E8EC");
+      const drift = (4 + Math.abs(weather2.wind) * 14) * (weather2.wind >= 0 ? 1 : -1);
+      for (let bank = 0; bank < Math.ceil(height2 / 20) * 2; bank++) {
+        const bankWidth = 40 + Math.floor(noise(bank * 3) * 50);
+        const x = Math.floor(wrap2(noise(bank) * width2 + seconds * drift * (0.6 + noise(bank * 5) * 0.8), width2 + bankWidth) - bankWidth);
+        const y = Math.floor(bank * 10 % height2 + Math.sin(seconds * 0.2 + bank) * 3);
+        context2.globalAlpha = weather2.fog * 0.26;
+        rect2(x, y, bankWidth, 10, "#EEF1F4");
+        rect2(x + 6, y - 3, bankWidth - 12, 3, "#EEF1F4");
+        rect2(x + 10, y + 10, bankWidth - 20, 2, "#EEF1F4");
+      }
+    }
+    context2.globalAlpha = 1;
+  }
+  function drawDrips(kit2, wet, width2, height2, seconds) {
+    const { rect: rect2, context: context2 } = kit2;
+    const drips = Math.ceil(width2 / 40 * wet);
+    context2.globalAlpha = 0.75;
+    for (let drip = 0; drip < drips; drip++) {
+      const x = Math.floor(noise(drip * 11) * width2);
+      const land = TILE5 * 2 + Math.floor(noise(drip * 3) * (height2 - TILE5 * 3));
+      const cycle = 2.5 + noise(drip) * 2;
+      const at = wrap2(seconds + noise(drip * 5) * cycle, cycle);
+      const y = TILE5 - 2 + at * at * 60;
+      if (y < land) {
+        rect2(x, Math.floor(y), 1, 2, "#8EC8F0");
+      } else if (y < land + 12) {
+        rect2(x - 1, land, 1, 1, "#8EC8F0");
+        rect2(x + 1, land, 1, 1, "#8EC8F0");
+      }
+    }
+    context2.globalAlpha = 1;
+  }
+  function drawFlash(kit2, flash2, strength, width2, height2) {
+    if (flash2 * strength <= 0.01) {
+      return;
+    }
+    kit2.context.globalAlpha = Math.min(0.6, flash2 * strength);
+    kit2.rect(0, 0, width2, height2, "#EEF2FF");
+    kit2.context.globalAlpha = 1;
+  }
+  var UMBRELLA_COLORS = ["#E0464E", "#3A7BD5", "#F2C14E", "#4CAF50", "#9B59B6", "#2D2D2D", "#FF8A3D", "#F06595"];
+  function drawUmbrella(kit2, box, seed, wind) {
+    const { rect: rect2 } = kit2;
+    let sum = 0;
+    for (let index = 0; index < seed.length; index++) {
+      sum = sum * 31 + seed.charCodeAt(index) >>> 0;
+    }
+    const color = UMBRELLA_COLORS[sum % UMBRELLA_COLORS.length];
+    const lean = Math.abs(wind) > 0.5 ? Math.sign(wind) : 0;
+    const left = box.left + lean;
+    const top = box.top - 6;
+    rect2(left + 9, top + 3, 1, 10, "#3A3A3A");
+    rect2(left + 3, top, 6, 1, color);
+    rect2(left + 1, top + 1, 10, 1, color);
+    rect2(left, top + 2, 12, 1, color);
+    for (let x = 0; x < 12; x += 3) {
+      rect2(left + x, top + 3, 2, 1, color);
+    }
+    rect2(left + 5, top - 1, 1, 1, "#3A3A3A");
+  }
+
+  // src/officeView/scenery.ts
+  var TILE6 = 16;
+  var noise2 = (value) => {
     const wave = Math.sin(value * 12.9898) * 43758.5453;
     return wave - Math.floor(wave);
   };
@@ -12878,7 +13652,7 @@
         return 0;
     }
   }
-  function drawBackdrop(kit2, palette2, width2, seconds, light2) {
+  function drawBackdrop(kit2, palette2, width2, seconds, light2, pane) {
     switch (palette2.backdrop) {
       case "sea":
         drawSea(kit2, palette2, width2, seconds);
@@ -12893,7 +13667,7 @@
         drawWater(kit2, palette2, width2, seconds);
         return;
       case "bookcases":
-        drawBookcases(kit2, palette2, width2, light2);
+        drawBookcases(kit2, palette2, width2, light2, pane);
         return;
       case "skyline":
         drawSkyline(kit2, palette2, width2);
@@ -12903,22 +13677,22 @@
   var SEA_HORIZON = 6;
   function drawSea(kit2, palette2, width2, seconds) {
     const { rect: rect2 } = kit2;
-    rect2(0, SEA_HORIZON, width2, TILE5 - SEA_HORIZON, palette2.wall);
+    rect2(0, SEA_HORIZON, width2, TILE6 - SEA_HORIZON, palette2.wall);
     rect2(0, SEA_HORIZON, width2, 1, "#1E7AA8");
     for (let glint = 0; glint < width2 / 8; glint++) {
-      const x = Math.floor((noise(glint) * width2 + seconds * (3 + glint % 3 * 2)) % width2);
+      const x = Math.floor((noise2(glint) * width2 + seconds * (3 + glint % 3 * 2)) % width2);
       rect2(x, SEA_HORIZON + 1 + Math.floor(glint % 4 * 1.5), 2 + glint % 2, 1, glint % 3 === 0 ? "#BFE8F8" : "#6CC4E8");
     }
     const wash = Math.round(Math.sin(seconds * 0.8) * 1.2);
     rect2(0, 13, width2, 3, "#D8C08A");
     rect2(0, 12 + wash, width2, 2, "#7ACBE6");
     for (let x = 0; x < width2; x += 3) {
-      rect2(x, 12 + wash + (noise(x + Math.floor(seconds)) > 0.5 ? 0 : 1), 3, 1, palette2.wallTrim);
+      rect2(x, 12 + wash + (noise2(x + Math.floor(seconds)) > 0.5 ? 0 : 1), 3, 1, palette2.wallTrim);
     }
     rect2(0, 14 + Math.max(0, wash), width2, 1, "#CDB27A");
   }
   function peakTop(x) {
-    const ridge = Math.abs((x / 15 + noise(Math.floor(x / 30)) * 0.6) % 2 - 1);
+    const ridge = Math.abs((x / 15 + noise2(Math.floor(x / 30)) * 0.6) % 2 - 1);
     return 3 + Math.round(ridge * 6);
   }
   function snowHill(x) {
@@ -12940,15 +13714,15 @@
     }
     for (let x = 0; x < width2; x += 2) {
       const top = peakTop(x);
-      rect2(x, top, 2, TILE5 - top, palette2.wall);
+      rect2(x, top, 2, TILE6 - top, palette2.wall);
       rect2(x, top, 2, top < 6 ? 2 : 1, "#FFFFFF");
-      if (noise(x) > 0.6) {
+      if (noise2(x) > 0.6) {
         rect2(x, top + 3, 1, 2, "#6E86A8");
       }
     }
     for (let x = 0; x < width2; x += 2) {
       const top = snowHill(x);
-      rect2(x, top, 2, TILE5 - top, "#F4F8FC");
+      rect2(x, top, 2, TILE6 - top, "#F4F8FC");
       rect2(x, top, 2, 1, "#FFFFFF");
     }
     for (let x = 5; x < width2; x += 13) {
@@ -12962,10 +13736,10 @@
   function mesaTop(x) {
     const segment = Math.floor(x / 40);
     const local = x - segment * 40;
-    if (noise(segment + 3) < 0.3 || local < 5 || local > 34) {
+    if (noise2(segment + 3) < 0.3 || local < 5 || local > 34) {
       return 13;
     }
-    const top = 4 + Math.floor(noise(segment * 3) * 3);
+    const top = 4 + Math.floor(noise2(segment * 3) * 3);
     const edge = Math.min(local - 5, 34 - local);
     return edge < 3 ? top + (3 - edge) * 2 : top;
   }
@@ -12977,7 +13751,7 @@
     for (let x = 0; x < width2; x += 2) {
       const top = mesaTop(x);
       if (top < 13) {
-        rect2(x, top, 2, TILE5 - top, palette2.wall);
+        rect2(x, top, 2, TILE6 - top, palette2.wall);
         rect2(x, top, 2, 1, "#E09A6A");
         rect2(x, top + 3, 2, 1, "#B0603A");
         rect2(x, top + 5, 2, 1, "#D8885A");
@@ -12985,7 +13759,7 @@
     }
     for (let x = 0; x < width2; x += 2) {
       const top = duneTop(x);
-      rect2(x, top, 2, TILE5 - top, palette2.wallTrim);
+      rect2(x, top, 2, TILE6 - top, palette2.wallTrim);
       rect2(x, top, 2, 1, "#F4D8A8");
     }
     for (let x = 23; x < width2; x += 47) {
@@ -12997,7 +13771,7 @@
   }
   function drawWater(kit2, palette2, width2, seconds) {
     const { rect: rect2, context: context2 } = kit2;
-    rect2(0, 0, width2, TILE5, palette2.wall);
+    rect2(0, 0, width2, TILE6, palette2.wall);
     rect2(0, 0, width2, 4, "#2A78B0");
     for (let x = 0; x < width2; x += 4) {
       const shimmer = Math.round(Math.sin(seconds * 2 + x / 5) * 1.5);
@@ -13012,30 +13786,30 @@
     }
     context2.globalAlpha = 1;
     for (let x = 0; x < width2; x += 2) {
-      const top = 10 + Math.round(noise(Math.floor(x / 6)) * 3);
-      rect2(x, top, 2, TILE5 - top, palette2.wallTrim);
+      const top = 10 + Math.round(noise2(Math.floor(x / 6)) * 3);
+      rect2(x, top, 2, TILE6 - top, palette2.wallTrim);
     }
     for (let x = 9; x < width2; x += 17) {
       const sway2 = Math.round(Math.sin(seconds * 1.1 + x) * 1);
       rect2(x + sway2, 4, 1, 8, "#174A70");
       rect2(x + sway2 + 1, 6, 1, 2, "#174A70");
     }
-    rect2(0, TILE5 - 2, width2, 2, "#0B3254");
+    rect2(0, TILE6 - 2, width2, 2, "#0B3254");
   }
   var LIBRARY_WINDOW_EVERY = 5;
-  function drawBookcases(kit2, palette2, width2, light2) {
+  function drawBookcases(kit2, palette2, width2, light2, pane) {
     const { rect: rect2 } = kit2;
-    rect2(0, 0, width2, TILE5, palette2.wall);
+    rect2(0, 0, width2, TILE6, palette2.wall);
     const colors = ["#8A2E2E", "#2E5A8A", "#3E7A3E", "#8A6A2E", "#5A2E7A", "#2E2E3A", "#A8743A"];
     for (const shelfTop of [0, 5, 10]) {
       for (let x = 0; x < width2; x += 2) {
-        const height2 = 3 + Math.floor(noise(x * 7 + shelfTop) * 2);
-        rect2(x, shelfTop + 4 - height2, 2, height2, colors[Math.floor(noise(x * 3 + shelfTop * 11) * colors.length)]);
+        const height2 = 3 + Math.floor(noise2(x * 7 + shelfTop) * 2);
+        rect2(x, shelfTop + 4 - height2, 2, height2, colors[Math.floor(noise2(x * 3 + shelfTop * 11) * colors.length)]);
       }
       rect2(0, shelfTop + 4, width2, 1, palette2.wallTrim);
     }
-    for (let column = 3; column * TILE5 < width2 - TILE5; column += LIBRARY_WINDOW_EVERY) {
-      const left = column * TILE5 + 1;
+    for (let column = 3; column * TILE6 < width2 - TILE6; column += LIBRARY_WINDOW_EVERY) {
+      const left = column * TILE6 + 1;
       rect2(left, 0, 14, 13, palette2.wallTrim);
       rect2(left + 1, 2, 12, 10, light2.sky);
       rect2(left + 3, 1, 8, 1, light2.sky);
@@ -13046,21 +13820,22 @@
         rect2(left + 7, 8, 1, 1, "#FFFFFF");
         kit2.context.globalAlpha = 1;
       }
+      pane?.(left + 1, 2, 12, 10);
       rect2(left + 7, 1, 1, 11, palette2.wallTrim);
       rect2(left + 1, 6, 12, 1, palette2.wallTrim);
     }
-    rect2(0, TILE5 - 3, width2, 3, palette2.wallTrim);
-    rect2(0, TILE5 - 3, width2, 1, "#7A5232");
+    rect2(0, TILE6 - 3, width2, 3, palette2.wallTrim);
+    rect2(0, TILE6 - 3, width2, 1, "#7A5232");
   }
   function skylineTowers(width2) {
     const towers = [];
     for (const near of [false, true]) {
       let left = near ? -3 : -6;
       for (let index = 0; left < width2; index++) {
-        const towerWidth = 7 + Math.floor(noise(index * 5 + (near ? 50 : 0)) * 9);
-        const top = near ? 6 + Math.floor(noise(index * 7 + 9) * 5) : 2 + Math.floor(noise(index * 3 + 1) * 5);
+        const towerWidth = 7 + Math.floor(noise2(index * 5 + (near ? 50 : 0)) * 9);
+        const top = near ? 6 + Math.floor(noise2(index * 7 + 9) * 5) : 2 + Math.floor(noise2(index * 3 + 1) * 5);
         towers.push({ left, width: towerWidth, top, near });
-        left += towerWidth + (near ? 2 + Math.floor(noise(index + 70) * 6) : 0);
+        left += towerWidth + (near ? 2 + Math.floor(noise2(index + 70) * 6) : 0);
       }
     }
     return towers;
@@ -13078,14 +13853,14 @@
     const { rect: rect2 } = kit2;
     for (const tower of skylineTowers(width2)) {
       const color = tower.near ? palette2.wall : "#9AA8BC";
-      rect2(tower.left, tower.top, tower.width, TILE5 - tower.top, color);
+      rect2(tower.left, tower.top, tower.width, TILE6 - tower.top, color);
       if (tower.near) {
         for (let y = tower.top + 2; y < 13; y += 2) {
           for (let x = tower.left + 1; x < tower.left + tower.width - 1; x += 2) {
             rect2(x, y, 1, 1, "#8A9AB0");
           }
         }
-      } else if (noise(tower.left) > 0.7) {
+      } else if (noise2(tower.left) > 0.7) {
         rect2(tower.left + Math.floor(tower.width / 2), tower.top - 3, 1, 3, "#9AA8BC");
       }
     }
@@ -13107,7 +13882,7 @@
           const spot = at(60 + speck);
           rect2(spot.x, spot.y, 1, 1, palette2.floorLine);
         }
-        if (noise(seed + 64) > 0.82) {
+        if (noise2(seed + 64) > 0.82) {
           const shell = at(65);
           rect2(shell.x, shell.y, 2, 1, "#F8EEE0");
           rect2(shell.x, shell.y + 1, 2, 1, "#E8A8A0");
@@ -13119,7 +13894,7 @@
         rect2(sparkle.x, sparkle.y, 1, 1, "#FFFFFF");
         const dip = at(71);
         rect2(dip.x, dip.y, 2, 1, palette2.floorLine);
-        if (noise(seed + 72) > 0.78) {
+        if (noise2(seed + 72) > 0.78) {
           const track = at(73);
           rect2(track.x, track.y, 1, 1, "#D4E0EC");
           rect2(track.x + 2, track.y + 2, 1, 1, "#D4E0EC");
@@ -13130,7 +13905,7 @@
         const ripple = at(80);
         rect2(ripple.x, ripple.y, 4, 1, palette2.floorLine);
         rect2(ripple.x + 3, ripple.y + 1, 3, 1, palette2.floorLine);
-        if (noise(seed + 81) > 0.85) {
+        if (noise2(seed + 81) > 0.85) {
           const pebble = at(82);
           rect2(pebble.x, pebble.y, 2, 1, "#A07A4A");
         }
@@ -13141,11 +13916,11 @@
           const spot = at(90 + speck);
           rect2(spot.x, spot.y, 1, 1, palette2.floorLine);
         }
-        if (noise(seed + 93) > 0.75) {
+        if (noise2(seed + 93) > 0.75) {
           const tuft = at(94);
           rect2(tuft.x, tuft.y, 1, 3, "#4E9A5A");
           rect2(tuft.x + 2, tuft.y - 1, 1, 4, "#5AAE5A");
-        } else if (noise(seed + 95) > 0.85) {
+        } else if (noise2(seed + 95) > 0.85) {
           const shell = at(96);
           rect2(shell.x, shell.y, 2, 1, "#F4D0C8");
         }
@@ -13400,7 +14175,7 @@
       }
       case "cauldron": {
         for (let flame = 0; flame < 3; flame++) {
-          const height2 = 2 + Math.floor(noise(flame * 7 + Math.floor(seconds * 8)) * 3);
+          const height2 = 2 + Math.floor(noise2(flame * 7 + Math.floor(seconds * 8)) * 3);
           rect2(left + 5 + flame * 2, top + 16 - height2, 2, height2, flame % 2 === 0 ? "#F76707" : "#FFD43B");
         }
         rect2(left + 3, top + 6, 10, 8, "#2A2A30");
@@ -13426,7 +14201,7 @@
         for (let dy = -5; dy <= 5; dy++) {
           const half = Math.round(Math.sqrt(25 - dy * dy));
           for (let dx = -half; dx < half; dx++) {
-            const land = noise(Math.floor((dx + turn) / 3) * 7 + Math.floor((dy + 5) / 3) * 13) > 0.55;
+            const land = noise2(Math.floor((dx + turn) / 3) * 7 + Math.floor((dy + 5) / 3) * 13) > 0.55;
             rect2(left + 8 + dx, top + 4 + dy, 1, 1, land ? "#5AAE5A" : "#3A78B8");
           }
         }
@@ -13447,7 +14222,7 @@
         rect2(left + 6, top - 7, 4, 5, "#F4EEDC");
         rect2(left + 11, top - 4, 3, 3, "#F4EEDC");
         for (const [x, y, salt] of [[3, -6, 1], [7, -9, 2], [12, -6, 3]]) {
-          const tall = noise(salt + Math.floor(seconds * 7)) > 0.5;
+          const tall = noise2(salt + Math.floor(seconds * 7)) > 0.5;
           rect2(left + x, top + y + (tall ? 0 : 1), 1, tall ? 2 : 1, "#FFD43B");
           rect2(left + x, top + y + 1, 1, 1, "#F76707");
         }
@@ -13526,20 +14301,11 @@
   }
   function drawWeather(kit2, sceneId2, roomWidth, roomHeight, seconds) {
     const { rect: rect2, context: context2 } = kit2;
-    if (sceneId2 === "snowfield") {
-      context2.globalAlpha = 0.85;
-      for (let flake = 0; flake < roomWidth * roomHeight / 500; flake++) {
-        const fall = 8 + noise(flake * 5) * 8;
-        const x = (noise(flake) * roomWidth + Math.sin(seconds * 0.7 + flake) * 4 + seconds * 3) % roomWidth;
-        const y = (noise(flake * 3) * roomHeight + seconds * fall) % roomHeight;
-        rect2(Math.floor(x), Math.floor(y), 1, 1, "#FFFFFF");
-      }
-      context2.globalAlpha = 1;
-    } else if (sceneId2 === "reef") {
+    if (sceneId2 === "reef") {
       context2.globalAlpha = 0.55;
       for (let bubble = 0; bubble < roomWidth / 18; bubble++) {
-        const rise2 = (seconds * (8 + noise(bubble * 9) * 6) + noise(bubble) * roomHeight) % (roomHeight + 8);
-        const x = noise(bubble * 7) * roomWidth + Math.sin(seconds * 2 + bubble) * 2;
+        const rise2 = (seconds * (8 + noise2(bubble * 9) * 6) + noise2(bubble) * roomHeight) % (roomHeight + 8);
+        const x = noise2(bubble * 7) * roomWidth + Math.sin(seconds * 2 + bubble) * 2;
         const size = bubble % 3 === 0 ? 2 : 1;
         rect2(Math.floor(x), Math.floor(roomHeight - rise2), size, size, "#CFEFFF");
       }
@@ -13560,8 +14326,8 @@
       const step = tower.near ? 2 : 3;
       for (let y = tower.top + 2; y < 13; y += step) {
         for (let x = tower.left + 1; x < tower.left + tower.width - 1; x += step) {
-          if (noise(x * 13 + y * 7) > 0.55) {
-            rect2(x, y, 1, 1, noise(x + y) > 0.8 ? "#BFE0FF" : "#FFD98A");
+          if (noise2(x * 13 + y * 7) > 0.55) {
+            rect2(x, y, 1, 1, noise2(x + y) > 0.8 ? "#BFE0FF" : "#FFD98A");
           }
         }
       }
@@ -13570,7 +14336,7 @@
   }
 
   // src/officeView/main.ts
-  var TILE6 = 16;
+  var TILE7 = 16;
   var SEATED_LIFT = 5;
   var GUY_HEIGHT = FRAME_HEIGHT - HEAD_ROOM;
   var vscode = acquireVsCodeApi();
@@ -13630,6 +14396,64 @@
   var skyCache;
   var light = sceneLight("office", DAYTIME_SKY);
   var lightMap;
+  var weatherChoice = "auto";
+  var weather = steadyWeather("clear");
+  var ground = { wet: 0, snow: 0 };
+  var weatherCache;
+  var groundCache;
+  var remarkedKind;
+  var heardStrike;
+  var thunderAt;
+  var flash = 0;
+  var strike2;
+  var umbrellasUp = false;
+  function updateWeather() {
+    const now = Date.now();
+    const key = `${sceneId}|${weatherChoice}`;
+    if (weatherCache === void 0 || weatherCache.key !== key || Math.abs(now - weatherCache.at) > 2e3) {
+      const date = new Date(now);
+      weather = weatherNow(weatherChoice, sceneId, date);
+      const freshScene = weatherCache === void 0 || !weatherCache.key.startsWith(`${sceneId}|`);
+      weatherCache = { at: now, key };
+      if (groundCache === void 0 || groundCache.key !== key || Math.abs(now - groundCache.at) > 15e3) {
+        const climate = sceneClimate(sceneId);
+        ground = weatherChoice === "auto" && climate !== "airless" ? groundAt(now, climate, seasonColdness(date)) : steadyGround(weather);
+        groundCache = { at: now, key };
+      }
+      if (freshScene) {
+        remarkedKind = weather.kind;
+      } else if (weather.kind !== remarkedKind) {
+        remarkedKind = weather.kind;
+        if (noticesWeather() && (state.talk ?? 1) > 0) {
+          remarkOnWeather(state, WEATHER[weather.kind].lines, 1 + Math.floor(random() * 2), random);
+        }
+      }
+    }
+    const lightning = lightningAt(now, weather.lightning);
+    flash = lightning.flash;
+    strike2 = lightning.strike;
+    if (strike2 !== void 0 && strike2.id !== heardStrike) {
+      heardStrike = strike2.id;
+      thunderAt = strike2.at + THUNDER_DELAY * 1e3;
+    }
+    if (thunderAt !== void 0 && now >= thunderAt) {
+      thunderAt = void 0;
+      if (noticesWeather() && sceneId !== "cave" && (state.talk ?? 1) > 0 && random() < 0.6) {
+        remarkOnWeather(state, THUNDER_LINES, random() < 0.5 ? 1 : 2, random, true);
+      }
+    }
+  }
+  function updateSceneLabel() {
+    const scene = OFFICE_SCENES.find((item) => item.id === sceneId)?.label.toLowerCase() ?? "office";
+    const word = noticesWeather() && sceneId !== "serverRoom" ? weatherWord(weather) : void 0;
+    const text = word === void 0 ? scene : `${scene} \xB7 ${word}`;
+    if (sceneLabel.textContent !== text) {
+      sceneLabel.textContent = text;
+    }
+  }
+  function noticesWeather() {
+    return sceneId !== "cave" && sceneId !== "moon";
+  }
   function currentSky() {
     if (skyOverride !== void 0) {
       return skyOverride === "night" ? NIGHT_SKY : DAYTIME_SKY;
@@ -13646,20 +14470,20 @@
   function fitLayout() {
     const withStation = youKey !== void 0;
     roomTop = chatterSetting === "log" ? LOG_RESERVE : 0;
-    const roomHeight = Math.max(TILE6 * 4, height - roomTop);
-    const shape = officeShape(desksNeeded(latestInputs.length) + (withStation ? STATION_DESKS : 0), width, roomHeight, TILE6, withStation);
+    const roomHeight = Math.max(TILE7 * 4, height - roomTop);
+    const shape = officeShape(desksNeeded(latestInputs.length) + (withStation ? STATION_DESKS : 0), width, roomHeight, TILE7, withStation);
     const pixelRatio = window.devicePixelRatio || 1;
-    const fit = Math.min(width / (shape.cols * TILE6), roomHeight / (shape.rows * TILE6));
+    const fit = Math.min(width / (shape.cols * TILE7), roomHeight / (shape.rows * TILE7));
     const snapped = Math.floor(fit * pixelRatio) / pixelRatio;
     scale = snapped >= fit * 0.85 ? snapped : fit;
-    const cols = Math.max(shape.cols, Math.floor(width / (TILE6 * scale) + 1e-6));
-    const rows = Math.max(shape.rows, Math.floor(roomHeight / (TILE6 * scale) + 1e-6));
+    const cols = Math.max(shape.cols, Math.floor(width / (TILE7 * scale) + 1e-6));
+    const rows = Math.max(shape.rows, Math.floor(roomHeight / (TILE7 * scale) + 1e-6));
     const layout = state.layout;
     if (cols !== layout.cols || rows !== layout.rows || sceneChanged || layout.station !== void 0 !== withStation) {
       sceneChanged = false;
       relayoutOffice(state, buildOfficeLayout(cols, rows, sceneId, withStation), random);
     }
-    originX = Math.floor((width - state.layout.cols * TILE6 * scale) / 2);
+    originX = Math.floor((width - state.layout.cols * TILE7 * scale) / 2);
     originY = roomTop;
   }
   var roomTop = 0;
@@ -13738,6 +14562,7 @@
       spriteCache.clear();
     }
     dayNightOn = data.dayNight !== false;
+    weatherChoice = weatherSetting(data.weather);
     quiet = data.quiet === true;
     skyOverride = data.sky === "night" || data.sky === "day" ? data.sky : void 0;
     const nextVisitors = visitorFrequency(data.visitors);
@@ -13797,7 +14622,7 @@
     syncYou(state, youKey, random);
     setYouStatus(state, nextYouStatus, random);
     hasSynced = true;
-    sceneLabel.textContent = OFFICE_SCENES.find((scene) => scene.id === sceneId)?.label.toLowerCase() ?? "office";
+    updateSceneLabel();
   });
   function startSceneEvent(data) {
     if (document.hidden || !SCENE_EVENT_KINDS.includes(data.kind)) {
@@ -14121,12 +14946,12 @@
     context.fillStyle = color;
     context.fillRect(x, y, w, h);
   }
-  var noise2 = (value) => {
+  var noise3 = (value) => {
     const wave = Math.sin(value * 12.9898) * 43758.5453;
     return wave - Math.floor(wave);
   };
   function drawnArea(layout) {
-    return { left: -BLEED * TILE6, width: (layout.cols + BLEED * 2) * TILE6, height: (layout.rows + BLEED) * TILE6 };
+    return { left: -BLEED * TILE7, width: (layout.cols + BLEED * 2) * TILE7, height: (layout.rows + BLEED) * TILE7 };
   }
   function acrossArea(layout, paint2) {
     const area = drawnArea(layout);
@@ -14138,15 +14963,15 @@
   function drawFloor(layout, palette2) {
     for (let y = 1; y < layout.rows + BLEED; y++) {
       for (let x = -BLEED; x < layout.cols + BLEED; x++) {
-        const left = x * TILE6;
-        const top = y * TILE6;
+        const left = x * TILE7;
+        const top = y * TILE7;
         if (palette2.floorStyle === "planks" || palette2.floorStyle === "tiles") {
-          rect(left, top, TILE6, TILE6, (x + y) % 2 === 0 ? palette2.floor : palette2.floorAlt);
-          rect(left, top + TILE6 - 1, TILE6, 1, palette2.floorLine);
+          rect(left, top, TILE7, TILE7, (x + y) % 2 === 0 ? palette2.floor : palette2.floorAlt);
+          rect(left, top + TILE7 - 1, TILE7, 1, palette2.floorLine);
           if (palette2.floorStyle === "planks") {
-            rect(left + y * 5 % TILE6, top, 1, TILE6 - 1, palette2.floorLine);
+            rect(left + y * 5 % TILE7, top, 1, TILE7 - 1, palette2.floorLine);
           } else {
-            rect(left + TILE6 - 1, top, 1, TILE6, palette2.floorLine);
+            rect(left + TILE7 - 1, top, 1, TILE7, palette2.floorLine);
           }
         } else {
           drawGround(left, top, x * 31 + y * 17, palette2);
@@ -14154,13 +14979,13 @@
       }
     }
     const area = drawnArea(layout);
-    rect(area.left, TILE6, area.width, 2, palette2.shadow);
+    rect(area.left, TILE7, area.width, 2, palette2.shadow);
   }
   function drawGround(left, top, seed, palette2) {
-    rect(left, top, TILE6, TILE6, palette2.floor);
+    rect(left, top, TILE7, TILE7, palette2.floor);
     const at = (salt) => ({
-      x: left + Math.floor(noise2(seed + salt) * (TILE6 - 2)),
-      y: top + Math.floor(noise2(seed * 3 + salt) * (TILE6 - 2))
+      x: left + Math.floor(noise3(seed + salt) * (TILE7 - 2)),
+      y: top + Math.floor(noise3(seed * 3 + salt) * (TILE7 - 2))
     });
     const patch = at(1);
     rect(patch.x, patch.y, 5, 3, palette2.floorAlt);
@@ -14172,9 +14997,9 @@
           rect(spot.x, spot.y, 1, 2, palette2.floorLine);
           rect(spot.x + 1, spot.y + 1, 1, 1, palette2.floorLine);
         }
-        if (palette2.floorStyle === "meadow" && noise2(seed + 40) > 0.55) {
+        if (palette2.floorStyle === "meadow" && noise3(seed + 40) > 0.55) {
           const flower = at(41);
-          rect(flower.x, flower.y, 1, 1, ["#FFFFFF", "#FFD43B", "#F783AC", "#B197FC"][Math.floor(noise2(seed + 42) * 4)]);
+          rect(flower.x, flower.y, 1, 1, ["#FFFFFF", "#FFD43B", "#F783AC", "#B197FC"][Math.floor(noise3(seed + 42) * 4)]);
         }
         return;
       case "pebbles":
@@ -14187,7 +15012,7 @@
         const crack = at(30);
         rect(crack.x, crack.y, 3, 1, palette2.floorLine);
         rect(crack.x + 2, crack.y + 1, 2, 1, palette2.floorLine);
-        if (noise2(seed + 31) > 0.6) {
+        if (noise3(seed + 31) > 0.6) {
           const rock = at(32);
           rect(rock.x, rock.y, 2, 2, palette2.floorLine);
           rect(rock.x, rock.y, 1, 1, "#5E5752");
@@ -14195,7 +15020,7 @@
         return;
       }
       case "regolith": {
-        if (noise2(seed + 50) > 0.6) {
+        if (noise3(seed + 50) > 0.6) {
           const crater = at(51);
           rect(crater.x, crater.y, 4, 1, palette2.floorLine);
           rect(crater.x, crater.y + 1, 1, 1, palette2.floorLine);
@@ -14214,19 +15039,19 @@
     const width2 = area.width;
     context.save();
     context.beginPath();
-    context.rect(area.left, 0, width2, TILE6);
+    context.rect(area.left, 0, width2, TILE7);
     context.clip();
     context.translate(area.left, 0);
     switch (palette2.backdrop) {
       case "windows":
       case "panels":
-        rect(0, 0, width2, TILE6, palette2.wall);
-        rect(0, TILE6 - 3, width2, 3, palette2.wallTrim);
+        rect(0, 0, width2, TILE7, palette2.wall);
+        rect(0, TILE7 - 3, width2, 3, palette2.wallTrim);
         for (let x = 3; x < layout.cols - 1; x += 5) {
           if (palette2.backdrop === "windows") {
-            drawWindow((x + BLEED) * TILE6 + 1, 2, palette2);
+            drawWindow((x + BLEED) * TILE7 + 1, 2, palette2, seconds);
           } else {
-            drawWallPanel((x + BLEED) * TILE6 + 1, 2, palette2, seconds, x);
+            drawWallPanel((x + BLEED) * TILE7 + 1, 2, palette2, seconds, x);
           }
         }
         break;
@@ -14249,13 +15074,13 @@
         if (backdropHasSky(palette2.backdrop)) {
           drawSkyBodies(width2, seconds);
         }
-        drawBackdrop(kit, palette2, width2, seconds, light);
+        drawBackdrop(kit, palette2, width2, seconds, light, (left, top, paneWidth, paneHeight) => drawPaneWeather(kit, left, top, paneWidth, paneHeight, weather, seconds, light.cloud, flash));
     }
     context.restore();
-    drawLuckyCat(rect, TILE6 + 8, 1, seconds, /* @__PURE__ */ new Date(), currentEvent() !== void 0);
+    drawLuckyCat(rect, TILE7 + 8, 1, seconds, /* @__PURE__ */ new Date(), currentEvent() !== void 0);
     drawDoor(layout.door, palette2);
   }
-  function drawWindow(left, top, palette2) {
+  function drawWindow(left, top, palette2, seconds) {
     rect(left, top, 14, 10, palette2.windowFrame);
     rect(left + 1, top + 1, 12, 8, light.sky);
     if (light.stars > 0) {
@@ -14269,6 +15094,7 @@
       rect(left + 2, top + 6, 5, 2, light.cloud);
       rect(left + 3, top + 5, 3, 1, light.cloud);
     }
+    drawPaneWeather(kit, left + 1, top + 1, 12, 8, weather, seconds, light.cloud, flash);
     rect(left + 7, top + 1, 1, 8, palette2.windowFrame);
     rect(left + 1, top + 5, 12, 1, palette2.windowFrame);
   }
@@ -14276,24 +15102,24 @@
     rect(left, top, 14, 10, palette2.windowFrame);
     rect(left + 1, top + 1, 12, 8, "#0B0F14");
     for (let led = 0; led < 6; led++) {
-      const on = noise2(index * 7 + led + Math.floor(seconds * 3 + led)) > 0.4;
+      const on = noise3(index * 7 + led + Math.floor(seconds * 3 + led)) > 0.4;
       rect(left + 2 + led * 2, top + 3, 1, 1, on ? led % 3 === 0 ? "#F1C24B" : "#3DDC6A" : "#1B2A1F");
-      rect(left + 2 + led * 2, top + 6, 1, 1, noise2(index * 3 + led * 5 + Math.floor(seconds * 2)) > 0.5 ? "#4FC3F7" : "#132530");
+      rect(left + 2 + led * 2, top + 6, 1, 1, noise3(index * 3 + led * 5 + Math.floor(seconds * 2)) > 0.5 ? "#4FC3F7" : "#132530");
     }
   }
   function drawTrees(width2, palette2) {
-    rect(0, 0, width2, TILE6, palette2.wall);
+    rect(0, 0, width2, TILE7, palette2.wall);
     for (let x = 2; x < width2; x += 7) {
-      const shift = Math.floor(noise2(x) * 3);
+      const shift = Math.floor(noise3(x) * 3);
       rect(x + shift, 5, 2, 9, "#4A3220");
     }
     for (let x = -4; x < width2; x += 6) {
-      const height2 = 5 + Math.floor(noise2(x * 5) * 4);
+      const height2 = 5 + Math.floor(noise3(x * 5) * 4);
       rect(x, 0, 8, height2, "#2F5A2E");
       rect(x + 2, 0, 4, height2 - 2, "#3E6E36");
     }
     for (let x = 0; x < width2; x += 4) {
-      rect(x, 12 - Math.floor(noise2(x * 7) * 2), 4, 4, palette2.wallTrim);
+      rect(x, 12 - Math.floor(noise3(x * 7) * 2), 4, 4, palette2.wallTrim);
       rect(x + 1, 12, 2, 1, "#3E7A38");
     }
   }
@@ -14304,8 +15130,8 @@
     for (let fly = 0; fly < Math.ceil(width2 / 24); fly++) {
       const glowing = Math.sin(seconds * 2 + fly * 1.7) > 0.2;
       if (glowing) {
-        const x = Math.floor((noise2(fly * 9) * width2 + Math.sin(seconds * 0.5 + fly) * 6 + width2) % width2);
-        rect(x, 4 + Math.floor(noise2(fly * 13) * 8), 1, 1, "#E9F77A");
+        const x = Math.floor((noise3(fly * 9) * width2 + Math.sin(seconds * 0.5 + fly) * 6 + width2) % width2);
+        rect(x, 4 + Math.floor(noise3(fly * 13) * 8), 1, 1, "#E9F77A");
       }
     }
   }
@@ -14313,7 +15139,7 @@
     drawSkyBodies(width2, seconds);
     for (let x = 0; x < width2; x += 2) {
       const hill = hillTop(x);
-      rect(x, hill, 2, TILE6 - hill, "#6FA84A");
+      rect(x, hill, 2, TILE7 - hill, "#6FA84A");
     }
     rect(0, 12, width2, 1, palette2.wallTrim);
     rect(0, 14, width2, 1, palette2.wallTrim);
@@ -14323,30 +15149,35 @@
   }
   function drawSkyBodies(width2, seconds) {
     const sky = currentSky();
-    rect(0, 0, width2, TILE6, light.sky);
+    rect(0, 0, width2, TILE7, light.sky);
     if (light.stars > 0) {
       context.globalAlpha = light.stars;
       for (let star = 0; star < width2 / 10; star++) {
-        rect(Math.floor(noise2(star * 3) * width2), Math.floor(noise2(star * 7) * 7), 1, 1, "#FFF6C8");
+        rect(Math.floor(noise3(star * 3) * width2), Math.floor(noise3(star * 7) * 7), 1, 1, "#FFF6C8");
       }
       context.globalAlpha = 1;
     }
-    if (sky.moon.elevation > -2 && sky.moon.illumination > 0.03) {
+    const showing = bodyVisibility(weather);
+    context.globalAlpha = showing;
+    if (showing > 0.02 && sky.moon.elevation > -2 && sky.moon.illumination > 0.03) {
       drawMoonDisc(skyX(sky.moon.hourAngle, width2), skyY(sky.moon.elevation), sky.moon.illumination, sky.moon.phase < 0.5);
     }
-    if (sky.sun.elevation > -3) {
-      const sunX = skyX(sky.sun.hourAngle, width2);
+    const sunX = skyX(sky.sun.hourAngle, width2);
+    if (showing > 0.02 && sky.sun.elevation > -3) {
       const sunY = skyY(sky.sun.elevation);
       if (sky.sun.elevation < 8) {
-        glow(sunX, sunY, 7, light.sun, 0.25);
+        glow(sunX, sunY, 7, light.sun, 0.25 * showing);
       }
       rect(sunX - 2, sunY - 2, 4, 4, light.sun);
       rect(sunX - 3, sunY - 1, 6, 2, light.sun);
     }
-    for (let cloud = 0; cloud < Math.ceil(width2 / 70); cloud++) {
-      const x = Math.floor((seconds * 1.5 + cloud * 70 + noise2(cloud) * 30) % (width2 + 20) - 10);
-      rect(x, 2 + cloud % 2 * 2, 9, 2, light.cloud);
-      rect(x + 2, 1 + cloud % 2 * 2, 4, 1, light.cloud);
+    context.globalAlpha = 1;
+    if (sky.sun.elevation > 0 && sky.sun.elevation < 42) {
+      drawRainbow(kit, weather.rainbow * Math.min(1, showing + 0.4), width2, sunX);
+    }
+    drawClouds(kit, weather, width2, seconds, light.cloud);
+    if (strike2 !== void 0) {
+      drawBolt(kit, strike2, width2, (Date.now() - strike2.at) / 1e3, 12);
     }
   }
   function hillTop(x) {
@@ -14378,22 +15209,22 @@
     rect(0, 3, width2, 10, palette2.wall);
     rect(0, 3, width2, 1, "#2F6E9C");
     for (let ripple = 0; ripple < width2 / 9; ripple++) {
-      const x = Math.floor((noise2(ripple) * width2 + seconds * (8 + ripple % 3 * 4)) % width2);
+      const x = Math.floor((noise3(ripple) * width2 + seconds * (8 + ripple % 3 * 4)) % width2);
       rect(x, 5 + ripple % 4 * 2, 3, 1, ripple % 2 === 0 ? "#8FD3F4" : "#5FAEDC");
     }
     for (let x = 0; x < width2; x += 5) {
-      const rise2 = Math.floor(noise2(x * 3) * 2);
+      const rise2 = Math.floor(noise3(x * 3) * 2);
       rect(x, 12 - rise2, 5, 4 + rise2, x % 10 === 0 ? palette2.wallTrim : "#A39A88");
       rect(x + 1, 12 - rise2, 2, 1, "#C2B9A6");
     }
   }
   function drawRockWall(width2, palette2, seconds) {
-    rect(0, 0, width2, TILE6, palette2.wall);
+    rect(0, 0, width2, TILE7, palette2.wall);
     for (let x = 0; x < width2; x += 5) {
-      rect(x, Math.floor(noise2(x) * 10), 4, 3, palette2.wallTrim);
+      rect(x, Math.floor(noise3(x) * 10), 4, 3, palette2.wallTrim);
     }
     for (let x = 4; x < width2; x += 11) {
-      const length = 3 + Math.floor(noise2(x * 7) * 4);
+      const length = 3 + Math.floor(noise3(x * 7) * 4);
       for (let row = 0; row < length; row++) {
         const half = Math.max(0, 2 - Math.floor(row * 3 / length));
         rect(x - half, row, half * 2 + 1, 1, "#4A4440");
@@ -14407,13 +15238,13 @@
       rect(x + 2, 8, 1, 3, color);
       rect(x - 1, 9, 1, 2, color);
     }
-    rect(0, TILE6 - 3, width2, 3, "#1E1B19");
+    rect(0, TILE7 - 3, width2, 3, "#1E1B19");
   }
   function drawSpace(width2, palette2, seconds) {
-    rect(0, 0, width2, TILE6, palette2.wall);
+    rect(0, 0, width2, TILE7, palette2.wall);
     for (let star = 0; star < width2 / 6; star++) {
-      const twinkle = noise2(star * 5 + Math.floor(seconds * 1.5 + star)) > 0.15;
-      rect(Math.floor(noise2(star * 3) * width2), Math.floor(noise2(star * 7) * 11), 1, 1, twinkle ? "#FFFFFF" : "#555A70");
+      const twinkle = noise3(star * 5 + Math.floor(seconds * 1.5 + star)) > 0.15;
+      rect(Math.floor(noise3(star * 3) * width2), Math.floor(noise3(star * 7) * 11), 1, 1, twinkle ? "#FFFFFF" : "#555A70");
     }
     const phase = currentSky().moon.phase;
     const sunUp = lunarSunElevation(phase);
@@ -14442,27 +15273,27 @@
     context.globalAlpha = 1;
     for (let x = 0; x < width2; x += 3) {
       const ridge = ridgeTop(x);
-      rect(x, ridge, 3, TILE6 - ridge, palette2.wallTrim);
+      rect(x, ridge, 3, TILE7 - ridge, palette2.wallTrim);
     }
-    rect(0, TILE6 - 1, width2, 1, "#6A6A72");
+    rect(0, TILE7 - 1, width2, 1, "#6A6A72");
   }
   function ridgeTop(x) {
-    return 11 + Math.round(Math.sin(x / 13) * 1.2 + noise2(x) * 0.8);
+    return 11 + Math.round(Math.sin(x / 13) * 1.2 + noise3(x) * 0.8);
   }
   function drawDoor(door, palette2) {
     const open2 = state.agents.some((agent) => Math.abs(agent.x - door.x) + Math.abs(agent.y - door.y) < 1.2);
-    const left = door.x * TILE6 + 2;
+    const left = door.x * TILE7 + 2;
     switch (palette2.doorStyle) {
       case "door":
-        rect(left, 1, 12, TILE6 - 1, palette2.doorFrame);
-        rect(left + 1, 2, 10, TILE6 - 2, open2 ? "#121212" : palette2.door);
+        rect(left, 1, 12, TILE7 - 1, palette2.doorFrame);
+        rect(left + 1, 2, 10, TILE7 - 2, open2 ? "#121212" : palette2.door);
         if (!open2) {
           rect(left + 8, 9, 1, 1, "#F1C24B");
         }
         return;
       case "trail":
-        for (let row = 0; row < TILE6; row++) {
-          const half = 2 + Math.floor(row * 4 / TILE6);
+        for (let row = 0; row < TILE7; row++) {
+          const half = 2 + Math.floor(row * 4 / TILE7);
           rect(left + 6 - half - 1, row, half * 2 + 2, 1, palette2.doorFrame);
           rect(left + 6 - half, row, half * 2, 1, palette2.door);
         }
@@ -14470,9 +15301,9 @@
         rect(left + 7, 10, 2, 1, palette2.doorFrame);
         return;
       case "gate": {
-        rect(left, 6, 1, TILE6 - 6, palette2.doorFrame);
-        rect(left + 11, 6, 1, TILE6 - 6, palette2.doorFrame);
-        rect(left + 1, 7, 10, TILE6 - 7, "#6FA84A");
+        rect(left, 6, 1, TILE7 - 6, palette2.doorFrame);
+        rect(left + 11, 6, 1, TILE7 - 6, palette2.doorFrame);
+        rect(left + 1, 7, 10, TILE7 - 7, "#6FA84A");
         const span = open2 ? 3 : 10;
         rect(left + 1, 9, span, 1, palette2.door);
         rect(left + 1, 13, span, 1, palette2.door);
@@ -14480,14 +15311,14 @@
         return;
       }
       case "tunnel":
-        rect(left - 1, 3, 14, TILE6 - 3, palette2.doorFrame);
+        rect(left - 1, 3, 14, TILE7 - 3, palette2.doorFrame);
         rect(left + 1, 2, 10, 2, palette2.doorFrame);
-        rect(left + 1, 5, 10, TILE6 - 5, palette2.door);
+        rect(left + 1, 5, 10, TILE7 - 5, palette2.door);
         rect(left + 2, 4, 8, 1, palette2.door);
         return;
       case "hatch":
-        rect(left, 2, 12, TILE6 - 2, palette2.doorFrame);
-        rect(left + 1, 3, 10, TILE6 - 3, open2 ? "#05060C" : palette2.door);
+        rect(left, 2, 12, TILE7 - 2, palette2.doorFrame);
+        rect(left + 1, 3, 10, TILE7 - 3, open2 ? "#05060C" : palette2.door);
         if (!open2) {
           rect(left + 4, 5, 4, 3, "#1B2340");
           rect(left + 4, 5, 1, 1, "#7FD1FF");
@@ -14511,8 +15342,8 @@
     return event.age >= EVENT_SECONDS.defense ? void 0 : ["#FF5A4F", "#F1C24B", "#F1C24B", "#4FC3F7"][beat];
   }
   function drawDesk(desk, owner, palette2, seconds, index, eventColor, style) {
-    const left = desk.desk.x * TILE6;
-    const top = desk.desk.y * TILE6;
+    const left = desk.desk.x * TILE7;
+    const top = desk.desk.y * TILE7;
     rect(left + 3, top, 10, 8, palette2.monitor);
     const typing2 = owner !== void 0 && owner.mode === "type" && owner.path.length === 0;
     const present = owner !== void 0 && !owner.leaving && owner.status !== "asleep";
@@ -14520,8 +15351,8 @@
     if (typing2) {
       for (let line = 0; line < 3; line++) {
         const scroll = Math.floor(seconds * 4) + line;
-        const lineWidth = 2 + Math.floor(noise2(index * 31 + scroll) * 6);
-        const indent = Math.floor(noise2(index * 17 + scroll) * 2);
+        const lineWidth = 2 + Math.floor(noise3(index * 31 + scroll) * 6);
+        const indent = Math.floor(noise3(index * 17 + scroll) * 2);
         rect(left + 5 + indent, top + 2 + line * 2, Math.min(lineWidth, 6 - indent), 1, eventColor ?? palette2.code[(scroll + index) % palette2.code.length]);
       }
     } else if (present) {
@@ -14531,11 +15362,11 @@
     rect(left + 7, top + 8, 2, 1, palette2.monitor);
     const deskTop = style.top ?? palette2.deskTop;
     const deskFront = style.front ?? palette2.deskFront;
-    rect(left, top + 9, TILE6, 3, deskTop);
+    rect(left, top + 9, TILE7, 3, deskTop);
     rect(left + 4, top + 10, 8, 1, palette2.keyboard);
-    rect(left, top + 12, TILE6, 4, deskFront);
+    rect(left, top + 12, TILE7, 4, deskFront);
     rect(left + 1, top + 12, 1, 4, deskTop);
-    rect(left + TILE6 - 2, top + 12, 1, 4, deskTop);
+    rect(left + TILE7 - 2, top + 12, 1, 4, deskTop);
     drawDeskDecor(left, top, style, palette2, seconds, index);
   }
   function drawDeskDecor(left, top, style, palette2, seconds, index) {
@@ -14548,7 +15379,7 @@
         }
         return;
       case "planks":
-        rect(left, top + 14, TILE6, 1, edge);
+        rect(left, top + 14, TILE7, 1, edge);
         [3, 12].forEach((x) => rect(left + x, top + 12, 1, 1, accent));
         [3, 12].forEach((x) => rect(left + x, top + 15, 1, 1, accent));
         rect(left + 6, top + 12, 1, 1, edge);
@@ -14563,11 +15394,11 @@
         [4, 8, 11].forEach((x) => rect(left + x, top + 12, 1, 4, edge));
         rect(left, top + 8, 2, 1, accent);
         rect(left + 1, top + 7, 1, 1, accent);
-        rect(left + TILE6 - 2, top + 8, 2, 1, accent);
+        rect(left + TILE7 - 2, top + 8, 2, 1, accent);
         rect(left + 14, top + 13, 1, 1, "#F28FB8");
         return;
       case "candle": {
-        rect(left + 1, top + 12, TILE6 - 2, 1, edge);
+        rect(left + 1, top + 12, TILE7 - 2, 1, edge);
         rect(left + 13, top + 5, 2, 4, "#EDE6D8");
         const flicker = Math.floor(seconds * 8 + index) % 3;
         rect(left + 13 + (flicker === 2 ? 1 : 0), top + 3, 1, 2, accent);
@@ -14576,16 +15407,16 @@
       }
       case "glowStrip": {
         rect(left, top + 15, 1, 1, palette2.floor);
-        rect(left + TILE6 - 1, top + 15, 1, 1, palette2.floor);
+        rect(left + TILE7 - 1, top + 15, 1, 1, palette2.floor);
         const pulse = 0.55 + Math.sin(seconds * 2 + index) * 0.3;
         context.globalAlpha = pulse;
-        rect(left + 2, top + 13, TILE6 - 4, 1, accent);
+        rect(left + 2, top + 13, TILE7 - 4, 1, accent);
         context.globalAlpha = 1;
         return;
       }
       case "led": {
-        const lit = Math.floor(seconds * 3 + index) % (TILE6 - 4);
-        rect(left + 2, top + 13, TILE6 - 4, 1, edge);
+        const lit = Math.floor(seconds * 3 + index) % (TILE7 - 4);
+        rect(left + 2, top + 13, TILE7 - 4, 1, edge);
         rect(left + 2 + lit, top + 13, 2, 1, accent);
         return;
       }
@@ -14623,7 +15454,7 @@
         rect(left + 10, top + 10, 1, 1, accent);
         return;
       case "egg":
-        [12, 14].forEach((y) => rect(left + 1, top + y, TILE6 - 2, 1, edge));
+        [12, 14].forEach((y) => rect(left + 1, top + y, TILE7 - 2, 1, edge));
         rect(left + 12, top + 6, 2, 3, accent);
         rect(left + 13, top + 7, 1, 1, "#C9BFAE");
         return;
@@ -14707,9 +15538,9 @@
     }
   }
   function drawStation(station, reaction, palette2, seconds) {
-    const left = station.desk.x * TILE6;
-    const top = station.desk.y * TILE6;
-    const width2 = TILE6 * STATION_DESKS;
+    const left = station.desk.x * TILE7;
+    const top = station.desk.y * TILE7;
+    const width2 = TILE7 * STATION_DESKS;
     rect(left + 1, top + 2, 4, 2, palette2.monitor);
     rect(left + 2, top + 4, 1, 5, palette2.monitor);
     context.globalAlpha = 0.25;
@@ -14753,7 +15584,7 @@
         rect(left, top + height2 - 1, width2, 1, palette2.screenIdle);
         const shift = Math.floor(seconds * 3);
         for (let x = 0; x < width2; x++) {
-          const value = Math.floor(noise2((shift + x) * 0.37) * (height2 - 2));
+          const value = Math.floor(noise3((shift + x) * 0.37) * (height2 - 2));
           rect(left + x, top + height2 - 2 - value, 1, 1, graphColor(x, width2, seconds));
         }
         return graphColor(width2, width2, seconds);
@@ -14762,7 +15593,7 @@
         rect(left, top, width2, height2, "#1A0505");
         for (let line = 0; line < 3; line++) {
           const scroll = Math.floor(seconds * 8) + line;
-          rect(left + 1, top + 1 + line * 2, 1 + Math.floor(noise2(scroll * 5.3) * (width2 - 3)), 1, line === 2 && blink ? "#FFFFFF" : "#FF5A4F");
+          rect(left + 1, top + 1 + line * 2, 1 + Math.floor(noise3(scroll * 5.3) * (width2 - 3)), 1, line === 2 && blink ? "#FFFFFF" : "#FF5A4F");
         }
         return "#FF5A4F";
       case "radar": {
@@ -14788,8 +15619,8 @@
         rect(left, top, 12, 7, palette2.screenOn);
         for (let line = 0; line < 3; line++) {
           const scroll = Math.floor(seconds * 5) + line;
-          const indent = Math.floor(noise2(scroll * 3.1) * 3);
-          rect(left + 1 + indent, top + 1 + line * 2, 2 + Math.floor(noise2(scroll * 7.7) * (8 - indent)), 1, palette2.code[scroll % palette2.code.length]);
+          const indent = Math.floor(noise3(scroll * 3.1) * 3);
+          rect(left + 1 + indent, top + 1 + line * 2, 2 + Math.floor(noise3(scroll * 7.7) * (8 - indent)), 1, palette2.code[scroll % palette2.code.length]);
         }
         return palette2.code[0];
       case "idle": {
@@ -14811,7 +15642,7 @@
       case "matrix":
         rect(left, top, 12, 7, "#020A04");
         for (let column = 0; column < 12; column++) {
-          const head = Math.floor(seconds * (6 + noise2(column) * 8) + noise2(column * 9) * 7) % 10;
+          const head = Math.floor(seconds * (6 + noise3(column) * 8) + noise3(column * 9) * 7) % 10;
           for (let trail = 0; trail < 4; trail++) {
             const y = head - trail;
             if (y >= 0 && y < 7) {
@@ -14840,16 +15671,16 @@
     }
   }
   function drawChairBack(seat, palette2, shiftX = 0) {
-    const left = seat.x * TILE6 + shiftX;
-    const top = seat.y * TILE6;
+    const left = seat.x * TILE7 + shiftX;
+    const top = seat.y * TILE7;
     rect(left + 3, top + 6, 10, 6, palette2.chair);
     rect(left + 4, top + 7, 8, 1, palette2.chairLight);
     rect(left + 7, top + 12, 2, 3, palette2.chairLeg);
     rect(left + 4, top + 15, 8, 1, palette2.chairLeg);
   }
   function drawProp(prop, palette2, seconds, index) {
-    const left = prop.at.x * TILE6;
-    const top = prop.at.y * TILE6;
+    const left = prop.at.x * TILE7;
+    const top = prop.at.y * TILE7;
     switch (prop.kind) {
       case "plant":
         rect(left + 4, top + 9, 8, 7, palette2.pot);
@@ -14890,7 +15721,7 @@
           const shelfTop = top - 6 + shelf * 7;
           rect(left + 2, shelfTop, 12, 6, "#3B2716");
           for (let book = 0; book < 5; book++) {
-            const bookHeight = 3 + Math.floor(noise2(index * 11 + shelf * 5 + book) * 3);
+            const bookHeight = 3 + Math.floor(noise3(index * 11 + shelf * 5 + book) * 3);
             rect(left + 3 + book * 2, shelfTop + 6 - bookHeight, 2, bookHeight, ["#C0392B", "#2E86AB", "#F3A712", "#4CB944", "#7950F2"][(book + shelf) % 5]);
           }
         }
@@ -14901,25 +15732,25 @@
         for (let unit = 0; unit < 6; unit++) {
           const unitTop = top - 8 + unit * 4;
           rect(left + 3, unitTop, 10, 3, "#14171D");
-          const blink = noise2(index * 13 + unit * 7 + Math.floor(seconds * (2 + unit % 3))) > 0.35;
+          const blink = noise3(index * 13 + unit * 7 + Math.floor(seconds * (2 + unit % 3))) > 0.35;
           rect(left + 4, unitTop + 1, 1, 1, blink ? "#3DDC6A" : "#123018");
-          rect(left + 6, unitTop + 1, 1, 1, noise2(index + unit + Math.floor(seconds * 5)) > 0.7 ? "#F1C24B" : "#2A2410");
+          rect(left + 6, unitTop + 1, 1, 1, noise3(index + unit + Math.floor(seconds * 5)) > 0.7 ? "#F1C24B" : "#2A2410");
         }
         return;
       case "couch":
         if (palette2.couchStyle === "towel") {
-          for (let x = 1; x < TILE6 * 2 - 1; x++) {
+          for (let x = 1; x < TILE7 * 2 - 1; x++) {
             rect(left + x, top + 5, 1, 9, Math.floor((x - 1) / 3) % 2 === 0 ? palette2.couch : palette2.couchLight);
           }
-          rect(left + 1, top + 13, TILE6 * 2 - 2, 1, palette2.shadow);
+          rect(left + 1, top + 13, TILE7 * 2 - 2, 1, palette2.shadow);
           return;
         }
-        rect(left + 1, top + 4, TILE6 * 2 - 2, 6, palette2.couch);
+        rect(left + 1, top + 4, TILE7 * 2 - 2, 6, palette2.couch);
         if (palette2.couchStyle === "sofa") {
-          rect(left + 2, top + 5, TILE6 - 3, 4, palette2.couchLight);
-          rect(left + TILE6 + 1, top + 5, TILE6 - 3, 4, palette2.couchLight);
+          rect(left + 2, top + 5, TILE7 - 3, 4, palette2.couchLight);
+          rect(left + TILE7 + 1, top + 5, TILE7 - 3, 4, palette2.couchLight);
         } else {
-          rect(left + 2, top + 4, TILE6 * 2 - 4, 1, palette2.couchLight);
+          rect(left + 2, top + 4, TILE7 * 2 - 4, 1, palette2.couchLight);
         }
         return;
       case "pine":
@@ -14936,7 +15767,7 @@
         rect(left + 3, top + 11, 10, 2, "#5B3A21");
         glow(left + 8, top + 9, 9, "#FFB347", 0.22 + 0.08 * Math.sin(seconds * 9));
         for (let flame = 0; flame < 4; flame++) {
-          const height2 = 3 + Math.floor(noise2(flame * 7 + Math.floor(seconds * 8)) * 5);
+          const height2 = 3 + Math.floor(noise3(flame * 7 + Math.floor(seconds * 8)) * 5);
           rect(left + 4 + flame * 2, top + 11 - height2, 2, height2, flame % 2 === 0 ? "#F76707" : "#FFD43B");
         }
         for (let row = 0; row < 12; row++) {
@@ -15106,32 +15937,32 @@
     context.globalAlpha = 1;
   }
   function drawCouchBack(prop, palette2) {
-    const left = prop.at.x * TILE6;
-    const top = prop.at.y * TILE6;
+    const left = prop.at.x * TILE7;
+    const top = prop.at.y * TILE7;
     if (palette2.couchStyle === "towel") {
       return;
     }
     if (palette2.couchStyle !== "sofa") {
-      rect(left + 1, top + 9, TILE6 * 2 - 2, 6, shadeColor(palette2.couch));
-      rect(left + 1, top + 15, TILE6 * 2 - 2, 1, palette2.shadow);
+      rect(left + 1, top + 9, TILE7 * 2 - 2, 6, shadeColor(palette2.couch));
+      rect(left + 1, top + 15, TILE7 * 2 - 2, 1, palette2.shadow);
       if (palette2.couchStyle === "log") {
-        for (let x = 5; x < TILE6 * 2 - 4; x += 6) {
+        for (let x = 5; x < TILE7 * 2 - 4; x += 6) {
           rect(left + x, top + 11, 3, 1, palette2.couch);
         }
         rect(left, top + 5, 3, 10, palette2.couchLight);
         rect(left + 1, top + 8, 1, 3, palette2.couch);
-        rect(left + TILE6 * 2 - 3, top + 5, 3, 10, palette2.couchLight);
-        rect(left + TILE6 * 2 - 2, top + 8, 1, 3, palette2.couch);
+        rect(left + TILE7 * 2 - 3, top + 5, 3, 10, palette2.couchLight);
+        rect(left + TILE7 * 2 - 2, top + 8, 1, 3, palette2.couch);
       } else {
         rect(left + 6, top + 11, 4, 1, palette2.couchLight);
         rect(left + 18, top + 12, 3, 1, palette2.couchLight);
       }
       return;
     }
-    rect(left, top + 9, TILE6 * 2, 7, shadeColor(palette2.couch));
+    rect(left, top + 9, TILE7 * 2, 7, shadeColor(palette2.couch));
     rect(left, top + 4, 3, 12, palette2.couch);
-    rect(left + TILE6 * 2 - 3, top + 4, 3, 12, palette2.couch);
-    rect(left + 3, top + 10, TILE6 * 2 - 6, 1, palette2.couchLight);
+    rect(left + TILE7 * 2 - 3, top + 4, 3, 12, palette2.couch);
+    rect(left + 3, top + 10, TILE7 * 2 - 6, 1, palette2.couchLight);
   }
   function shadeColor(color) {
     const match = /^#([0-9a-f]{6})$/i.exec(color);
@@ -15142,8 +15973,8 @@
     return "rgb(" + [value >> 16 & 255, value >> 8 & 255, value & 255].map((channel) => Math.round(channel * 0.75)).join(",") + ")";
   }
   function agentBox(agent, seated) {
-    const left = Math.round((agent.x + stationSlide(agent)) * TILE6 + (TILE6 - FRAME_WIDTH) / 2);
-    const top = Math.round(agent.y * TILE6 + TILE6 - GUY_HEIGHT - (seated ? SEATED_LIFT : 0));
+    const left = Math.round((agent.x + stationSlide(agent)) * TILE7 + (TILE7 - FRAME_WIDTH) / 2);
+    const top = Math.round(agent.y * TILE7 + TILE7 - GUY_HEIGHT - (seated ? SEATED_LIFT : 0));
     return { agent, left, top };
   }
   function stationSlide(agent) {
@@ -15154,8 +15985,8 @@
     return 0.5 * Math.max(0, 1 - distance);
   }
   function drawLying(agent, pose, seconds, resting = false) {
-    const centerX = Math.round(agent.x * TILE6 + TILE6 / 2);
-    const floorY = Math.round(agent.y * TILE6 + TILE6 - 1);
+    const centerX = Math.round(agent.x * TILE7 + TILE7 / 2);
+    const floorY = Math.round(agent.y * TILE7 + TILE7 - 1);
     const headLeft = agent.scare?.headLeft !== false;
     context.globalAlpha = 0.25;
     rect(centerX - 8, floorY - 1, 16, 2, "#000");
@@ -15180,7 +16011,7 @@
     const box = pose.offset === void 0 ? baseBox : { ...baseBox, left: baseBox.left + pose.offset.x, top: baseBox.top + pose.offset.y };
     if (!pose.seated) {
       context.globalAlpha = 0.25;
-      rect(box.left + 2, Math.round(agent.y * TILE6) + TILE6 - 2, FRAME_WIDTH - 4, 2, "#000");
+      rect(box.left + 2, Math.round(agent.y * TILE7) + TILE7 - 2, FRAME_WIDTH - 4, 2, "#000");
       context.globalAlpha = 1;
     }
     const show = state.show;
@@ -15222,6 +16053,8 @@
       drawCarriedActivity(kit, item, box, HEAD_ROOM, bob);
     } else if (crew !== void 0 && (crew.carrying !== void 0 || crew.chair) && !settingDown) {
       drawCarried(box, crew.carrying === void 0 ? void 0 : deskStyleOf(crew.carrying), bob, SCENE_PALETTES[sceneId]);
+    } else if (umbrellasUp && !pose.seated && performer === void 0 && agent.invader === void 0 && agent.gatherHost !== true && crew === void 0 && agent.mode !== "play" && agent.mode !== "sweep") {
+      drawUmbrella(kit, gearBox, agent.seed, weather.wind);
     }
     return box;
   }
@@ -15238,8 +16071,8 @@
     drawn.x += stepX;
     drawn.y += (spot.desk.y - drawn.y) * ease;
     drawn.at = seconds;
-    const offX = Math.round((drawn.x - spot.desk.x) * TILE6) / TILE6;
-    const offY = Math.round((drawn.y - spot.desk.y) * TILE6) / TILE6;
+    const offX = Math.round((drawn.x - spot.desk.x) * TILE7) / TILE7;
+    const offY = Math.round((drawn.y - spot.desk.y) * TILE7) / TILE7;
     if (offX === 0 && offY === 0) {
       return { desk: spot, dx: 0 };
     }
@@ -15273,11 +16106,11 @@
     }
   }
   function drawYou(station, reaction) {
-    const left = Math.round(station.seat.x * TILE6 + TILE6 / 2 + (TILE6 - FRAME_WIDTH) / 2);
-    const top = Math.round(station.seat.y * TILE6 + TILE6 - GUY_HEIGHT - (reaction.seated ? SEATED_LIFT : 0) - reaction.hop);
+    const left = Math.round(station.seat.x * TILE7 + TILE7 / 2 + (TILE7 - FRAME_WIDTH) / 2);
+    const top = Math.round(station.seat.y * TILE7 + TILE7 - GUY_HEIGHT - (reaction.seated ? SEATED_LIFT : 0) - reaction.hop);
     if (!reaction.seated) {
       context.globalAlpha = 0.25;
-      rect(left + 2, station.seat.y * TILE6 + TILE6 - 2, FRAME_WIDTH - 4, 2, "#000");
+      rect(left + 2, station.seat.y * TILE7 + TILE7 - 2, FRAME_WIDTH - 4, 2, "#000");
       context.globalAlpha = 1;
     }
     if (youKey !== void 0) {
@@ -15290,11 +16123,11 @@
   function layoutBubble(box, text, bubbleTop = box.top - 11, hovered = false) {
     const { font, fill } = bubbleStyle(bubbleLookSetting, hovered);
     context.font = `${font}px monospace`;
-    const lines = wrapText(text, Math.min(BUBBLE_WRAP, state.layout.cols * TILE6 - 8));
+    const lines = wrapText(text, Math.min(BUBBLE_WRAP, state.layout.cols * TILE7 - 8));
     const textWidth = Math.max(...lines.map((line) => Math.ceil(context.measureText(line).width)));
     const width2 = textWidth + 6;
     const height2 = font + 2 + (lines.length - 1) * font;
-    const left = Math.max(1, Math.min(state.layout.cols * TILE6 - width2 - 1, Math.round(box.left + FRAME_WIDTH / 2 - width2 / 2)));
+    const left = Math.max(1, Math.min(state.layout.cols * TILE7 - width2 - 1, Math.round(box.left + FRAME_WIDTH / 2 - width2 / 2)));
     return { lines, left, top: bubbleTop + 9 - height2, width: width2, height: height2, tailX: box.left + FRAME_WIDTH / 2 - 1, tailY: bubbleTop + 9, font, fill };
   }
   function spreadBubbles(bubbles) {
@@ -15473,7 +16306,7 @@
     const text = box.agent.title.length > 28 ? box.agent.title.slice(0, 27) + "\u2026" : box.agent.title;
     context.font = "7px monospace";
     const textWidth = Math.ceil(context.measureText(text).width);
-    const tagLeft = Math.max(1, Math.min(state.layout.cols * TILE6 - textWidth - 5, Math.round(box.left + FRAME_WIDTH / 2 - textWidth / 2 - 2)));
+    const tagLeft = Math.max(1, Math.min(state.layout.cols * TILE7 - textWidth - 5, Math.round(box.left + FRAME_WIDTH / 2 - textWidth / 2 - 2)));
     const tagTop = box.top + GUY_HEIGHT + 1;
     rect(tagLeft, tagTop, textWidth + 4, 9, palette2.bubbleEdge);
     context.fillStyle = palette2.bubble;
@@ -15524,12 +16357,17 @@
     const palette2 = SCENE_PALETTES[sceneId];
     const layout = state.layout;
     const eventColor = eventCodeColor(event);
-    light = sceneLight(sceneId, currentSky());
+    updateWeather();
+    light = weatherLight(sceneId, sceneLight(sceneId, currentSky()), weather, flash);
+    umbrellasUp = OUTDOOR_SCENES.has(sceneId) && umbrellaWeather(weather);
     drawFloor(layout, palette2);
     drawWall(layout, palette2, seconds);
     const gathering = state.gathering;
     if (gathering !== void 0) {
       drawGatheringFloor(kit, gathering);
+    }
+    if (OUTDOOR_SCENES.has(sceneId)) {
+      acrossArea(layout, (areaWidth, areaHeight) => drawGroundWeather(kit, ground, weather, areaWidth, areaHeight, seconds, sceneId));
     }
     const owners = /* @__PURE__ */ new Map();
     state.agents.forEach((agent) => {
@@ -15595,7 +16433,7 @@
           drawSlideDust(kit, slid.desk.x + (dx > 0 ? 0 : 1), slid.desk.y, dx, seconds);
         }
       } });
-      layers.push({ depth: station.seat.y + 0.7, paint: () => drawChairBack(slid.seat, palette2, TILE6 / 2) });
+      layers.push({ depth: station.seat.y + 0.7, paint: () => drawChairBack(slid.seat, palette2, TILE7 / 2) });
       if (atStation) {
         layers.push({ depth: station.seat.y + 0.5, paint: () => {
           youBox = drawYou(station, reaction);
@@ -15647,8 +16485,20 @@
     if (overhead !== void 0) {
       drawFlight(overhead, seconds, false);
     }
-    acrossArea(layout, (areaWidth, areaHeight) => drawWeather(kit, sceneId, areaWidth, areaHeight, seconds));
+    acrossArea(layout, (areaWidth, areaHeight) => {
+      drawWeather(kit, sceneId, areaWidth, areaHeight, seconds);
+      if (OUTDOOR_SCENES.has(sceneId)) {
+        drawPrecipitation(kit, weather, areaWidth, areaHeight, seconds, sceneId);
+      } else if (sceneId === "cave" && ground.wet > 0.15) {
+        drawDrips(kit, ground.wet, areaWidth, areaHeight, seconds);
+      }
+    });
     drawLighting(layout, owners, atStation || event !== void 0, seconds);
+    if (OUTDOOR_SCENES.has(sceneId)) {
+      acrossArea(layout, (areaWidth, areaHeight) => drawFlash(kit, flash, 0.3, areaWidth, areaHeight));
+    } else if (sceneId === "office" || sceneId === "library") {
+      acrossArea(layout, (areaWidth, areaHeight) => drawFlash(kit, flash, 0.1, areaWidth, areaHeight));
+    }
     acrossArea(layout, (areaWidth) => drawAfterLight(kit, sceneId, areaWidth, light));
     drawShowLights(seconds);
     drawGatheringLights(kit, state.gathering, drawnArea(layout), seconds);
@@ -15677,7 +16527,7 @@
     youArea = youBox;
     const finalYouBox = youBox;
     if (finalYouBox !== void 0 && youKey !== void 0) {
-      const monitorsTop = station === void 0 ? finalYouBox.top : station.desk.y * TILE6 - 2;
+      const monitorsTop = station === void 0 ? finalYouBox.top : station.desk.y * TILE7 - 2;
       const bubbleTop = Math.min(finalYouBox.top, monitorsTop) - 11;
       if (reaction.bubble !== void 0) {
         lines.push({ id: "you", seed: youKey, key: {}, text: reaction.bubble, since: -Infinity, until: Infinity, priority: "must", box: finalYouBox, bubbleTop });
@@ -15695,11 +16545,12 @@
     const counts = officeCounts(state);
     const countText = [`${counts.working} working`, `${counts.idle} idle`, ...counts.asleep > 0 ? [`${counts.asleep} asleep`] : []];
     statusLabel.textContent = state.agents.length === 0 ? "quiet" : countText.join(" \xB7 ");
+    updateSceneLabel();
     drawChatLog(seconds);
   }
   function drawShowLights(seconds) {
     const show = state.show;
-    const roomWidth = state.layout.cols * TILE6;
+    const roomWidth = state.layout.cols * TILE7;
     const area = drawnArea(state.layout);
     if (show !== void 0) {
       const level = showLightLevel(show, seconds);
@@ -15756,7 +16607,7 @@
       const typing2 = owner !== void 0 && owner.mode === "type" && owner.path.length === 0;
       const present = owner !== void 0 && !owner.leaving && owner.status !== "asleep";
       if (typing2 || present) {
-        pool(desk.desk.x * TILE6 + 8, desk.desk.y * TILE6 + 5, typing2 ? 15 : 10, "#8CC8FF", typing2 ? 0.42 : 0.22);
+        pool(desk.desk.x * TILE7 + 8, desk.desk.y * TILE7 + 5, typing2 ? 15 : 10, "#8CC8FF", typing2 ? 0.42 : 0.22);
       }
     });
     for (const activity of state.activities ?? []) {
@@ -15764,24 +16615,24 @@
       const fit = activityFit(layout, activity.kind, activity.index);
       const at = fit?.blocked[0] ?? (fit === void 0 ? void 0 : { x: fit.seats[0].x, y: fit.seats[0].y - 1 });
       if (glowing !== void 0 && at !== void 0) {
-        pool(at.x * TILE6 + glowing.dx, at.y * TILE6 + glowing.dy, glowing.radius, glowing.color, 0.45);
+        pool(at.x * TILE7 + glowing.dx, at.y * TILE7 + glowing.dy, glowing.radius, glowing.color, 0.45);
       }
     }
     const station = layout.station;
     if (station !== void 0) {
-      const left = station.desk.x * TILE6;
-      const top = station.desk.y * TILE6;
+      const left = station.desk.x * TILE7;
+      const top = station.desk.y * TILE7;
       pool(left + 3, top + 8, 14, "#FFD98A", 0.5);
       if (stationOn) {
         pool(left + 16, top + 3, 22, "#9AD0FF", 0.45);
       }
     }
     layout.props.forEach((prop, index) => {
-      const left = prop.at.x * TILE6;
-      const top = prop.at.y * TILE6;
+      const left = prop.at.x * TILE7;
+      const top = prop.at.y * TILE7;
       switch (prop.kind) {
         case "campfire":
-          pool(left + 8, top + 9, 38 + Math.sin(seconds * 9) * 2 + noise2(Math.floor(seconds * 6) + index) * 3, "#FFB060", 0.85);
+          pool(left + 8, top + 9, 38 + Math.sin(seconds * 9) * 2 + noise3(Math.floor(seconds * 6) + index) * 3, "#FFB060", 0.85);
           return;
         case "vending":
           pool(left + 6, top, 14, "#A8C0FF", 0.4);
@@ -15805,14 +16656,14 @@
       }
     });
     if (layout.door !== void 0 && palette().doorStyle === "hatch") {
-      pool(layout.door.x * TILE6 + 8, 8, 14, "#9AD0FF", 0.4);
+      pool(layout.door.x * TILE7 + 8, 8, 14, "#9AD0FF", 0.4);
     }
     const show = state.show;
     const stageLevel = showLightLevel(show, seconds);
     if (show !== void 0 && stageLevel > 0 && PERFORMANCES[show.kind].effect !== "spotlight") {
       const spots = show.spots;
       const middleX = (Math.min(...spots.map((spot) => spot.x)) + Math.max(...spots.map((spot) => spot.x))) / 2;
-      pool(middleX * TILE6 + 8, show.stage.y * TILE6 + 6, 26 + spots.length * 6, "#FFE2B0", 0.75 * stageLevel);
+      pool(middleX * TILE7 + 8, show.stage.y * TILE7 + 6, 26 + spots.length * 6, "#FFE2B0", 0.75 * stageLevel);
     }
     map.globalCompositeOperation = "source-over";
     map.setTransform(1, 0, 0, 1, 0, 0);
@@ -15836,12 +16687,12 @@
     switch (backdrop) {
       case "windows":
         for (let x = 3; x < layout.cols - 1; x += 5) {
-          map.fillRect((x + BLEED) * TILE6 + 2, 3, 12, 8);
+          map.fillRect((x + BLEED) * TILE7 + 2, 3, 12, 8);
         }
         return;
       case "bookcases":
-        for (let x = 3; x * TILE6 < roomWidth - TILE6; x += LIBRARY_WINDOW_EVERY) {
-          map.fillRect(x * TILE6 + 2, 2, 12, 10);
+        for (let x = 3; x * TILE7 < roomWidth - TILE7; x += LIBRARY_WINDOW_EVERY) {
+          map.fillRect(x * TILE7 + 2, 2, 12, 10);
         }
         return;
       case "sky":
@@ -15868,7 +16719,7 @@
     }
     if (critterRun === void 0) {
       if (crittersOn && now >= nextCritterAt && width > 0) {
-        critterRun = planCritterRun(state.layout, sceneId, now, random, TILE6);
+        critterRun = planCritterRun(state.layout, sceneId, now, random, TILE7);
         critterWatchers = /* @__PURE__ */ new Set();
         if (critterRun === void 0) {
           nextCritterAt = now + critterGap(random);
@@ -15877,7 +16728,7 @@
       return;
     }
     for (const pose of critterPoses(critterRun, now)) {
-      const at = { x: pose.x / TILE6 - 0.5, y: pose.y / TILE6 - 0.9 };
+      const at = { x: pose.x / TILE7 - 0.5, y: pose.y / TILE7 - 0.9 };
       reactToCritter(state, at, critterLines(pose.kind), critterWatchers, random).forEach((id) => critterWatchers.add(id));
     }
   }
@@ -15902,8 +16753,10 @@
       nextFlightAt = now + flierGap(random);
     }
     if (flight === void 0) {
-      if (fliersOn && now >= nextFlightAt && width > 0) {
-        flight = planFlight(state.layout, sceneId, now, random, TILE6, fliersNight());
+      if (fliersOn && now >= nextFlightAt && width > 0 && OUTDOOR_SCENES.has(sceneId) && grounded(weather)) {
+        nextFlightAt = now + 10;
+      } else if (fliersOn && now >= nextFlightAt && width > 0) {
+        flight = planFlight(state.layout, sceneId, now, random, TILE7, fliersNight());
         flightWatchers = /* @__PURE__ */ new Set();
         if (flight === void 0) {
           nextFlightAt = now + flierGap(random);
@@ -15912,7 +16765,7 @@
       return;
     }
     for (const pose of flierPoses(flight, now)) {
-      const at = { x: pose.x / TILE6 - 0.5, y: pose.y / TILE6 + 1 };
+      const at = { x: pose.x / TILE7 - 0.5, y: pose.y / TILE7 + 1 };
       reactToCritter(state, at, flierLines(pose.kind), flightWatchers, random).forEach((id) => flightWatchers.add(id));
     }
   }

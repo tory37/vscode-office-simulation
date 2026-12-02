@@ -1,5 +1,5 @@
 // The newer scenes' scenery: the beach, snowfield, desert, reef, library, and rooftop. Their back rows, ground,
-// props, the light their props give off, and their weather. The view draws the sky (sun, moon, stars, clouds)
+// props, the light their props give off, and the reef's bubbles. The view draws the sky (sun, moon, stars, clouds)
 // first for the outdoor ones; everything here sits in front of it. Coordinates are room pixels, one tile is 16.
 
 import type { OfficeSceneId, PropKind } from "../officeLayout";
@@ -42,7 +42,10 @@ export function skyBottom(backdrop: ScenePalette["backdrop"], x: number): number
   }
 }
 
-export function drawBackdrop(kit: Kit, palette: ScenePalette, width: number, seconds: number, light: SceneLight): void {
+// pane draws the weather in a window pane (the library's), in room pixels.
+export type PanePainter = (left: number, top: number, width: number, height: number) => void;
+
+export function drawBackdrop(kit: Kit, palette: ScenePalette, width: number, seconds: number, light: SceneLight, pane?: PanePainter): void {
   switch (palette.backdrop) {
     case "sea":
       drawSea(kit, palette, width, seconds);
@@ -57,7 +60,7 @@ export function drawBackdrop(kit: Kit, palette: ScenePalette, width: number, sec
       drawWater(kit, palette, width, seconds);
       return;
     case "bookcases":
-      drawBookcases(kit, palette, width, light);
+      drawBookcases(kit, palette, width, light, pane);
       return;
     case "skyline":
       drawSkyline(kit, palette, width);
@@ -206,7 +209,7 @@ function drawWater(kit: Kit, palette: ScenePalette, width: number, seconds: numb
 // The library's back row: bookshelves floor to ceiling, with tall arched windows between them.
 export const LIBRARY_WINDOW_EVERY = 5;
 
-function drawBookcases(kit: Kit, palette: ScenePalette, width: number, light: SceneLight): void {
+function drawBookcases(kit: Kit, palette: ScenePalette, width: number, light: SceneLight, pane?: PanePainter): void {
   const { rect } = kit;
   rect(0, 0, width, TILE, palette.wall);
   const colors = ["#8A2E2E", "#2E5A8A", "#3E7A3E", "#8A6A2E", "#5A2E7A", "#2E2E3A", "#A8743A"];
@@ -229,6 +232,7 @@ function drawBookcases(kit: Kit, palette: ScenePalette, width: number, light: Sc
       rect(left + 7, 8, 1, 1, "#FFFFFF");
       kit.context.globalAlpha = 1;
     }
+    pane?.(left + 1, 2, 12, 10);
     rect(left + 7, 1, 1, 11, palette.wallTrim);
     rect(left + 1, 6, 12, 1, palette.wallTrim);
   }
@@ -731,19 +735,11 @@ export function propLight(kind: PropKind): { dx: number; dy: number; radius: num
   }
 }
 
-// Snow falling over the snowfield, and bubbles rising through the reef. Drawn under the light map, so night dims it.
+// Bubbles rising through the reef. Drawn under the light map, so night dims them. The weather (snow on the snowfield
+// included) is in weather.ts.
 export function drawWeather(kit: Kit, sceneId: OfficeSceneId, roomWidth: number, roomHeight: number, seconds: number): void {
   const { rect, context } = kit;
-  if (sceneId === "snowfield") {
-    context.globalAlpha = 0.85;
-    for (let flake = 0; flake < (roomWidth * roomHeight) / 500; flake++) {
-      const fall = 8 + noise(flake * 5) * 8;
-      const x = (noise(flake) * roomWidth + Math.sin(seconds * 0.7 + flake) * 4 + seconds * 3) % roomWidth;
-      const y = (noise(flake * 3) * roomHeight + seconds * fall) % roomHeight;
-      rect(Math.floor(x), Math.floor(y), 1, 1, "#FFFFFF");
-    }
-    context.globalAlpha = 1;
-  } else if (sceneId === "reef") {
+  if (sceneId === "reef") {
     context.globalAlpha = 0.55;
     for (let bubble = 0; bubble < roomWidth / 18; bubble++) {
       const rise = (seconds * (8 + noise(bubble * 9) * 6) + noise(bubble) * roomHeight) % (roomHeight + 8);
