@@ -1061,6 +1061,27 @@ export function reactToCritter(state: OfficeState, at: { x: number; y: number },
   return watchers;
 }
 
+// The weather turned, or thunder cracked. Up to `count` guys who aren't busy (you on a break too) say a line about
+// it; with lookUp, the ones standing look up at the sky for a moment. Returns who spoke.
+export function remarkOnWeather(state: OfficeState, lines: readonly string[], count: number, random: Random, lookUp = false): string[] {
+  if (lines.length === 0) {
+    return [];
+  }
+  const free = state.agents.filter((agent) =>
+    agent.status !== "working" && agent.mode !== "sleep" && !agent.leaving && agent.bubble === undefined && agent.crew === undefined &&
+    agent.performer === undefined && !inInvasion(agent));
+  const speakers: string[] = [];
+  while (speakers.length < count && free.length > 0) {
+    const [agent] = free.splice(Math.floor(random() * free.length) % free.length, 1);
+    say(state, agent, lines[Math.floor(random() * lines.length) % lines.length], 1.8);
+    if (lookUp && !SEATED_MODES.has(agent.mode) && agent.mode !== "play") {
+      agent.watch = { facing: "up", until: state.time + between(random, 1, 1.8) };
+    }
+    speakers.push(agent.id);
+  }
+  return speakers;
+}
+
 export interface AgentPose {
   pose: Pose;
   facing: Facing;

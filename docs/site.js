@@ -23,6 +23,7 @@
       critters: true,
       fliers: true,
       dayNight: true,
+      weather: "auto",
       visitors: "normal",
       performances: "off",
       invasions: "off",

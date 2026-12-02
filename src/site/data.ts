@@ -9,12 +9,14 @@ import { PERFORMANCE_KINDS, PERFORMANCES } from "../officePerformances";
 import { INVASION_KINDS, INVASIONS } from "../officeInvasions";
 import { GATHERING_KINDS, GATHERINGS } from "../officeGatherings";
 import { VISITOR_KINDS } from "../officeVisitors";
+import { sceneClimate, WEATHER, WEATHER_KINDS } from "../officeWeather";
 import { DEFAULT_YOUR_LOOK } from "../pixelGuy";
 import { RACES } from "../pixelRaces";
 import { EVENT_VARIANTS, SCENE_EVENT_KINDS } from "../sceneEventSchedule";
 
 export const OFFICE_SITE = {
-  scenes: OFFICE_SCENES.map((scene) => ({ ...scene, outdoor: OUTDOOR_SCENES.has(scene.id) })),
+  scenes: OFFICE_SCENES.map((scene) => ({ ...scene, outdoor: OUTDOOR_SCENES.has(scene.id), climate: sceneClimate(scene.id) })),
+  weathers: WEATHER_KINDS.map((id) => ({ id, label: WEATHER[id].label, description: WEATHER[id].description })),
   shows: PERFORMANCE_KINDS.map((id) => ({ id, label: PERFORMANCES[id].label })),
   events: [...SCENE_EVENT_KINDS],
   eventVariants: EVENT_VARIANTS,

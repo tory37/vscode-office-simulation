@@ -8,7 +8,7 @@ import { critterGap, critterLines, critterPoses, CritterRun, critterRunDone, pla
 import { FLIERS, flierGap, flierLines, flierPoses, Flight, flightDone, planFlight } from "../officeFliers";
 import {
   activityFit, Agent, AgentInput, agentPose, callYouBack, createOffice, endShow, isAtStation, LookVariant, lookToward, officeCounts, reactToCritter, relayoutOffice, setYouStatus,
-  endGathering, endInvasion, sendVisitorsHome, startGathering, startInvasion, startShow, stepOffice, syncOffice, syncYou, visitorAgents, visitorArrives, youAgent,
+  endGathering, endInvasion, remarkOnWeather, sendVisitorsHome, startGathering, startInvasion, startShow, stepOffice, syncOffice, syncYou, visitorAgents, visitorArrives, youAgent,
 } from "../officeSim";
 import {
   invaderClothes, INVASIONS, InvasionFrequency, invasionFrequency, invasionGap, InvasionKindId, isInvasionKind, planInvasion,
@@ -36,6 +36,11 @@ import { drawBroom, drawDebris, drawDizzy, drawDust, drawInvaderGear, drawInvasi
 import { drawGatheringFloor, drawGatheringLights, drawHostGear, drawSlideDust, gatheringPieces } from "./gatherings";
 import { GATHERINGS, GatheringFrequency, gatheringFrequency, gatheringGap, GatheringKindId, isGatheringKind, planGathering } from "../officeGatherings";
 import { drawDeskPlate, drawDisco, drawGear, drawSetPiece, drawSnack, drawSpotlight, PerformerSpot, ShowEffects, showLightLevel } from "./shows";
+import {
+  Ground, groundAt, grounded, lightningAt, seasonColdness, sceneClimate, steadyGround, steadyWeather, Strike, THUNDER_DELAY, THUNDER_LINES, umbrellaWeather,
+  Weather, WEATHER, weatherLight, weatherNow, WeatherSetting, weatherSetting, weatherWord,
+} from "../officeWeather";
+import { bodyVisibility, drawBolt, drawClouds, drawDrips, drawFlash, drawGroundWeather, drawPaneWeather, drawPrecipitation, drawRainbow, drawUmbrella } from "./weather";
 import { backdropHasSky, drawAfterLight, drawBackdrop, drawGroundDetail, drawSceneryProp, drawWeather, Kit, LIBRARY_WINDOW_EVERY, propLight, skyBottom } from "./scenery";
 
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
@@ -48,6 +53,8 @@ interface OfficeMessage {
   critters?: boolean;
   fliers?: boolean;
   dayNight?: boolean;
+  // officeSim.weather: auto, off, or a kind to hold.
+  weather?: unknown;
   visitors?: unknown;
   performances?: unknown;
   invasions?: unknown;
@@ -215,6 +222,76 @@ let skyCache: { at: number; sky: SkyState } | undefined;
 let light: SceneLight = sceneLight("office", DAYTIME_SKY);
 let lightMap: HTMLCanvasElement | undefined;
 
+// The weather for this scene: worked out again every couple of seconds (it changes over minutes), the ground every
+// fifteen. Lightning is worked out every frame.
+let weatherChoice: WeatherSetting = "auto";
+let weather: Weather = steadyWeather("clear");
+let ground: Ground = { wet: 0, snow: 0 };
+let weatherCache: { at: number; key: string } | undefined;
+let groundCache: { at: number; key: string } | undefined;
+// The kind the guys last remarked on, and the strike they're waiting to hear.
+let remarkedKind: string | undefined;
+let heardStrike: number | undefined;
+let thunderAt: number | undefined;
+let flash = 0;
+let strike: Strike | undefined;
+// Outdoors in the rain, guys on their feet carry umbrellas.
+let umbrellasUp = false;
+
+function updateWeather(): void {
+  const now = Date.now();
+  const key = `${sceneId}|${weatherChoice}`;
+  if (weatherCache === undefined || weatherCache.key !== key || Math.abs(now - weatherCache.at) > 2000) {
+    const date = new Date(now);
+    weather = weatherNow(weatherChoice, sceneId, date);
+    // A new scene (or the first look) is the weather they walked into; a new setting is news.
+    const freshScene = weatherCache === undefined || !weatherCache.key.startsWith(`${sceneId}|`);
+    weatherCache = { at: now, key };
+    if (groundCache === undefined || groundCache.key !== key || Math.abs(now - groundCache.at) > 15000) {
+      const climate = sceneClimate(sceneId);
+      ground = weatherChoice === "auto" && climate !== "airless" ? groundAt(now, climate, seasonColdness(date)) : steadyGround(weather);
+      groundCache = { at: now, key };
+    }
+    // The guys notice a change, not the weather they walked in to.
+    if (freshScene) {
+      remarkedKind = weather.kind;
+    } else if (weather.kind !== remarkedKind) {
+      remarkedKind = weather.kind;
+      if (noticesWeather() && (state.talk ?? 1) > 0) {
+        remarkOnWeather(state, WEATHER[weather.kind].lines, 1 + Math.floor(random() * 2), random);
+      }
+    }
+  }
+  const lightning = lightningAt(now, weather.lightning);
+  flash = lightning.flash;
+  strike = lightning.strike;
+  if (strike !== undefined && strike.id !== heardStrike) {
+    heardStrike = strike.id;
+    thunderAt = strike.at + THUNDER_DELAY * 1000;
+  }
+  if (thunderAt !== undefined && now >= thunderAt) {
+    thunderAt = undefined;
+    if (noticesWeather() && sceneId !== "cave" && (state.talk ?? 1) > 0 && random() < 0.6) {
+      remarkOnWeather(state, THUNDER_LINES, random() < 0.5 ? 1 : 2, random, true);
+    }
+  }
+}
+
+// The readout's scene name, and the weather when it isn't clear (where anyone could tell).
+function updateSceneLabel(): void {
+  const scene = OFFICE_SCENES.find((item) => item.id === sceneId)?.label.toLowerCase() ?? "office";
+  const word = noticesWeather() && sceneId !== "serverRoom" ? weatherWord(weather) : undefined;
+  const text = word === undefined ? scene : `${scene} · ${word}`;
+  if (sceneLabel.textContent !== text) {
+    sceneLabel.textContent = text;
+  }
+}
+
+// Whether the guys can tell what the weather is doing: not underground or on the moon.
+function noticesWeather(): boolean {
+  return sceneId !== "cave" && sceneId !== "moon";
+}
+
 function currentSky(): SkyState {
   if (skyOverride !== undefined) {
     return skyOverride === "night" ? NIGHT_SKY : DAYTIME_SKY;
@@ -337,6 +414,7 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
     spriteCache.clear();
   }
   dayNightOn = data.dayNight !== false;
+  weatherChoice = weatherSetting(data.weather);
   quiet = data.quiet === true;
   skyOverride = data.sky === "night" || data.sky === "day" ? data.sky : undefined;
   const nextVisitors = visitorFrequency(data.visitors);
@@ -399,7 +477,7 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
   syncYou(state, youKey, random);
   setYouStatus(state, nextYouStatus, random);
   hasSynced = true;
-  sceneLabel.textContent = OFFICE_SCENES.find((scene) => scene.id === sceneId)?.label.toLowerCase() ?? "office";
+  updateSceneLabel();
 });
 
 // A hidden view skips the event, like the other views, so it doesn't play late.
@@ -875,7 +953,7 @@ function drawWall(layout: OfficeLayout, palette: ScenePalette, seconds: number):
       rect(0, TILE - 3, width, 3, palette.wallTrim);
       for (let x = 3; x < layout.cols - 1; x += 5) {
         if (palette.backdrop === "windows") {
-          drawWindow((x + BLEED) * TILE + 1, 2, palette);
+          drawWindow((x + BLEED) * TILE + 1, 2, palette, seconds);
         } else {
           drawWallPanel((x + BLEED) * TILE + 1, 2, palette, seconds, x);
         }
@@ -900,7 +978,8 @@ function drawWall(layout: OfficeLayout, palette: ScenePalette, seconds: number):
       if (backdropHasSky(palette.backdrop)) {
         drawSkyBodies(width, seconds);
       }
-      drawBackdrop(kit, palette, width, seconds, light);
+      drawBackdrop(kit, palette, width, seconds, light, (left, top, paneWidth, paneHeight) =>
+        drawPaneWeather(kit, left, top, paneWidth, paneHeight, weather, seconds, light.cloud, flash));
   }
   context.restore();
   // The lucky cat sits on the ledge between the door and the first window.
@@ -908,7 +987,7 @@ function drawWall(layout: OfficeLayout, palette: ScenePalette, seconds: number):
   drawDoor(layout.door, palette);
 }
 
-function drawWindow(left: number, top: number, palette: ScenePalette): void {
+function drawWindow(left: number, top: number, palette: ScenePalette, seconds: number): void {
   rect(left, top, 14, 10, palette.windowFrame);
   rect(left + 1, top + 1, 12, 8, light.sky);
   if (light.stars > 0) {
@@ -922,6 +1001,7 @@ function drawWindow(left: number, top: number, palette: ScenePalette): void {
     rect(left + 2, top + 6, 5, 2, light.cloud);
     rect(left + 3, top + 5, 3, 1, light.cloud);
   }
+  drawPaneWeather(kit, left + 1, top + 1, 12, 8, weather, seconds, light.cloud, flash);
   rect(left + 7, top + 1, 1, 8, palette.windowFrame);
   rect(left + 1, top + 5, 12, 1, palette.windowFrame);
 }
@@ -994,22 +1074,29 @@ function drawSkyBodies(width: number, seconds: number): void {
     }
     context.globalAlpha = 1;
   }
-  if (sky.moon.elevation > -2 && sky.moon.illumination > 0.03) {
+  // Clouds hide the sun and moon as they cover over.
+  const showing = bodyVisibility(weather);
+  context.globalAlpha = showing;
+  if (showing > 0.02 && sky.moon.elevation > -2 && sky.moon.illumination > 0.03) {
     drawMoonDisc(skyX(sky.moon.hourAngle, width), skyY(sky.moon.elevation), sky.moon.illumination, sky.moon.phase < 0.5);
   }
-  if (sky.sun.elevation > -3) {
-    const sunX = skyX(sky.sun.hourAngle, width);
+  const sunX = skyX(sky.sun.hourAngle, width);
+  if (showing > 0.02 && sky.sun.elevation > -3) {
     const sunY = skyY(sky.sun.elevation);
     if (sky.sun.elevation < 8) {
-      glow(sunX, sunY, 7, light.sun, 0.25);
+      glow(sunX, sunY, 7, light.sun, 0.25 * showing);
     }
     rect(sunX - 2, sunY - 2, 4, 4, light.sun);
     rect(sunX - 3, sunY - 1, 6, 2, light.sun);
   }
-  for (let cloud = 0; cloud < Math.ceil(width / 70); cloud++) {
-    const x = Math.floor(((seconds * 1.5 + cloud * 70 + noise(cloud) * 30) % (width + 20)) - 10);
-    rect(x, 2 + (cloud % 2) * 2, 9, 2, light.cloud);
-    rect(x + 2, 1 + (cloud % 2) * 2, 4, 1, light.cloud);
+  context.globalAlpha = 1;
+  // A rainbow needs the sun out and low.
+  if (sky.sun.elevation > 0 && sky.sun.elevation < 42) {
+    drawRainbow(kit, weather.rainbow * Math.min(1, showing + 0.4), width, sunX);
+  }
+  drawClouds(kit, weather, width, seconds, light.cloud);
+  if (strike !== undefined) {
+    drawBolt(kit, strike, width, (Date.now() - strike.at) / 1000, 12);
   }
 }
 
@@ -1980,6 +2067,9 @@ function drawAgent(agent: Agent, seconds: number): AgentBox {
     drawCarriedActivity(kit, item, box, HEAD_ROOM, bob);
   } else if (crew !== undefined && (crew.carrying !== undefined || crew.chair) && !settingDown) {
     drawCarried(box, crew.carrying === undefined ? undefined : deskStyleOf(crew.carrying), bob, SCENE_PALETTES[sceneId]);
+  } else if (umbrellasUp && !pose.seated && performer === undefined && agent.invader === undefined && agent.gatherHost !== true && crew === undefined &&
+    agent.mode !== "play" && agent.mode !== "sweep") {
+    drawUmbrella(kit, gearBox, agent.seed, weather.wind);
   }
   return box;
 }
@@ -2358,12 +2448,17 @@ function draw(seconds: number): void {
   const palette = SCENE_PALETTES[sceneId];
   const layout = state.layout;
   const eventColor = eventCodeColor(event);
-  light = sceneLight(sceneId, currentSky());
+  updateWeather();
+  light = weatherLight(sceneId, sceneLight(sceneId, currentSky()), weather, flash);
+  umbrellasUp = OUTDOOR_SCENES.has(sceneId) && umbrellaWeather(weather);
   drawFloor(layout, palette);
   drawWall(layout, palette, seconds);
   const gathering = state.gathering;
   if (gathering !== undefined) {
     drawGatheringFloor(kit, gathering);
+  }
+  if (OUTDOOR_SCENES.has(sceneId)) {
+    acrossArea(layout, (areaWidth, areaHeight) => drawGroundWeather(kit, ground, weather, areaWidth, areaHeight, seconds, sceneId));
   }
 
   // Everything that stands on the floor, back to front. A fraction orders things on the same row.
@@ -2489,8 +2584,20 @@ function draw(seconds: number): void {
   if (overhead !== undefined) {
     drawFlight(overhead, seconds, false);
   }
-  acrossArea(layout, (areaWidth, areaHeight) => drawWeather(kit, sceneId, areaWidth, areaHeight, seconds));
+  acrossArea(layout, (areaWidth, areaHeight) => {
+    drawWeather(kit, sceneId, areaWidth, areaHeight, seconds);
+    if (OUTDOOR_SCENES.has(sceneId)) {
+      drawPrecipitation(kit, weather, areaWidth, areaHeight, seconds, sceneId);
+    } else if (sceneId === "cave" && ground.wet > 0.15) {
+      drawDrips(kit, ground.wet, areaWidth, areaHeight, seconds);
+    }
+  });
   drawLighting(layout, owners, atStation || event !== undefined, seconds);
+  if (OUTDOOR_SCENES.has(sceneId)) {
+    acrossArea(layout, (areaWidth, areaHeight) => drawFlash(kit, flash, 0.3, areaWidth, areaHeight));
+  } else if (sceneId === "office" || sceneId === "library") {
+    acrossArea(layout, (areaWidth, areaHeight) => drawFlash(kit, flash, 0.1, areaWidth, areaHeight));
+  }
   acrossArea(layout, (areaWidth) => drawAfterLight(kit, sceneId, areaWidth, light));
   drawShowLights(seconds);
   drawGatheringLights(kit, state.gathering, drawnArea(layout), seconds);
@@ -2541,6 +2648,7 @@ function draw(seconds: number): void {
   const counts = officeCounts(state);
   const countText = [`${counts.working} working`, `${counts.idle} idle`, ...(counts.asleep > 0 ? [`${counts.asleep} asleep`] : [])];
   statusLabel.textContent = state.agents.length === 0 ? "quiet" : countText.join(" · ");
+  updateSceneLabel();
   drawChatLog(seconds);
 }
 
@@ -2770,7 +2878,10 @@ function stepFliers(): void {
     nextFlightAt = now + flierGap(random);
   }
   if (flight === undefined) {
-    if (fliersOn && now >= nextFlightAt && width > 0) {
+    if (fliersOn && now >= nextFlightAt && width > 0 && OUTDOOR_SCENES.has(sceneId) && grounded(weather)) {
+      // Nothing flies in this; look again in a bit.
+      nextFlightAt = now + 10;
+    } else if (fliersOn && now >= nextFlightAt && width > 0) {
       flight = planFlight(state.layout, sceneId, now, random, TILE, fliersNight());
       flightWatchers = new Set();
       if (flight === undefined) {

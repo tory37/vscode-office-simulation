@@ -13,6 +13,7 @@ import { GATHERING_KINDS, GATHERINGS, gatheringFrequency, GatheringKindId, isGat
 import { gatheringDescription, invasionDescription, showDescription } from "./officeTriggers";
 import { SkyOverride, skyNow, skyToggle } from "./officeDaylight";
 import { PixelGuyLook, readLook, yourLook } from "./pixelGuy";
+import { WEATHER, WEATHER_KINDS, WeatherSetting, weatherSetting } from "./officeWeather";
 
 export const OFFICE_PANEL_VIEW_ID = "officeSim.office";
 // True while another extension hosts the Office in its own view; the Office's own view hides.
@@ -27,6 +28,7 @@ const CRITTERS_SETTING = "officeSim.critters";
 const FLIERS_SETTING = "officeSim.fliers";
 const RACES_SETTING = "officeSim.races";
 const DAY_NIGHT_SETTING = "officeSim.dayNight";
+export const WEATHER_SETTING = "officeSim.weather";
 const VISITORS_SETTING = "officeSim.visitors";
 const PERFORMANCES_SETTING = "officeSim.performances";
 const INVASIONS_SETTING = "officeSim.invasions";
@@ -95,7 +97,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   constructor(private readonly deps: OfficePanelDeps) {
     this.listeners = [
       vscode.workspace.onDidChangeConfiguration((change) => {
-        if ([SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
+        if ([SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
           this.postAll();
         }
       }),
@@ -324,6 +326,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     critters: boolean;
     fliers: boolean;
     dayNight: boolean;
+    weather: WeatherSetting;
     visitors: string;
     performances: string;
     invasions: string;
@@ -349,6 +352,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       critters: configuration.get<boolean>(CRITTERS_SETTING, true),
       fliers: configuration.get<boolean>(FLIERS_SETTING, true),
       dayNight: configuration.get<boolean>(DAY_NIGHT_SETTING, true),
+      weather: weatherSetting(configuration.get<unknown>(WEATHER_SETTING)),
       visitors: visitorFrequency(configuration.get<unknown>(VISITORS_SETTING)),
       performances: performanceFrequency(configuration.get<unknown>(PERFORMANCES_SETTING)),
       invasions: invasionFrequency(configuration.get<unknown>(INVASIONS_SETTING)),
@@ -479,6 +483,27 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
         await configuration.update(TALK_SETTING, picked.talk, vscode.ConfigurationTarget.Global);
       } else if (picked?.look !== undefined) {
         await configuration.update(BUBBLE_LOOK_SETTING, picked.look, vscode.ConfigurationTarget.Global);
+      }
+    }),
+    // Takes a weather setting as an argument (for a keybinding: "auto", "off", or a kind), or asks.
+    vscode.commands.registerCommand("officeSim.changeWeather", async (choice?: unknown) => {
+      const configuration = vscode.workspace.getConfiguration();
+      if (choice !== undefined && weatherSetting(choice) === choice) {
+        await configuration.update(WEATHER_SETTING, choice, vscode.ConfigurationTarget.Global);
+        return;
+      }
+      const current = weatherSetting(configuration.get<unknown>(WEATHER_SETTING));
+      const check = (id: WeatherSetting, label: string) => (id === current ? `$(check) ${label}` : label);
+      type Item = vscode.QuickPickItem & { id?: WeatherSetting };
+      const items: Item[] = [
+        { label: check("auto", "Forecast"), description: "changes on its own through the day, by the scene and the season", id: "auto" },
+        { label: check("off", "Off"), description: "fair skies (the snowfield still snows)", id: "off" },
+        { label: "Keep one", kind: vscode.QuickPickItemKind.Separator },
+        ...WEATHER_KINDS.map((id) => ({ label: check(id, WEATHER[id].label), description: WEATHER[id].description, id })),
+      ];
+      const picked = await vscode.window.showQuickPick(items, { placeHolder: "The Office's weather" });
+      if (picked?.id !== undefined) {
+        await configuration.update(WEATHER_SETTING, picked.id, vscode.ConfigurationTarget.Global);
       }
     }),
     vscode.commands.registerCommand("officeSim.switchScene", async () => {

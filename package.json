@@ -78,6 +78,12 @@
         "icon": "$(color-mode)"
       },
       {
+        "command": "officeSim.changeWeather",
+        "title": "Change Weather…",
+        "category": "Office",
+        "icon": "$(cloud)"
+      },
+      {
         "command": "officeSim.openSettings",
         "title": "Office Settings",
         "category": "Office",
@@ -159,24 +165,29 @@
           "group": "navigation@4"
         },
         {
-          "command": "officeSim.switchScene",
+          "command": "officeSim.changeWeather",
           "when": "view == officeSim.office",
           "group": "navigation@5"
         },
         {
-          "command": "officeSim.chatter",
+          "command": "officeSim.switchScene",
           "when": "view == officeSim.office",
           "group": "navigation@6"
         },
         {
-          "command": "officeSim.customizeYou",
+          "command": "officeSim.chatter",
           "when": "view == officeSim.office",
           "group": "navigation@7"
         },
         {
-          "command": "officeSim.openSettings",
+          "command": "officeSim.customizeYou",
           "when": "view == officeSim.office",
           "group": "navigation@8"
+        },
+        {
+          "command": "officeSim.openSettings",
+          "when": "view == officeSim.office",
+          "group": "navigation@9"
         }
       ],
       "commandPalette": [
@@ -276,6 +287,47 @@
           "type": "boolean",
           "default": true,
           "description": "Light the Office by your clock: sunrise, golden hour, sunset, and night, with the sun and the real phase of the moon in the sky. Outdoor scenes get dark at night and screens and fires light up around them; the office keeps its lights on; the server room and the cave never see the sky. On the moon a day lasts a month. Off keeps it daytime."
+        },
+        "officeSim.weather": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "off",
+            "clear",
+            "cloudy",
+            "overcast",
+            "fog",
+            "drizzle",
+            "rain",
+            "storm",
+            "hail",
+            "sleet",
+            "snow",
+            "blizzard",
+            "windy",
+            "sandstorm",
+            "heatwave"
+          ],
+          "enumDescriptions": [
+            "The forecast: weather comes through on its own, on your clock, by the scene's climate and the season. A system every hour and a half: clouds build, it rains, a storm comes through, it clears (with a rainbow if the sun is out). Every open Office has the same weather at the same moment.",
+            "Fair skies. The snowfield still snows.",
+            "Keep it clear: a few small clouds drifting by.",
+            "Keep it cloudy: clouds come and go over the sun.",
+            "Keep it overcast: one grey sheet of cloud, a little dim.",
+            "Keep it foggy: banks of fog drift through and hide the sky.",
+            "Keep a drizzle going: a fine rain, a few puddles.",
+            "Keep it raining: steady rain, puddles, umbrellas out.",
+            "Keep a thunderstorm going: heavy rain, a dark sky, lightning and thunder.",
+            "Keep it hailing: ice bouncing off everything, now and then a flash.",
+            "Keep it sleeting: half rain, half snow.",
+            "Keep it snowing: flakes drifting down, and outside the ground goes white.",
+            "Keep a blizzard going: snow sideways in a howling wind.",
+            "Keep it windy: clouds racing, leaves and litter blowing past.",
+            "Keep a sandstorm going: sand blowing through in an orange haze.",
+            "Keep a heatwave going: not a cloud, a warm glow, the air shimmers."
+          ],
+          "default": "auto",
+          "description": "The Office's weather. Outdoor scenes get all of it: clouds, rain and puddles, umbrellas, snow that settles, hail, fog, sand, heat shimmer, wind, lightning, and rainbows after the rain. The office and library see it through their windows and dim under dark clouds. The server room's lights flicker when lightning strikes, and rain up top drips into the cave. The moon has no air, so no weather. The weather scenes have differs: the beach and reef are coastal (no snow), the snowfield is polar, and the desert is dry (heat and sandstorms). The guys say something when it turns, and jump at thunder. Change Weather in the view's title bar sets this."
         },
         "officeSim.visitors": {
           "type": "string",

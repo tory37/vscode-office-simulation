@@ -167,6 +167,11 @@ const SCENE_EXPOSURE: Record<OfficeSceneId, number> = {
   rooftop: 1,
 };
 
+// How much of the sky's light reaches a scene, 0 (none: the server room, the cave) to 1 (outdoors).
+export function sceneExposure(scene: OfficeSceneId): number {
+  return SCENE_EXPOSURE[scene];
+}
+
 export function sceneLight(scene: OfficeSceneId, sky: SkyState): SceneLight {
   const sunUp = sky.sun.elevation;
   const exposure = SCENE_EXPOSURE[scene];
