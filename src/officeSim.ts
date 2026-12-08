@@ -25,8 +25,13 @@ import {
 import { audienceLine, FoodKind, PERFORMANCES, PerformanceKindId, ShowCue, ShowLine, ShowRole } from "./officePerformances";
 import {
   AFTERMATH_SECONDS, CLEAN_LINES, LookVariant, COWER_LINES, DebrisKind, DONE_LINES, DUST_LINES, FLEE_SPEED, InvasionKindId, INVASIONS, RETREAT_SECONDS,
-  screamLine, SURVIVOR_LINES, WARNING_SECONDS, wakeLine,
+  InvasionSpec, screamLine, SURVIVOR_LINES, WARNING_SECONDS, wakeLine,
 } from "./officeInvasions";
+import {
+  FLYING_HEROES, HERO_BLASTS, HERO_EVENTS, HERO_PUNCH_SECONDS, HERO_REACH, HERO_STAY, HeroEventKindId, heroSpeed, TAKEOFF_LINES, thanksLine,
+  villainInvasion,
+} from "./officeHeroics";
+import { HeroId, heroSpec } from "./pixelHeroes";
 import { MAX_VISITORS, personalityOf, visitorReaction } from "./officeVisitors";
 import {
   fallerLine, GatherAct, GatherCue, gatherCrowdLine, GatheringKindId, GATHERINGS, GatherLine, GroupPose, turnCrowdLine,
@@ -52,7 +57,9 @@ export type AgentMode =
   | "gather"
   // In an invasion. The guys: frozen at the warning, catching breath on the run, hiding, caught, knocked down, up in a
   // beam, coming to, dusting off, and sweeping up. The invaders: striking, and beaming or smoking in or out.
-  | "alert" | "panic" | "cower" | "struggle" | "down" | "float" | "dazed" | "dust" | "sweep" | "attack" | "beam";
+  | "alert" | "panic" | "cower" | "struggle" | "down" | "float" | "dazed" | "dust" | "sweep" | "attack" | "beam"
+  // A superhero: dropping in, striking a pose once it's won, and taking off.
+  | "land" | "pose" | "fly";
 
 export type AgentGoal =
   | { kind: "work" }
@@ -137,6 +144,19 @@ export interface Agent {
   variant?: LookVariant;
   // Came in to lead a group gathering (the yoga instructor, the fire marshal), not a session.
   gatherHost?: boolean;
+  // A superhero who swooped in to a hero event, not a session.
+  heroic?: HeroicState;
+}
+
+export interface HeroicState {
+  hero: HeroId;
+  kind: HeroEventKindId;
+  // When he next looks for a villain, and next calls something out.
+  repathAt: number;
+  nextLineAt: number;
+  // Once it's won: when he takes off, and whether he has.
+  staysUntil: number;
+  leaving: boolean;
 }
 
 export type { LookVariant };
@@ -151,6 +171,8 @@ export interface InvaderState {
   loot: boolean;
   // On his way out by beam or bats: gone when his mode runs out.
   exiting: boolean;
+  // Knocked flat by a hero: out of it until they all leave.
+  beaten?: boolean;
 }
 
 // A strike on a guy, or on the furniture; feeding is the vampire's second part, over a guy he's tackled.
@@ -251,12 +273,38 @@ export interface InvasionPuff {
   y: number;
   at: number;
   exit: boolean;
+  // A hero landing or taking off, not the villains' way in.
+  hero?: boolean;
 }
 
 export interface InvasionZap {
   fromId: string;
   toId: string;
   until: number;
+  // A hero's blast, in his own color and style.
+  color?: string;
+  style?: "bolt" | "laser" | "fireball";
+}
+
+// A hero event's side of the invasion: the villains' spec, and the heroes on their way or in the room.
+export interface RescueState {
+  kind: HeroEventKindId;
+  spec: InvasionSpec;
+  pending: HeroInput[];
+  arriveAfter: number;
+  arriveAt: number;
+  // When they got here, for the view's banner; undefined before.
+  arrivedAt: number | undefined;
+  heroIds: string[];
+  // When the last villain went down, so they leave a moment after.
+  wonAt: number | undefined;
+}
+
+export interface HeroInput {
+  id: string;
+  seed: string;
+  title: string;
+  hero: HeroId;
 }
 
 export interface InvasionState {
@@ -280,6 +328,8 @@ export interface InvasionState {
   // When the last guy went down, so the attack ends a moment after.
   allDownSince: number | undefined;
   nextWakeAt: number;
+  // A hero event's heroes.
+  rescue?: RescueState;
 }
 
 export interface InvaderInput {
@@ -293,6 +343,8 @@ export interface InvasionInput {
   invaders: readonly InvaderInput[];
   // Seconds the attack lasts at most.
   length: number;
+  // A hero event: these villains (on the base kind's moves), and the heroes who come this many seconds into it.
+  rescue?: { kind: HeroEventKindId; heroes: readonly HeroInput[]; arriveAfter: number };
 }
 
 export interface CrewJob {
@@ -438,7 +490,7 @@ const CREW_SPACING_SECONDS = 0.8;
 // A session's guy: not you, not a visitor, not the crew, not a performer.
 function isSession(agent: Agent): boolean {
   return !agent.you && agent.visitor === undefined && agent.crew === undefined && agent.performer === undefined && agent.invader === undefined &&
-    agent.gatherHost !== true;
+    agent.gatherHost !== true && agent.heroic === undefined;
 }
 
 export function crewAgents(state: OfficeState): Agent[] {
@@ -2902,12 +2954,13 @@ const MAX_DEBRIS = 16;
 
 // An invader, or one of the guys caught up in an invasion.
 function inInvasion(agent: Agent): boolean {
-  return agent.invader !== undefined || agent.scare !== undefined;
+  return agent.invader !== undefined || agent.scare !== undefined || agent.heroic !== undefined;
 }
 
 // Who an invasion catches up: everyone in the room but the crew (they've seen worse), performers, and the invaders.
 function canBeScared(agent: Agent): boolean {
-  return !agent.leaving && agent.crew === undefined && agent.performer === undefined && agent.invader === undefined && agent.scare === undefined;
+  return !agent.leaving && agent.crew === undefined && agent.performer === undefined && agent.invader === undefined && agent.scare === undefined &&
+    agent.heroic === undefined;
 }
 
 export function invaderAgents(state: OfficeState): Agent[] {
@@ -2922,7 +2975,8 @@ function isUp(agent: Agent): boolean {
 // The ones chasing: invaders on the hunt, and guys turned into zombies.
 function huntersOf(state: OfficeState): Agent[] {
   return state.agents.filter((agent) =>
-    !agent.leaving && ((agent.invader !== undefined && !agent.invader.exiting && agent.mode !== "beam") || agent.scare?.turned === true),
+    !agent.leaving && ((agent.invader !== undefined && !agent.invader.exiting && agent.mode !== "beam" && agent.invader.beaten !== true &&
+      agent.mode !== "struggle") || agent.scare?.turned === true),
   );
 }
 
@@ -2937,6 +2991,32 @@ function turnLines(state: OfficeState): readonly string[] {
 }
 
 const talkChance = (state: OfficeState, chance: number) => chance * Math.min(1, talkOf(state));
+
+// The invasion's spec as this room has it: a hero event's villains over their base invasion.
+function specOf(state: OfficeState, kind: InvasionKindId): InvasionSpec {
+  const rescue = state.invasion?.rescue;
+  return rescue !== undefined && state.invasion?.kind === kind ? rescue.spec : INVASIONS[kind];
+}
+
+function scream(invasion: InvasionState, random: Random): string {
+  return invasion.rescue !== undefined && random() < 0.5 ? pickPhrase(invasion.rescue.spec.screams, random) : screamLine(invasion.kind, random);
+}
+
+// What a guy says as he comes to: after a rescue, often a thanks to a hero still in the room.
+function wakeUp(state: OfficeState, invasion: InvasionState, agent: Agent, random: Random): string {
+  const rescue = invasion.rescue;
+  if (rescue === undefined) {
+    return wakeLine(invasion.kind, personalityOf(agent.seed), random);
+  }
+  const heroes = state.agents.filter((other) => other.heroic !== undefined && !other.heroic.leaving);
+  const roll = random();
+  if (heroes.length > 0 && roll < 0.55) {
+    const hero = heroes[Math.floor(random() * heroes.length)];
+    lookToward(state, agent, hero, 2);
+    return thanksLine(heroSpec(hero.heroic?.hero)?.label ?? hero.title, random);
+  }
+  return roll < 0.8 ? pickPhrase(rescue.spec.wake, random) : wakeLine(invasion.kind, personalityOf(agent.seed), random);
+}
 
 // An invasion starts: the lights flicker and everyone freezes, then the invaders come in. Returns false when one is
 // already on, there are no invaders, or nobody's in the room to scare. A show on now is cut short.
@@ -2964,6 +3044,18 @@ export function startInvasion(state: OfficeState, input: InvasionInput, random: 
     nextGatherAt: state.time + 2,
     allDownSince: undefined,
     nextWakeAt: FOREVER,
+    ...(input.rescue === undefined ? {} : {
+      rescue: {
+        kind: input.rescue.kind,
+        spec: villainInvasion(input.rescue.kind),
+        pending: [...input.rescue.heroes],
+        arriveAfter: input.rescue.arriveAfter,
+        arriveAt: FOREVER,
+        arrivedAt: undefined,
+        heroIds: [],
+        wonAt: undefined,
+      },
+    }),
   };
   for (const agent of state.agents) {
     if (canBeScared(agent)) {
@@ -2981,7 +3073,7 @@ export function endInvasion(state: OfficeState, random: Random): void {
   }
   state.invasion = undefined;
   for (const agent of [...state.agents]) {
-    if (agent.invader !== undefined) {
+    if (agent.invader !== undefined || agent.heroic !== undefined) {
       removeAgent(state, agent);
     } else if (agent.scare !== undefined) {
       release(state, agent, random, false);
@@ -3022,7 +3114,7 @@ function enlist(state: OfficeState, agent: Agent, random: Random): void {
   }
   agent.target = undefined;
   if (invasion.phase === "warning") {
-    if (INVASIONS[invasion.kind].entry === "door") {
+    if (specOf(state, invasion.kind).entry === "door") {
       agent.facing = facingToward(agent, state.layout.door);
     }
     setMode(state, agent, "alert", invasion.phaseEndsAt - state.time + between(random, 0, 0.7));
@@ -3040,7 +3132,8 @@ function stepInvasion(state: OfficeState, random: Random): void {
   invasion.hits = invasion.hits.filter((hit) => state.time - hit.at < 2);
   invasion.puffs = invasion.puffs.filter((puff) => state.time - puff.at < 3);
   invasion.zaps = invasion.zaps.filter((zap) => state.time < zap.until);
-  const spec = INVASIONS[invasion.kind];
+  const spec = specOf(state, invasion.kind);
+  stepHeroes(state, invasion, random);
   switch (invasion.phase) {
     case "warning":
       for (const agent of state.agents) {
@@ -3080,6 +3173,9 @@ function beginAttack(state: OfficeState, invasion: InvasionState, random: Random
   invasion.phaseStartedAt = state.time;
   invasion.phaseEndsAt = state.time + invasion.length;
   invasion.nextSpawnAt = state.time;
+  if (invasion.rescue !== undefined) {
+    invasion.rescue.arriveAt = state.time + invasion.rescue.arriveAfter;
+  }
   for (const agent of state.agents) {
     if (agent.scare === undefined) {
       continue;
@@ -3128,17 +3224,29 @@ function stepAttack(state: OfficeState, invasion: InvasionState, random: Random)
     }
     scare.nextScreamAt = state.time + between(random, 3, 7) / Math.max(0.4, Math.sqrt(talkOf(state)));
     if (agent.bubble === undefined && random() < talkChance(state, 0.55)) {
-      say(state, agent, agent.mode === "cower" ? pickPhrase(COWER_LINES, random) : screamLine(invasion.kind, random), 1.4);
+      say(state, agent, agent.mode === "cower" ? pickPhrase(COWER_LINES, random) : scream(invasion, random), 1.4);
     }
   }
   for (const hunter of hunters) {
     stepHunter(state, hunter, random);
   }
   const standing = state.agents.filter((agent) => agent.scare !== undefined && !agent.scare.turned && isUp(agent) && agent.scare.turnAt === undefined);
-  if (standing.length === 0 && invasion.pending.length === 0) {
+  // With heroes on the way, it's not over till they've been.
+  const rescue = invasion.rescue;
+  if (standing.length === 0 && invasion.pending.length === 0 && (rescue === undefined || rescue.arrivedAt !== undefined)) {
     invasion.allDownSince ??= state.time;
   } else {
     invasion.allDownSince = undefined;
+  }
+  if (rescue !== undefined && rescue.arrivedAt !== undefined && invasion.pending.length === 0) {
+    const villains = invaderAgents(state).filter((agent) => !agent.leaving && agent.invader?.exiting !== true);
+    if (villains.length > 0 && villains.every((agent) => agent.invader?.beaten === true)) {
+      rescue.wonAt ??= state.time;
+    }
+    if (rescue.wonAt !== undefined && state.time - rescue.wonAt > 1.4) {
+      beginRetreat(state, invasion, random);
+      return;
+    }
   }
   if (state.time >= invasion.phaseEndsAt || (invasion.allDownSince !== undefined && state.time - invasion.allDownSince > 2.5)) {
     beginRetreat(state, invasion, random);
@@ -3147,7 +3255,7 @@ function stepAttack(state: OfficeState, invasion: InvasionState, random: Random)
 
 // An invader comes in: through the door, or beamed down or in a puff of smoke on open floor.
 function spawnInvader(state: OfficeState, invasion: InvasionState, input: InvaderInput, random: Random, first: boolean): void {
-  const spec = INVASIONS[invasion.kind];
+  const spec = specOf(state, invasion.kind);
   const agent: Agent = {
     ...newAgent(state, { id: input.id, seed: input.seed, status: "working", title: input.title }, random),
     invader: {
@@ -3191,7 +3299,7 @@ function stepHunter(state: OfficeState, hunter: Agent, random: Random): void {
     return;
   }
   const kind = hunterKind(state, hunter);
-  const spec = INVASIONS[kind];
+  const spec = specOf(state, kind);
   const invader = hunter.invader;
   const scare = hunter.scare;
   if (invader !== undefined && state.time >= invader.nextTauntAt) {
@@ -3283,7 +3391,7 @@ function goTrash(state: OfficeState, hunter: Agent, random: Random): boolean {
 
 // Grabs, zaps, or swings at a guy: both stop, the guy in a struggle until the strike lands.
 function strike(state: OfficeState, hunter: Agent, prey: Agent, random: Random): void {
-  const spec = INVASIONS[hunterKind(state, hunter)];
+  const spec = specOf(state, hunterKind(state, hunter));
   hunter.facing = facingToward(hunter, prey);
   prey.facing = facingToward(prey, hunter);
   hunter.goal = undefined;
@@ -3308,7 +3416,7 @@ function resolveStrike(state: OfficeState, hunter: Agent, random: Random): void 
   const strikeNow = hunter.strike as StrikeState;
   hunter.strike = undefined;
   const kind = hunterKind(state, hunter);
-  const spec = INVASIONS[kind];
+  const spec = specOf(state, kind);
   const huntOn = () => {
     hunter.mode = "alert";
     hunter.modeUntil = FOREVER;
@@ -3477,7 +3585,7 @@ function beginRetreat(state: OfficeState, invasion: InvasionState, random: Rando
   invasion.phaseEndsAt = state.time + RETREAT_SECONDS;
   invasion.pending = [];
   invasion.zaps = [];
-  const spec = INVASIONS[invasion.kind];
+  const spec = specOf(state, invasion.kind);
   for (const agent of state.agents) {
     const scare = agent.scare;
     if (scare !== undefined) {
@@ -3498,6 +3606,10 @@ function beginRetreat(state: OfficeState, invasion: InvasionState, random: Rando
       }
       continue;
     }
+    if (agent.heroic !== undefined) {
+      heroWins(state, agent, random);
+      continue;
+    }
     if (agent.invader === undefined || agent.leaving) {
       continue;
     }
@@ -3515,7 +3627,7 @@ function beginRetreat(state: OfficeState, invasion: InvasionState, random: Rando
 
 function invaderLeaves(state: OfficeState, agent: Agent, random: Random): void {
   const invader = agent.invader as InvaderState;
-  const spec = INVASIONS[invader.kind];
+  const spec = specOf(state, invader.kind);
   if (spec.exit === "door") {
     agent.speed = spec.speed * (spec.exitSpeed ?? 1.1);
     leave(state, agent);
@@ -3580,7 +3692,7 @@ function wake(state: OfficeState, agent: Agent, invasion: InvasionState, random:
     agent.variant = undefined;
   }
   if (random() < talkChance(state, 0.9)) {
-    say(state, agent, wakeLine(invasion.kind, personalityOf(agent.seed), random), 2.6);
+    say(state, agent, wakeUp(state, invasion, agent, random), 2.6);
   }
   setMode(state, agent, "dazed", between(random, 2.6, 3.6));
 }
@@ -3618,6 +3730,10 @@ function release(state: OfficeState, agent: Agent, random: Random, lines: boolea
 // What comes next for an invader or a guy caught up in it, when his mode runs out.
 function invasionDecide(state: OfficeState, agent: Agent, random: Random): void {
   const invasion = state.invasion;
+  if (agent.heroic !== undefined) {
+    heroDecide(state, agent, random);
+    return;
+  }
   if (agent.invader !== undefined) {
     if (invasion === undefined || agent.invader.exiting) {
       removeAgent(state, agent);
@@ -3717,7 +3833,9 @@ function invasionArrive(state: OfficeState, agent: Agent, random: Random): void 
     case "hunt":
       agent.mode = "alert";
       agent.modeUntil = FOREVER;
-      if (agent.invader !== undefined) {
+      if (agent.heroic !== undefined) {
+        agent.heroic.repathAt = 0;
+      } else if (agent.invader !== undefined) {
         agent.invader.repathAt = 0;
       } else if (agent.scare !== undefined) {
         agent.scare.repathAt = 0;
@@ -3743,6 +3861,9 @@ function invasionArrive(state: OfficeState, agent: Agent, random: Random): void 
 
 // How an invader, or a guy caught up in an invasion, stands, walks, and falls.
 function invasionPose(agent: Agent, time: number, phase: number): AgentPose | undefined {
+  if (agent.heroic !== undefined) {
+    return heroPose(agent, agent.heroic, time, phase);
+  }
   const scare = agent.scare;
   const invader = agent.invader;
   if (scare === undefined && invader === undefined) {
@@ -3803,6 +3924,244 @@ function invasionPose(agent: Agent, time: number, phase: number): AgentPose | un
     return { pose: "reach", facing, frame: 0, seated: false };
   }
   return { pose: agent.bubble === undefined ? "stand" : "talk", facing, frame: agent.bubble === undefined ? 0 : Math.floor(time * 5), seated: false };
+}
+
+// ----- Hero events -----
+
+// How long a hero takes to drop in, and to take off.
+const LAND_SECONDS = 1;
+const FLY_SECONDS = 1.3;
+
+export function heroAgents(state: OfficeState): Agent[] {
+  return state.agents.filter((agent) => agent.heroic !== undefined);
+}
+
+// Each frame of a hero event: the heroes drop in one after another once it's time, fight while the villains are
+// here, and take off a while after it's won.
+function stepHeroes(state: OfficeState, invasion: InvasionState, random: Random): void {
+  const rescue = invasion.rescue;
+  if (rescue === undefined) {
+    return;
+  }
+  if (invasion.phase === "attack" && rescue.pending.length > 0 && state.time >= rescue.arriveAt) {
+    const input = rescue.pending.shift() as HeroInput;
+    spawnHero(state, invasion, rescue, input, random);
+    rescue.arrivedAt ??= state.time;
+    rescue.arriveAt = state.time + between(random, 0.25, 0.5);
+  }
+  for (const agent of state.agents) {
+    const heroic = agent.heroic;
+    if (heroic === undefined || heroic.leaving) {
+      continue;
+    }
+    if (invasion.phase === "attack") {
+      heroFights(state, agent, heroic, random);
+    } else if (state.time >= heroic.staysUntil && agent.mode !== "pose" && agent.mode !== "land" && agent.mode !== "attack") {
+      heroTakesOff(state, invasion, agent, heroic, random);
+    }
+  }
+}
+
+// Drops in on open floor a couple of tiles from a villain.
+function spawnHero(state: OfficeState, invasion: InvasionState, rescue: RescueState, input: HeroInput, random: Random): void {
+  const deskTiles = deskTileKeys(state.layout);
+  const open = openFloorTiles(state.layout).filter((tile) => tile.y >= 1 && !deskTiles.has(`${tile.x},${tile.y}`) &&
+    !state.agents.some((other) => other.heroic !== undefined && Math.round(other.x) === tile.x && Math.round(other.y) === tile.y));
+  const villains = invaderAgents(state).filter((agent) => !agent.leaving);
+  const near = villains[rescue.heroIds.length % Math.max(1, villains.length)];
+  let spot: Point = state.layout.door;
+  if (open.length > 0) {
+    const ranked = near === undefined
+      ? open
+      : [...open].sort((a, b) => Math.abs(Math.hypot(a.x - near.x, a.y - near.y) - 2) - Math.abs(Math.hypot(b.x - near.x, b.y - near.y) - 2));
+    spot = ranked[Math.floor(random() * Math.min(4, ranked.length))];
+  }
+  const agent: Agent = {
+    ...newAgent(state, { id: input.id, seed: input.seed, status: "working", title: input.title }, random),
+    heroic: {
+      hero: input.hero,
+      kind: rescue.kind,
+      repathAt: state.time + LAND_SECONDS,
+      nextLineAt: state.time + between(random, 3, 6),
+      staysUntil: FOREVER,
+      leaving: false,
+    },
+    speed: heroSpeed(input.hero),
+  };
+  agent.x = spot.x;
+  agent.y = spot.y;
+  agent.facing = near === undefined ? "down" : facingToward(agent, near);
+  setMode(state, agent, "land", LAND_SECONDS);
+  invasion.puffs.push({ x: spot.x, y: spot.y, at: state.time, exit: false, hero: true });
+  state.agents.push(agent);
+  rescue.heroIds.push(agent.id);
+}
+
+// The villain to go after: the nearest still standing, one no other hero is on if he can.
+function pickVillain(state: OfficeState, hero: Agent): Agent | undefined {
+  const taken = new Set(state.agents.flatMap((other) =>
+    other === hero || other.heroic === undefined ? [] : [...(other.goal?.kind === "hunt" ? [other.goal.preyId] : []), ...(other.strike?.targetId !== undefined ? [other.strike.targetId] : [])],
+  ));
+  let best: { agent: Agent; score: number } | undefined;
+  for (const agent of state.agents) {
+    const invader = agent.invader;
+    if (invader === undefined || invader.beaten === true || invader.exiting || agent.leaving || agent.mode === "beam" || agent.mode === "struggle") {
+      continue;
+    }
+    const score = Math.hypot(agent.x - hero.x, agent.y - hero.y) + (taken.has(agent.id) ? 5 : 0);
+    if (best === undefined || score < best.score) {
+      best = { agent, score };
+    }
+  }
+  return best?.agent;
+}
+
+// A hero in the fight: now and then a quip, otherwise after the nearest villain; close enough, he strikes.
+function heroFights(state: OfficeState, hero: Agent, heroic: HeroicState, random: Random): void {
+  if (hero.mode === "land" || hero.mode === "attack" || hero.mode === "pose") {
+    return;
+  }
+  if (state.time >= heroic.nextLineAt) {
+    heroic.nextLineAt = state.time + between(random, 6, 11);
+    if (hero.bubble === undefined && random() < talkChance(state, 0.5)) {
+      say(state, hero, pickPhrase(HERO_EVENTS[heroic.kind].fight, random), 1.6);
+    }
+  }
+  if (state.time < heroic.repathAt) {
+    return;
+  }
+  heroic.repathAt = state.time + 0.3;
+  const villain = pickVillain(state, hero);
+  if (villain === undefined) {
+    return;
+  }
+  const reach = HERO_BLASTS[heroic.hero]?.reach ?? HERO_REACH;
+  if (Math.hypot(villain.x - hero.x, villain.y - hero.y) <= reach) {
+    heroStrike(state, hero, heroic, villain);
+    return;
+  }
+  const tile = here(villain);
+  if (hero.goal?.kind === "hunt" && hero.goal.preyId === villain.id && hero.target !== undefined && samePoint(hero.target, tile) && hero.path.length > 0) {
+    return;
+  }
+  goTo(state, hero, tile, { kind: "hunt", preyId: villain.id }, true, random);
+}
+
+// A punch or a blast: the villain drops whatever he was doing (the guy he had gets away) and reels until it lands.
+function heroStrike(state: OfficeState, hero: Agent, heroic: HeroicState, villain: Agent): void {
+  const blast = HERO_BLASTS[heroic.hero];
+  hero.facing = facingToward(hero, villain);
+  villain.facing = facingToward(villain, hero);
+  hero.goal = undefined;
+  hero.target = undefined;
+  hero.strike = { targetId: villain.id, at: here(villain), feeding: false };
+  const seconds = blast === undefined ? HERO_PUNCH_SECONDS : 0.8;
+  setMode(state, hero, "attack", seconds);
+  const prey = state.agents.find((agent) => agent.id === villain.strike?.targetId);
+  if (prey?.mode === "struggle") {
+    setMode(state, prey, "alert", 0.2);
+  }
+  villain.strike = undefined;
+  villain.goal = undefined;
+  villain.target = undefined;
+  villain.speed = undefined;
+  setMode(state, villain, "struggle", FOREVER);
+  const invasion = state.invasion;
+  if (invasion !== undefined) {
+    invasion.zaps = invasion.zaps.filter((zap) => zap.fromId !== villain.id);
+    if (blast !== undefined) {
+      invasion.zaps.push({ fromId: hero.id, toId: villain.id, until: state.time + seconds, color: blast.color, style: blast.style });
+    }
+  }
+}
+
+// What comes next for a hero when his mode runs out.
+function heroDecide(state: OfficeState, hero: Agent, random: Random): void {
+  const heroic = hero.heroic as HeroicState;
+  const invasion = state.invasion;
+  if (invasion === undefined || heroic.leaving) {
+    removeAgent(state, hero);
+    return;
+  }
+  if (hero.mode === "land" && random() < talkChance(state, 0.9)) {
+    say(state, hero, pickPhrase(HERO_EVENTS[heroic.kind].arrive, random), 1.8);
+  }
+  if (hero.strike !== undefined) {
+    landBlow(state, hero, heroic, random);
+  }
+  if (hero.mode === "land" && invasion.phase !== "attack") {
+    heroWins(state, hero, random);
+    return;
+  }
+  hero.mode = "alert";
+  hero.modeUntil = FOREVER;
+  heroic.repathAt = Math.min(heroic.repathAt, state.time + 0.25);
+}
+
+// The punch lands: the villain goes down seeing stars, out of it until they all leave.
+function landBlow(state: OfficeState, hero: Agent, heroic: HeroicState, random: Random): void {
+  const strikeNow = hero.strike as StrikeState;
+  hero.strike = undefined;
+  const villain = state.agents.find((agent) => agent.id === strikeNow.targetId);
+  if (villain?.invader === undefined || villain.leaving || villain.invader.exiting) {
+    return;
+  }
+  const spec = HERO_EVENTS[heroic.kind];
+  knockDown(state, villain, pickPhrase(spec.hitWords, random));
+  villain.invader.beaten = true;
+  if (random() < talkChance(state, 0.6)) {
+    say(state, villain, pickPhrase(spec.villains.beaten, random), 1.4);
+  }
+}
+
+// It's won: a pose and a line, then he stays a while for the thanks.
+function heroWins(state: OfficeState, hero: Agent, random: Random): void {
+  const heroic = hero.heroic as HeroicState;
+  hero.strike = undefined;
+  hero.goal = undefined;
+  hero.target = undefined;
+  heroic.staysUntil = state.time + RETREAT_SECONDS * 0.4 + between(random, HERO_STAY[0], HERO_STAY[1]);
+  hero.facing = "down";
+  setMode(state, hero, "pose", between(random, 1.6, 2.6));
+  if (random() < talkChance(state, 0.8)) {
+    say(state, hero, pickPhrase(HERO_EVENTS[heroic.kind].victory, random), 2.2);
+  }
+}
+
+function heroTakesOff(state: OfficeState, invasion: InvasionState, hero: Agent, heroic: HeroicState, random: Random): void {
+  heroic.leaving = true;
+  if (hero.bubble === undefined && random() < talkChance(state, 0.6)) {
+    say(state, hero, pickPhrase(TAKEOFF_LINES, random), 1.6);
+  }
+  hero.facing = "down";
+  setMode(state, hero, "fly", FLY_SECONDS);
+  invasion.puffs.push({ x: hero.x, y: hero.y, at: state.time, exit: true, hero: true });
+}
+
+// How a hero stands, runs or flies, strikes, poses, and comes and goes.
+function heroPose(agent: Agent, heroic: HeroicState, time: number, phase: number): AgentPose {
+  const flier = FLYING_HEROES.has(heroic.hero);
+  switch (agent.mode) {
+    case "land":
+      return { pose: "stretch", facing: "down", frame: 0, seated: false, offset: { x: 0, y: -Math.round(Math.max(0, agent.modeUntil - time) * 16) } };
+    case "fly": {
+      const gone = Math.max(0, FLY_SECONDS - (agent.modeUntil - time));
+      return { pose: "stretch", facing: "down", frame: 0, seated: false, offset: { x: 0, y: -Math.round(gone * gone * 20) } };
+    }
+    case "attack":
+      return { pose: HERO_BLASTS[heroic.hero] === undefined ? "punch" : "reach", facing: agent.facing, frame: Math.floor(time * 8), seated: false };
+    case "pose":
+      return { pose: "cheer", facing: "down", frame: Math.floor(time * 3 + phase * 2), seated: false };
+    default:
+      break;
+  }
+  const hover = flier ? { offset: { x: 0, y: -Math.round(3 + Math.sin(time * 3 + phase * 6)) } } : {};
+  if (agent.path.length > 0) {
+    return flier
+      ? { pose: "stretch", facing: agent.facing, frame: 0, seated: false, ...hover }
+      : { pose: "walk", facing: agent.facing, frame: Math.floor(time * (heroic.hero === "flash" ? 24 : 12)), seated: false };
+  }
+  return { pose: agent.bubble === undefined ? "stand" : "talk", facing: agent.facing, frame: agent.bubble === undefined ? 0 : Math.floor(time * 5), seated: false, ...hover };
 }
 
 // ----- Group gatherings -----

@@ -3,20 +3,22 @@ import { GATHERING_KINDS, GATHERINGS, GatheringKindId, isGatheringKind } from ".
 import { INVASION_KINDS, INVASIONS, InvasionKindId, isInvasionKind } from "./officeInvasions";
 import { isPerformanceKind, PERFORMANCE_KINDS, PERFORMANCES, PerformanceKindId } from "./officePerformances";
 import { VISITOR_KINDS } from "./officeVisitors";
+import { HERO_EVENT_KINDS, HERO_EVENTS, HeroEventKindId, isHeroEventKind } from "./officeHeroics";
 import { SCENE_EVENT_KINDS, SceneEventKind } from "./sceneEventSchedule";
 
-// Pure: everything Trigger Event can start, in one list: the scene events, the invasions, the shows, the group
-// gatherings, and a visitor from each department. Each has an id like "invasion:zombies" (a keybinding can pass one) and reads back with
+// Pure: everything Trigger Event can start, in one list: the scene events, the invasions, the superhero events, the
+// shows, the group gatherings, and a visitor from each department. Each has an id like "invasion:zombies" (a keybinding can pass one) and reads back with
 // parseTrigger.
 
 export type Trigger =
   | { kind: "scene"; event: SceneEventKind }
   | { kind: "invasion"; invasion: InvasionKindId }
+  | { kind: "hero"; hero: HeroEventKindId }
   | { kind: "show"; show: PerformanceKindId }
   | { kind: "gathering"; gathering: GatheringKindId }
   | { kind: "visitor"; department: string };
 
-export type TriggerGroup = "Scene events" | "Invasions" | "Shows" | "Gatherings" | "Visitors";
+export type TriggerGroup = "Scene events" | "Invasions" | "Heroes" | "Shows" | "Gatherings" | "Visitors";
 
 export interface TriggerItem {
   id: string;
@@ -70,12 +72,13 @@ const GATHERING_DESCRIPTIONS: Record<GatheringKindId, string> = {
 export const TRIGGER_ITEMS: readonly TriggerItem[] = [
   ...SCENE_EVENT_KINDS.map((event) => ({ id: `scene:${event}`, group: "Scene events" as const, ...SCENE_LABELS[event] })),
   ...INVASION_KINDS.map((id) => ({ id: `invasion:${id}`, group: "Invasions" as const, label: INVASIONS[id].label, description: INVASION_DESCRIPTIONS[id] })),
+  ...HERO_EVENT_KINDS.map((id) => ({ id: `hero:${id}`, group: "Heroes" as const, label: HERO_EVENTS[id].label, description: HERO_EVENTS[id].description })),
   ...PERFORMANCE_KINDS.map((id) => ({ id: `show:${id}`, group: "Shows" as const, label: PERFORMANCES[id].label, description: SHOW_DESCRIPTIONS[id] })),
   ...GATHERING_KINDS.map((id) => ({ id: `gathering:${id}`, group: "Gatherings" as const, label: GATHERINGS[id].label, description: GATHERING_DESCRIPTIONS[id] })),
   ...VISITOR_KINDS.map((kind) => ({ id: `visitor:${kind.id}`, group: "Visitors" as const, label: kind.title, description: kind.boss ? "a boss drops by" : "drops by" })),
 ];
 
-export const TRIGGER_GROUPS: readonly TriggerGroup[] = ["Scene events", "Invasions", "Shows", "Gatherings", "Visitors"];
+export const TRIGGER_GROUPS: readonly TriggerGroup[] = ["Scene events", "Invasions", "Heroes", "Shows", "Gatherings", "Visitors"];
 
 export function invasionDescription(id: InvasionKindId): string {
   return INVASION_DESCRIPTIONS[id];
@@ -103,6 +106,9 @@ export function parseTrigger(value: unknown, random: () => number = Math.random)
   }
   if (kind === "invasion" && isInvasionKind(id)) {
     return { kind: "invasion", invasion: id };
+  }
+  if (kind === "hero" && isHeroEventKind(id)) {
+    return { kind: "hero", hero: id };
   }
   if (kind === "show" && isPerformanceKind(id)) {
     return { kind: "show", show: id };

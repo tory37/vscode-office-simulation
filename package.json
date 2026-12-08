@@ -114,6 +114,12 @@
         "icon": "$(flame)"
       },
       {
+        "command": "officeSim.startHeroEvent",
+        "title": "Start Hero Event…",
+        "category": "Office",
+        "icon": "$(shield)"
+      },
+      {
         "command": "officeSim.startGathering",
         "title": "Start Gathering…",
         "category": "Office",
@@ -460,6 +466,23 @@
           ],
           "default": "normal",
           "markdownDescription": "How often something comes through and trashes the Office: aliens (beamed down; they zap guys or float them up in a beam), zombies (anyone bitten joins them for a bit), raiders (they bonk heads and run off with the loot), vampires (they tackle a guy, slurp, and leave him pale), robots (lasers from across the room), ghosts (a BOO! and he faints, pale), werewolves (anyone bitten joins the pack), slimes (SPLAT! and he's green and sticky), mummies (they wrap him up), or demons (fireballs leave him sooty). Everyone runs and hides, busy or not, and gets knocked down seeing stars. Nobody's hurt: once they go, the guys come to one by one, look around, say how weird that was, dust off, sweep up the mess, and get back to it. Start one now with **Office: Start Invasion…**."
+        },
+        "officeSim.heroEvents": {
+          "type": "string",
+          "enum": [
+            "off",
+            "rare",
+            "normal",
+            "often"
+          ],
+          "enumDescriptions": [
+            "No hero events.",
+            "A hero event every 45 to 90 minutes.",
+            "A hero event every 20 to 40 minutes.",
+            "A hero event every 6 to 12 minutes."
+          ],
+          "default": "normal",
+          "markdownDescription": "How often villains break into the Office and DC heroes come to save the day: the Bat-Signal (the Joker's gang, then Batman and his family), the Justice League (Parademons), the Teen Titans (the H.I.V.E.), the Lantern Corps (the Sinestro Corps), or the Flash (the Rogues, outrun at super speed). The villains attack like an invasion, then the team lands, punches and blasts them out, strikes a pose while the guys come to and thank them, and flies off. Start one now with **Office: Start Hero Event…**, or pick one under Heroes in **Trigger Event**."
         },
         "officeSim.gatherings": {
           "type": "string",

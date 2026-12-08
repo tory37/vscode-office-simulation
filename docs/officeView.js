@@ -2770,6 +2770,272 @@
     return typeof value === "string" && INVASION_KINDS.includes(value);
   }
 
+  // src/officeHeroics.ts
+  var HERO_EVENT_KINDS = ["batSignal", "justiceLeague", "teenTitans", "lanternCorps", "speedForce"];
+  var HERO_EVENTS = {
+    batSignal: {
+      id: "batSignal",
+      label: "Bat-Signal",
+      description: "the Joker's gang crashes in; the Bat-Family answers the signal",
+      signal: "bat",
+      signalColor: "#F2C230",
+      team: ["batman", "robin", "nightwing", "batgirl"],
+      villains: {
+        base: "raiders",
+        titles: ["The Joker", "Harley Quinn", "Clown Goon", "Clown Goon", "Two-Face's Thug", "Penguin's Goon"],
+        looks: [
+          { skin: "#F4F1EA", hair: "#3FAF3A", hairStyle: "spiky", shirt: "#6A2C91", pants: "#6A2C91", shoes: "#E8892B", accessory: "none", tie: "#3FAF3A" },
+          { skin: "#F4F1EA", hair: "#F0D27A", hairStyle: "bun", shirt: "#C3202F", pants: "#17181C", shoes: "#17181C", accessory: "none" },
+          { shirt: "#3FAF3A", pants: "#6A2C91", hair: "#E2504B", hairStyle: "curly", accessory: "none" },
+          { shirt: "#6A2C91", pants: "#3FAF3A", hair: "#3FA7D6", hairStyle: "curly", accessory: "none" },
+          { shirt: "#E9ECEF", pants: "#17181C", hairStyle: "short", accessory: "none", tie: "#17181C" },
+          { shirt: "#17181C", pants: "#17181C", hairStyle: "bald", accessory: "cap", accessoryColor: "#17181C" }
+        ],
+        overrides: {
+          banner: "THE JOKER'S HERE",
+          tint: "#8A3FD1",
+          wordColor: "#B6FF3A",
+          doorWord: "HA HA HA!",
+          warning: ["did someone just laugh?", "is that\u2026 a whoopee cushion?", "why are there balloons", "HAHAHAHA?!"],
+          taunts: ["why so serious?", "HAHAHAHA!", "smile!", "it's all a joke!", "puddin' says hi!", "knock knock!"],
+          exitLines: ["this isn't over, Bats!", "the joke's on you\u2026 later!", "you'll never catch me!", "ow ow ow"],
+          screams: ["CLOWNS!", "it's the Joker!", "not the clowns!", "somebody call Batman!"],
+          caught: ["is that a joy buzzer?!", "not the pie!", "AAH clown!"],
+          wake: ["was that the Joker?", "I've got pie in my ear", "never trust a clown", "I can still hear laughing"]
+        },
+        beaten: ["ow!", "no fair!", "not the face!", "you ruined the punchline!"]
+      },
+      arrive: ["I'm Batman.", "Gotham needs us!", "Holy hijinks!", "Robin, the goons!", "Not tonight, Joker."],
+      fight: ["Criminals are a superstitious lot.", "Behind you!", "Nice try.", "This one's mine."],
+      victory: ["Justice is served.", "Gotham's safe tonight.", "Holy cleanup, Batman!", "To the Batmobile!"],
+      hitWords: ["POW!", "BAM!", "WHAP!", "KAPOW!", "BIFF!", "ZOWIE!", "THWACK!"]
+    },
+    justiceLeague: {
+      id: "justiceLeague",
+      label: "Justice League",
+      description: "a Boom Tube drops Parademons in; the League arrives",
+      signal: "star",
+      signalColor: "#F2F2F8",
+      team: ["superman", "wonderWoman", "flash", "greenLantern", "aquaman", "cyborg", "martianManhunter"],
+      villains: {
+        base: "demons",
+        titles: ["Parademon", "Parademon", "Parademon", "Parademon", "Granny Goodness", "Steppenwolf"],
+        looks: [
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#4A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "headphones", accessoryColor: "#9A7A2A" },
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#4A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "headphones", accessoryColor: "#9A7A2A" },
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#3A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "glasses", accessoryColor: "#E02424" },
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#3A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "glasses", accessoryColor: "#E02424" },
+          { hair: "#E9ECEF", hairStyle: "bun", shirt: "#7A2A2A", pants: "#9A7A2A", accessory: "none" },
+          { skin: "#8A9A9A", hairStyle: "bald", shirt: "#5A6A6A", pants: "#3A4A4A", accessory: "cap", accessoryColor: "#5A6A6A" }
+        ],
+        overrides: {
+          banner: "BOOM TUBE",
+          tint: "#3D8BFD",
+          zapColor: "#FF6A1A",
+          doorWord: "BOOM!",
+          puff: ["#9FE6FF", "#3D8BFD"],
+          warning: ["why is the air humming", "is that a\u2026 portal?", "my ears just popped", "something's coming through!"],
+          taunts: ["FOR DARKSEID!", "APOKOLIPS RISES!", "kneel!", "the Anti-Life awaits!", "skreeee!"],
+          exitLines: ["Darkseid will hear of this!", "back to Apokolips!", "skree\u2026", "retreat!"],
+          screams: ["BUG MONSTERS!", "what ARE those?!", "they have WINGS", "where's Superman when you need him?!"],
+          caught: ["it's got me!", "put me down!", "why is it so sticky?!"],
+          wake: ["were those\u2026 bugs?", "who's Darkseid?", "I need a vacation", "there's a hole in the ceiling"]
+        },
+        beaten: ["skree!", "for Darks\u2014oof!", "no!", "aargh!"]
+      },
+      arrive: ["Up, up, and away!", "League, assemble!", "Fastest man alive, coming through!", "In brightest day\u2026", "Booyah!", "For Themyscira!"],
+      fight: ["Not on my watch.", "Stand down!", "Is that all?", "I've got this one."],
+      victory: ["The League stands.", "That's what we do.", "Back to the Watchtower!", "Anyone hurt? No? Good."],
+      hitWords: ["WHAM!", "KRAK!", "POW!", "BOOM!", "SMASH!", "WHOOSH!"]
+    },
+    teenTitans: {
+      id: "teenTitans",
+      label: "Teen Titans",
+      description: "the H.I.V.E. sends robots; the Titans go",
+      signal: "titans",
+      signalColor: "#E8B931",
+      team: ["robin", "raven", "starfire", "beastBoy", "cyborg"],
+      villains: {
+        base: "robots",
+        titles: ["H.I.V.E. Drone", "H.I.V.E. Drone", "Gizmo", "Mammoth", "Jinx", "H.I.V.E. Drone"],
+        looks: [
+          { shirt: "#5A3A8A", pants: "#2A1A3A", accessory: "glasses", accessoryColor: "#E02424" },
+          { shirt: "#5A3A8A", pants: "#2A1A3A", accessory: "glasses", accessoryColor: "#E02424" },
+          { hairStyle: "bald", shirt: "#4CB944", pants: "#2B2D42", accessory: "glasses", accessoryColor: "#3FA7D6" },
+          { hair: "#D08B5B", hairStyle: "long", shirt: "#7A5232", pants: "#5A3A22", accessory: "beard", sleeveless: true },
+          { skin: "#E9DCEB", hair: "#F06595", hairStyle: "bun", shirt: "#2E2E2E", pants: "#7950F2", accessory: "none" },
+          { shirt: "#5A3A8A", pants: "#2A1A3A", accessory: "glasses", accessoryColor: "#E02424" }
+        ],
+        overrides: {
+          banner: "H.I.V.E. ATTACK",
+          tint: "#B04BFF",
+          zapColor: "#E040FB",
+          warning: ["is something buzzing?", "the lights went purple", "who ordered robots", "uh oh"],
+          taunts: ["the H.I.V.E. rules!", "crud-munchers!", "beep boop, losers!", "bad luck!"],
+          exitLines: ["you'll pay for this, Titans!", "retreat! RETREAT!", "this is SO not fair!"],
+          screams: ["ROBOTS!", "lasers! LASERS!", "where are the Titans?!"],
+          caught: ["zapped!", "my hair!"],
+          wake: ["did we just get rescued by teenagers?", "was that a green gorilla?", "I want a pizza now"]
+        },
+        beaten: ["ow, my circuits!", "no fair!", "BZZT\u2014"]
+      },
+      arrive: ["Titans, GO!", "Booyah!", "Azarath Metrion Zinthos!", "Dude, robots!", "Glorious battle!"],
+      fight: ["Booyah!", "Dude, nice!", "I am most victorious!", "Teamwork!"],
+      victory: ["Titans together!", "Pizza time!", "BOOYAH!", "That was\u2026 acceptable."],
+      hitWords: ["BOOYAH!", "POW!", "ZAP!", "WHAM!", "SONIC BOOM!", "KRAK!"]
+    },
+    lanternCorps: {
+      id: "lanternCorps",
+      label: "Lantern Corps",
+      description: "the Sinestro Corps beams down; Green Lanterns answer",
+      signal: "lantern",
+      signalColor: "#3DDC84",
+      team: ["greenLantern", "greenLantern", "greenLantern", "greenLantern"],
+      villains: {
+        base: "aliens",
+        titles: ["Sinestro", "Sinestro Corps", "Sinestro Corps", "Sinestro Corps", "Arkillo", "Sinestro Corps"],
+        looks: [
+          { skin: "#D46AB0", hair: "#17181C", hairStyle: "short", shirt: "#F2C230", pants: "#17181C", shoes: "#17181C", accessory: "none" },
+          { shirt: "#F2C230", pants: "#17181C", shoes: "#F2C230", accessory: "none" },
+          { shirt: "#17181C", pants: "#F2C230", shoes: "#17181C", accessory: "none" },
+          { shirt: "#F2C230", pants: "#17181C", shoes: "#F2C230", accessory: "glasses", accessoryColor: "#F2C230" },
+          { skin: "#E8892B", hairStyle: "bald", shirt: "#F2C230", pants: "#17181C", accessory: "fullBeard", beard: "#5A3825" },
+          { shirt: "#17181C", pants: "#F2C230", shoes: "#17181C", accessory: "none" }
+        ],
+        overrides: {
+          banner: "SINESTRO CORPS",
+          tint: "#F2C230",
+          zapColor: "#F2C230",
+          wordColor: "#FFE14A",
+          warning: ["why is everything yellow", "I suddenly feel afraid", "the lights went gold", "is that a ring?"],
+          taunts: ["FEAR ME!", "in blackest day!", "tremble!", "yellow is the color of fear!"],
+          exitLines: ["this sector will be ours!", "fall back!", "Sinestro will return!"],
+          screams: ["I'm TERRIFIED!", "yellow aliens!", "SO MUCH FEAR!"],
+          caught: ["I'm scared!", "a yellow\u2026 claw?!"],
+          wake: ["I'm not scared anymore", "why green?", "I feel\u2026 willful", "that was a lot of yellow"]
+        },
+        beaten: ["impossible!", "my ring!", "argh!"]
+      },
+      arrive: ["In brightest day!", "In blackest night!", "No evil shall escape my sight!", "Lanterns, light 'em up!"],
+      fight: ["Will beats fear.", "Giant fist, coming up!", "Nice construct!"],
+      victory: ["Beware our power, Green Lantern's light!", "Sector secured.", "The Corps stands."],
+      hitWords: ["FWOOSH!", "KRAK!", "WHAM!", "GIANT FIST!", "ZAP!", "POW!"]
+    },
+    speedForce: {
+      id: "speedForce",
+      label: "The Flash",
+      description: "the Rogues freeze the place; the Flash is there in a blink",
+      signal: "bolt",
+      signalColor: "#F2C230",
+      team: ["flash", "flash"],
+      villains: {
+        base: "robots",
+        titles: ["Captain Cold", "Heat Wave", "Mirror Master", "Weather Wizard", "Captain Boomerang", "Trickster"],
+        looks: [
+          { hair: "#5A3825", hairStyle: "short", shirt: "#3FA7D6", pants: "#E9ECEF", shoes: "#3FA7D6", accessory: "glasses", accessoryColor: "#17181C" },
+          { hairStyle: "bald", shirt: "#E8892B", pants: "#9B2226", shoes: "#5C3D2E", accessory: "glasses", accessoryColor: "#3A3A44" },
+          { shirt: "#7950F2", pants: "#4CB944", shoes: "#7950F2", accessory: "glasses", accessoryColor: "#9FE6FF" },
+          { hair: "#2C1B12", hairStyle: "long", shirt: "#4CB944", pants: "#2F7D32", accessory: "none" },
+          { hair: "#D9A441", hairStyle: "short", shirt: "#2456C6", pants: "#E9ECEF", accessory: "cap", accessoryColor: "#2456C6" },
+          { hair: "#D9A441", hairStyle: "curly", shirt: "#E03131", pants: "#F3A712", accessory: "none" }
+        ],
+        overrides: {
+          banner: "THE ROGUES",
+          tint: "#9FE6FF",
+          zapColor: "#9FE6FF",
+          wordColor: "#E9FBFF",
+          doorWord: "FREEZE!",
+          warning: ["why is it so cold", "is that frost on my monitor", "my coffee froze!", "brr\u2026"],
+          taunts: ["chill out!", "you're on ice!", "Rogues rule!", "stay frosty!"],
+          exitLines: ["you got lucky, Flash!", "cold day in Central City!", "scram!"],
+          screams: ["it's freezing!", "my FINGERS", "somebody call the Flash!"],
+          caught: ["I'm an ice cube!", "frozen!"],
+          wake: ["was that a red blur?", "I'm thawing", "did time just stop?", "so fast\u2026"]
+        },
+        beaten: ["too fast!", "didn't even see him!", "huh?!"]
+      },
+      arrive: ["My name is Barry Allen\u2026", "Fastest man alive!", "Run, Barry, run!", "Somebody call for a speedster?"],
+      fight: ["Too slow!", "Blink and you'll miss it.", "Lap two!"],
+      victory: ["Never late.", "That's the fastest cleanup ever.", "See ya!"],
+      hitWords: ["WHOOSH!", "ZIP!", "FWIP!", "POW!", "BAM!"]
+    }
+  };
+  function isHeroEventKind(value) {
+    return typeof value === "string" && HERO_EVENT_KINDS.includes(value);
+  }
+  function villainInvasion(kind) {
+    const villains = HERO_EVENTS[kind].villains;
+    return { ...INVASIONS[villains.base], ...villains.overrides, titles: villains.titles };
+  }
+  function heroSpeed(hero) {
+    return hero === "flash" ? 11 : 5.6;
+  }
+  var HERO_BLASTS = {
+    superman: { color: "#FF3030", style: "laser", reach: 3 },
+    supergirl: { color: "#FF3030", style: "laser", reach: 3 },
+    greenLantern: { color: "#3DDC84", style: "laser", reach: 3.2 },
+    cyborg: { color: "#9FE6FF", style: "laser", reach: 3.2 },
+    starfire: { color: "#7CF06A", style: "fireball", reach: 3 },
+    raven: { color: "#B04BFF", style: "bolt", reach: 3 }
+  };
+  var FLYING_HEROES = /* @__PURE__ */ new Set(["superman", "supergirl", "martianManhunter", "starfire", "raven", "greenLantern", "hawkman"]);
+  var TAKEOFF_LINES = ["Stay safe, citizens!", "Call if you need us.", "Up, up, and away!", "Duty calls!", "Gotta run!", "Keep up the good work!"];
+  var HERO_ARRIVAL = [5, 8];
+  var HERO_STAY = [6, 10];
+  var HERO_PUNCH_SECONDS = 0.55;
+  var HERO_REACH = 1.1;
+  function planHeroEvent(random2, kind, guys) {
+    const id = kind ?? HERO_EVENT_KINDS[Math.floor(random2() * HERO_EVENT_KINDS.length) % HERO_EVENT_KINDS.length];
+    const spec = HERO_EVENTS[id];
+    const count = invaderCount(spec.villains.base, guys);
+    const villains = Array.from({ length: count }, (_, index) => ({
+      title: spec.villains.titles[index % spec.villains.titles.length],
+      look: spec.villains.looks[index % spec.villains.looks.length]
+    }));
+    const heroCount = Math.max(Math.min(2, spec.team.length), Math.min(spec.team.length, count));
+    const rest = spec.team.slice(1);
+    const offset = Math.floor(random2() * Math.max(1, rest.length));
+    const heroes = [spec.team[0], ...Array.from({ length: heroCount - 1 }, (_, index) => rest[(offset + index) % rest.length])];
+    return {
+      kind: id,
+      label: spec.label,
+      villains,
+      heroes,
+      arriveAfter: HERO_ARRIVAL[0] + random2() * (HERO_ARRIVAL[1] - HERO_ARRIVAL[0]),
+      // Long enough that the heroes always get there before it ends on its own.
+      length: ATTACK_SECONDS[0] + random2() * (ATTACK_SECONDS[1] - ATTACK_SECONDS[0])
+    };
+  }
+  function thanksLine(heroLabel, random2) {
+    const lines = [
+      `thanks, ${heroLabel}!`,
+      `my hero!`,
+      `${heroLabel}! in OUR office!`,
+      `can I get an autograph?`,
+      `wow. ${heroLabel}.`,
+      `we owe you one, ${heroLabel}`,
+      "is this real life",
+      "best. day. ever."
+    ];
+    return lines[Math.floor(random2() * lines.length) % lines.length];
+  }
+  var HERO_EVENT_FREQUENCIES = {
+    rare: [45, 90],
+    normal: [20, 40],
+    often: [6, 12]
+  };
+  function heroEventFrequency(value) {
+    if (value === false) {
+      return "off";
+    }
+    return value === "off" || typeof value === "string" && value in HERO_EVENT_FREQUENCIES ? value : "normal";
+  }
+  function heroEventGap(random2, frequency = "normal", first = false) {
+    const [low, high] = HERO_EVENT_FREQUENCIES[frequency];
+    const minutes = first ? low * (0.5 + random2() * 0.5) : low + random2() * (high - low);
+    return minutes * 60;
+  }
+
   // src/pixelCanvas.ts
   var INNER_WIDTH = 10;
   var BODY_HEIGHT = 16;
@@ -6535,7 +6801,7 @@
   var MAX_CREW = 6;
   var CREW_SPACING_SECONDS = 0.8;
   function isSession(agent) {
-    return !agent.you && agent.visitor === void 0 && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0 && agent.gatherHost !== true;
+    return !agent.you && agent.visitor === void 0 && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0 && agent.gatherHost !== true && agent.heroic === void 0;
   }
   function crewAgents(state2) {
     return state2.agents.filter((agent) => agent.crew !== void 0);
@@ -8682,10 +8948,10 @@
   }
   var MAX_DEBRIS = 16;
   function inInvasion(agent) {
-    return agent.invader !== void 0 || agent.scare !== void 0;
+    return agent.invader !== void 0 || agent.scare !== void 0 || agent.heroic !== void 0;
   }
   function canBeScared(agent) {
-    return !agent.leaving && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0 && agent.scare === void 0;
+    return !agent.leaving && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0 && agent.scare === void 0 && agent.heroic === void 0;
   }
   function invaderAgents(state2) {
     return state2.agents.filter((agent) => agent.invader !== void 0);
@@ -8695,7 +8961,7 @@
   }
   function huntersOf(state2) {
     return state2.agents.filter(
-      (agent) => !agent.leaving && (agent.invader !== void 0 && !agent.invader.exiting && agent.mode !== "beam" || agent.scare?.turned === true)
+      (agent) => !agent.leaving && (agent.invader !== void 0 && !agent.invader.exiting && agent.mode !== "beam" && agent.invader.beaten !== true && agent.mode !== "struggle" || agent.scare?.turned === true)
     );
   }
   function hunterKind(state2, agent) {
@@ -8705,6 +8971,27 @@
     return INVASIONS[state2.invasion?.kind ?? "zombies"].turn?.lines ?? INVASIONS.zombies.turn?.lines ?? ["uuurgh\u2026"];
   }
   var talkChance = (state2, chance) => chance * Math.min(1, talkOf(state2));
+  function specOf(state2, kind) {
+    const rescue = state2.invasion?.rescue;
+    return rescue !== void 0 && state2.invasion?.kind === kind ? rescue.spec : INVASIONS[kind];
+  }
+  function scream(invasion, random2) {
+    return invasion.rescue !== void 0 && random2() < 0.5 ? pickPhrase(invasion.rescue.spec.screams, random2) : screamLine(invasion.kind, random2);
+  }
+  function wakeUp(state2, invasion, agent, random2) {
+    const rescue = invasion.rescue;
+    if (rescue === void 0) {
+      return wakeLine(invasion.kind, personalityOf(agent.seed), random2);
+    }
+    const heroes = state2.agents.filter((other) => other.heroic !== void 0 && !other.heroic.leaving);
+    const roll = random2();
+    if (heroes.length > 0 && roll < 0.55) {
+      const hero = heroes[Math.floor(random2() * heroes.length)];
+      lookToward(state2, agent, hero, 2);
+      return thanksLine(heroSpec(hero.heroic?.hero)?.label ?? hero.title, random2);
+    }
+    return roll < 0.8 ? pickPhrase(rescue.spec.wake, random2) : wakeLine(invasion.kind, personalityOf(agent.seed), random2);
+  }
   function startInvasion(state2, input, random2) {
     if (state2.invasion !== void 0 || input.invaders.length === 0 || !state2.agents.some(canBeScared)) {
       return false;
@@ -8728,7 +9015,19 @@
       zaps: [],
       nextGatherAt: state2.time + 2,
       allDownSince: void 0,
-      nextWakeAt: FOREVER
+      nextWakeAt: FOREVER,
+      ...input.rescue === void 0 ? {} : {
+        rescue: {
+          kind: input.rescue.kind,
+          spec: villainInvasion(input.rescue.kind),
+          pending: [...input.rescue.heroes],
+          arriveAfter: input.rescue.arriveAfter,
+          arriveAt: FOREVER,
+          arrivedAt: void 0,
+          heroIds: [],
+          wonAt: void 0
+        }
+      }
     };
     for (const agent of state2.agents) {
       if (canBeScared(agent)) {
@@ -8743,7 +9042,7 @@
     }
     state2.invasion = void 0;
     for (const agent of [...state2.agents]) {
-      if (agent.invader !== void 0) {
+      if (agent.invader !== void 0 || agent.heroic !== void 0) {
         removeAgent(state2, agent);
       } else if (agent.scare !== void 0) {
         release(state2, agent, random2, false);
@@ -8781,7 +9080,7 @@
     }
     agent.target = void 0;
     if (invasion.phase === "warning") {
-      if (INVASIONS[invasion.kind].entry === "door") {
+      if (specOf(state2, invasion.kind).entry === "door") {
         agent.facing = facingToward(agent, state2.layout.door);
       }
       setMode(state2, agent, "alert", invasion.phaseEndsAt - state2.time + between(random2, 0, 0.7));
@@ -8797,7 +9096,8 @@
     invasion.hits = invasion.hits.filter((hit) => state2.time - hit.at < 2);
     invasion.puffs = invasion.puffs.filter((puff) => state2.time - puff.at < 3);
     invasion.zaps = invasion.zaps.filter((zap) => state2.time < zap.until);
-    const spec = INVASIONS[invasion.kind];
+    const spec = specOf(state2, invasion.kind);
+    stepHeroes(state2, invasion, random2);
     switch (invasion.phase) {
       case "warning":
         for (const agent of state2.agents) {
@@ -8836,6 +9136,9 @@
     invasion.phaseStartedAt = state2.time;
     invasion.phaseEndsAt = state2.time + invasion.length;
     invasion.nextSpawnAt = state2.time;
+    if (invasion.rescue !== void 0) {
+      invasion.rescue.arriveAt = state2.time + invasion.rescue.arriveAfter;
+    }
     for (const agent of state2.agents) {
       if (agent.scare === void 0) {
         continue;
@@ -8880,24 +9183,35 @@
       }
       scare.nextScreamAt = state2.time + between(random2, 3, 7) / Math.max(0.4, Math.sqrt(talkOf(state2)));
       if (agent.bubble === void 0 && random2() < talkChance(state2, 0.55)) {
-        say(state2, agent, agent.mode === "cower" ? pickPhrase(COWER_LINES, random2) : screamLine(invasion.kind, random2), 1.4);
+        say(state2, agent, agent.mode === "cower" ? pickPhrase(COWER_LINES, random2) : scream(invasion, random2), 1.4);
       }
     }
     for (const hunter of hunters) {
       stepHunter(state2, hunter, random2);
     }
     const standing = state2.agents.filter((agent) => agent.scare !== void 0 && !agent.scare.turned && isUp(agent) && agent.scare.turnAt === void 0);
-    if (standing.length === 0 && invasion.pending.length === 0) {
+    const rescue = invasion.rescue;
+    if (standing.length === 0 && invasion.pending.length === 0 && (rescue === void 0 || rescue.arrivedAt !== void 0)) {
       invasion.allDownSince ??= state2.time;
     } else {
       invasion.allDownSince = void 0;
+    }
+    if (rescue !== void 0 && rescue.arrivedAt !== void 0 && invasion.pending.length === 0) {
+      const villains = invaderAgents(state2).filter((agent) => !agent.leaving && agent.invader?.exiting !== true);
+      if (villains.length > 0 && villains.every((agent) => agent.invader?.beaten === true)) {
+        rescue.wonAt ??= state2.time;
+      }
+      if (rescue.wonAt !== void 0 && state2.time - rescue.wonAt > 1.4) {
+        beginRetreat(state2, invasion, random2);
+        return;
+      }
     }
     if (state2.time >= invasion.phaseEndsAt || invasion.allDownSince !== void 0 && state2.time - invasion.allDownSince > 2.5) {
       beginRetreat(state2, invasion, random2);
     }
   }
   function spawnInvader(state2, invasion, input, random2, first) {
-    const spec = INVASIONS[invasion.kind];
+    const spec = specOf(state2, invasion.kind);
     const agent = {
       ...newAgent(state2, { id: input.id, seed: input.seed, status: "working", title: input.title }, random2),
       invader: {
@@ -8936,7 +9250,7 @@
       return;
     }
     const kind = hunterKind(state2, hunter);
-    const spec = INVASIONS[kind];
+    const spec = specOf(state2, kind);
     const invader = hunter.invader;
     const scare = hunter.scare;
     if (invader !== void 0 && state2.time >= invader.nextTauntAt) {
@@ -9021,7 +9335,7 @@
     return true;
   }
   function strike(state2, hunter, prey, random2) {
-    const spec = INVASIONS[hunterKind(state2, hunter)];
+    const spec = specOf(state2, hunterKind(state2, hunter));
     hunter.facing = facingToward(hunter, prey);
     prey.facing = facingToward(prey, hunter);
     hunter.goal = void 0;
@@ -9043,7 +9357,7 @@
     const strikeNow = hunter.strike;
     hunter.strike = void 0;
     const kind = hunterKind(state2, hunter);
-    const spec = INVASIONS[kind];
+    const spec = specOf(state2, kind);
     const huntOn = () => {
       hunter.mode = "alert";
       hunter.modeUntil = FOREVER;
@@ -9198,7 +9512,7 @@
     invasion.phaseEndsAt = state2.time + RETREAT_SECONDS;
     invasion.pending = [];
     invasion.zaps = [];
-    const spec = INVASIONS[invasion.kind];
+    const spec = specOf(state2, invasion.kind);
     for (const agent of state2.agents) {
       const scare = agent.scare;
       if (scare !== void 0) {
@@ -9218,6 +9532,10 @@
         }
         continue;
       }
+      if (agent.heroic !== void 0) {
+        heroWins(state2, agent, random2);
+        continue;
+      }
       if (agent.invader === void 0 || agent.leaving) {
         continue;
       }
@@ -9233,7 +9551,7 @@
   }
   function invaderLeaves(state2, agent, random2) {
     const invader = agent.invader;
-    const spec = INVASIONS[invader.kind];
+    const spec = specOf(state2, invader.kind);
     if (spec.exit === "door") {
       agent.speed = spec.speed * (spec.exitSpeed ?? 1.1);
       leave(state2, agent);
@@ -9292,7 +9610,7 @@
       agent.variant = void 0;
     }
     if (random2() < talkChance(state2, 0.9)) {
-      say(state2, agent, wakeLine(invasion.kind, personalityOf(agent.seed), random2), 2.6);
+      say(state2, agent, wakeUp(state2, invasion, agent, random2), 2.6);
     }
     setMode(state2, agent, "dazed", between(random2, 2.6, 3.6));
   }
@@ -9323,6 +9641,10 @@
   }
   function invasionDecide(state2, agent, random2) {
     const invasion = state2.invasion;
+    if (agent.heroic !== void 0) {
+      heroDecide(state2, agent, random2);
+      return;
+    }
     if (agent.invader !== void 0) {
       if (invasion === void 0 || agent.invader.exiting) {
         removeAgent(state2, agent);
@@ -9419,7 +9741,9 @@
       case "hunt":
         agent.mode = "alert";
         agent.modeUntil = FOREVER;
-        if (agent.invader !== void 0) {
+        if (agent.heroic !== void 0) {
+          agent.heroic.repathAt = 0;
+        } else if (agent.invader !== void 0) {
           agent.invader.repathAt = 0;
         } else if (agent.scare !== void 0) {
           agent.scare.repathAt = 0;
@@ -9443,6 +9767,9 @@
     }
   }
   function invasionPose(agent, time, phase) {
+    if (agent.heroic !== void 0) {
+      return heroPose(agent, agent.heroic, time, phase);
+    }
     const scare = agent.scare;
     const invader = agent.invader;
     if (scare === void 0 && invader === void 0) {
@@ -9500,6 +9827,211 @@
       return { pose: "reach", facing, frame: 0, seated: false };
     }
     return { pose: agent.bubble === void 0 ? "stand" : "talk", facing, frame: agent.bubble === void 0 ? 0 : Math.floor(time * 5), seated: false };
+  }
+  var LAND_SECONDS = 1;
+  var FLY_SECONDS = 1.3;
+  function stepHeroes(state2, invasion, random2) {
+    const rescue = invasion.rescue;
+    if (rescue === void 0) {
+      return;
+    }
+    if (invasion.phase === "attack" && rescue.pending.length > 0 && state2.time >= rescue.arriveAt) {
+      const input = rescue.pending.shift();
+      spawnHero(state2, invasion, rescue, input, random2);
+      rescue.arrivedAt ??= state2.time;
+      rescue.arriveAt = state2.time + between(random2, 0.25, 0.5);
+    }
+    for (const agent of state2.agents) {
+      const heroic = agent.heroic;
+      if (heroic === void 0 || heroic.leaving) {
+        continue;
+      }
+      if (invasion.phase === "attack") {
+        heroFights(state2, agent, heroic, random2);
+      } else if (state2.time >= heroic.staysUntil && agent.mode !== "pose" && agent.mode !== "land" && agent.mode !== "attack") {
+        heroTakesOff(state2, invasion, agent, heroic, random2);
+      }
+    }
+  }
+  function spawnHero(state2, invasion, rescue, input, random2) {
+    const deskTiles = deskTileKeys(state2.layout);
+    const open2 = openFloorTiles(state2.layout).filter((tile) => tile.y >= 1 && !deskTiles.has(`${tile.x},${tile.y}`) && !state2.agents.some((other) => other.heroic !== void 0 && Math.round(other.x) === tile.x && Math.round(other.y) === tile.y));
+    const villains = invaderAgents(state2).filter((agent2) => !agent2.leaving);
+    const near = villains[rescue.heroIds.length % Math.max(1, villains.length)];
+    let spot = state2.layout.door;
+    if (open2.length > 0) {
+      const ranked = near === void 0 ? open2 : [...open2].sort((a, b) => Math.abs(Math.hypot(a.x - near.x, a.y - near.y) - 2) - Math.abs(Math.hypot(b.x - near.x, b.y - near.y) - 2));
+      spot = ranked[Math.floor(random2() * Math.min(4, ranked.length))];
+    }
+    const agent = {
+      ...newAgent(state2, { id: input.id, seed: input.seed, status: "working", title: input.title }, random2),
+      heroic: {
+        hero: input.hero,
+        kind: rescue.kind,
+        repathAt: state2.time + LAND_SECONDS,
+        nextLineAt: state2.time + between(random2, 3, 6),
+        staysUntil: FOREVER,
+        leaving: false
+      },
+      speed: heroSpeed(input.hero)
+    };
+    agent.x = spot.x;
+    agent.y = spot.y;
+    agent.facing = near === void 0 ? "down" : facingToward(agent, near);
+    setMode(state2, agent, "land", LAND_SECONDS);
+    invasion.puffs.push({ x: spot.x, y: spot.y, at: state2.time, exit: false, hero: true });
+    state2.agents.push(agent);
+    rescue.heroIds.push(agent.id);
+  }
+  function pickVillain(state2, hero) {
+    const taken = new Set(state2.agents.flatMap(
+      (other) => other === hero || other.heroic === void 0 ? [] : [...other.goal?.kind === "hunt" ? [other.goal.preyId] : [], ...other.strike?.targetId !== void 0 ? [other.strike.targetId] : []]
+    ));
+    let best;
+    for (const agent of state2.agents) {
+      const invader = agent.invader;
+      if (invader === void 0 || invader.beaten === true || invader.exiting || agent.leaving || agent.mode === "beam" || agent.mode === "struggle") {
+        continue;
+      }
+      const score = Math.hypot(agent.x - hero.x, agent.y - hero.y) + (taken.has(agent.id) ? 5 : 0);
+      if (best === void 0 || score < best.score) {
+        best = { agent, score };
+      }
+    }
+    return best?.agent;
+  }
+  function heroFights(state2, hero, heroic, random2) {
+    if (hero.mode === "land" || hero.mode === "attack" || hero.mode === "pose") {
+      return;
+    }
+    if (state2.time >= heroic.nextLineAt) {
+      heroic.nextLineAt = state2.time + between(random2, 6, 11);
+      if (hero.bubble === void 0 && random2() < talkChance(state2, 0.5)) {
+        say(state2, hero, pickPhrase(HERO_EVENTS[heroic.kind].fight, random2), 1.6);
+      }
+    }
+    if (state2.time < heroic.repathAt) {
+      return;
+    }
+    heroic.repathAt = state2.time + 0.3;
+    const villain = pickVillain(state2, hero);
+    if (villain === void 0) {
+      return;
+    }
+    const reach = HERO_BLASTS[heroic.hero]?.reach ?? HERO_REACH;
+    if (Math.hypot(villain.x - hero.x, villain.y - hero.y) <= reach) {
+      heroStrike(state2, hero, heroic, villain);
+      return;
+    }
+    const tile = here(villain);
+    if (hero.goal?.kind === "hunt" && hero.goal.preyId === villain.id && hero.target !== void 0 && samePoint(hero.target, tile) && hero.path.length > 0) {
+      return;
+    }
+    goTo(state2, hero, tile, { kind: "hunt", preyId: villain.id }, true, random2);
+  }
+  function heroStrike(state2, hero, heroic, villain) {
+    const blast = HERO_BLASTS[heroic.hero];
+    hero.facing = facingToward(hero, villain);
+    villain.facing = facingToward(villain, hero);
+    hero.goal = void 0;
+    hero.target = void 0;
+    hero.strike = { targetId: villain.id, at: here(villain), feeding: false };
+    const seconds = blast === void 0 ? HERO_PUNCH_SECONDS : 0.8;
+    setMode(state2, hero, "attack", seconds);
+    const prey = state2.agents.find((agent) => agent.id === villain.strike?.targetId);
+    if (prey?.mode === "struggle") {
+      setMode(state2, prey, "alert", 0.2);
+    }
+    villain.strike = void 0;
+    villain.goal = void 0;
+    villain.target = void 0;
+    villain.speed = void 0;
+    setMode(state2, villain, "struggle", FOREVER);
+    const invasion = state2.invasion;
+    if (invasion !== void 0) {
+      invasion.zaps = invasion.zaps.filter((zap) => zap.fromId !== villain.id);
+      if (blast !== void 0) {
+        invasion.zaps.push({ fromId: hero.id, toId: villain.id, until: state2.time + seconds, color: blast.color, style: blast.style });
+      }
+    }
+  }
+  function heroDecide(state2, hero, random2) {
+    const heroic = hero.heroic;
+    const invasion = state2.invasion;
+    if (invasion === void 0 || heroic.leaving) {
+      removeAgent(state2, hero);
+      return;
+    }
+    if (hero.mode === "land" && random2() < talkChance(state2, 0.9)) {
+      say(state2, hero, pickPhrase(HERO_EVENTS[heroic.kind].arrive, random2), 1.8);
+    }
+    if (hero.strike !== void 0) {
+      landBlow(state2, hero, heroic, random2);
+    }
+    if (hero.mode === "land" && invasion.phase !== "attack") {
+      heroWins(state2, hero, random2);
+      return;
+    }
+    hero.mode = "alert";
+    hero.modeUntil = FOREVER;
+    heroic.repathAt = Math.min(heroic.repathAt, state2.time + 0.25);
+  }
+  function landBlow(state2, hero, heroic, random2) {
+    const strikeNow = hero.strike;
+    hero.strike = void 0;
+    const villain = state2.agents.find((agent) => agent.id === strikeNow.targetId);
+    if (villain?.invader === void 0 || villain.leaving || villain.invader.exiting) {
+      return;
+    }
+    const spec = HERO_EVENTS[heroic.kind];
+    knockDown(state2, villain, pickPhrase(spec.hitWords, random2));
+    villain.invader.beaten = true;
+    if (random2() < talkChance(state2, 0.6)) {
+      say(state2, villain, pickPhrase(spec.villains.beaten, random2), 1.4);
+    }
+  }
+  function heroWins(state2, hero, random2) {
+    const heroic = hero.heroic;
+    hero.strike = void 0;
+    hero.goal = void 0;
+    hero.target = void 0;
+    heroic.staysUntil = state2.time + RETREAT_SECONDS * 0.4 + between(random2, HERO_STAY[0], HERO_STAY[1]);
+    hero.facing = "down";
+    setMode(state2, hero, "pose", between(random2, 1.6, 2.6));
+    if (random2() < talkChance(state2, 0.8)) {
+      say(state2, hero, pickPhrase(HERO_EVENTS[heroic.kind].victory, random2), 2.2);
+    }
+  }
+  function heroTakesOff(state2, invasion, hero, heroic, random2) {
+    heroic.leaving = true;
+    if (hero.bubble === void 0 && random2() < talkChance(state2, 0.6)) {
+      say(state2, hero, pickPhrase(TAKEOFF_LINES, random2), 1.6);
+    }
+    hero.facing = "down";
+    setMode(state2, hero, "fly", FLY_SECONDS);
+    invasion.puffs.push({ x: hero.x, y: hero.y, at: state2.time, exit: true, hero: true });
+  }
+  function heroPose(agent, heroic, time, phase) {
+    const flier = FLYING_HEROES.has(heroic.hero);
+    switch (agent.mode) {
+      case "land":
+        return { pose: "stretch", facing: "down", frame: 0, seated: false, offset: { x: 0, y: -Math.round(Math.max(0, agent.modeUntil - time) * 16) } };
+      case "fly": {
+        const gone = Math.max(0, FLY_SECONDS - (agent.modeUntil - time));
+        return { pose: "stretch", facing: "down", frame: 0, seated: false, offset: { x: 0, y: -Math.round(gone * gone * 20) } };
+      }
+      case "attack":
+        return { pose: HERO_BLASTS[heroic.hero] === void 0 ? "punch" : "reach", facing: agent.facing, frame: Math.floor(time * 8), seated: false };
+      case "pose":
+        return { pose: "cheer", facing: "down", frame: Math.floor(time * 3 + phase * 2), seated: false };
+      default:
+        break;
+    }
+    const hover = flier ? { offset: { x: 0, y: -Math.round(3 + Math.sin(time * 3 + phase * 6)) } } : {};
+    if (agent.path.length > 0) {
+      return flier ? { pose: "stretch", facing: agent.facing, frame: 0, seated: false, ...hover } : { pose: "walk", facing: agent.facing, frame: Math.floor(time * (heroic.hero === "flash" ? 24 : 12)), seated: false };
+    }
+    return { pose: agent.bubble === void 0 ? "stand" : "talk", facing: agent.facing, frame: agent.bubble === void 0 ? 0 : Math.floor(time * 5), seated: false, ...hover };
   }
   var GATHER_CALL_SECONDS = 1.6;
   var DESK_SLIDE_SECONDS = 1.6;
@@ -12526,6 +13058,9 @@
         return tinted("#2A2420", 0.5);
     }
   }
+  function specOf2(invasion) {
+    return invasion.rescue?.spec ?? INVASIONS[invasion.kind];
+  }
   function tintLevel(invasion, time) {
     const age = time - invasion.phaseStartedAt;
     switch (invasion.phase) {
@@ -12546,24 +13081,123 @@
     const { context: context2 } = kit2;
     const level = tintLevel(invasion, time);
     if (level > 0) {
-      const dark = INVASIONS[invasion.kind].dark ?? 0;
+      const dark = specOf2(invasion).dark ?? 0;
       if (dark > 0) {
         context2.globalAlpha = dark * level;
         kit2.rect(0, 0, width2, height2, "#0A0614");
       }
       context2.globalAlpha = 0.16 * level;
-      kit2.rect(0, 0, width2, height2, INVASIONS[invasion.kind].tint);
+      kit2.rect(0, 0, width2, height2, specOf2(invasion).tint);
       context2.globalAlpha = 1;
     }
-    if (INVASIONS[invasion.kind].sunrise === true && invasion.phase === "retreat") {
+    drawSignal(kit2, invasion, width2, time);
+    if (specOf2(invasion).sunrise === true && invasion.phase === "retreat") {
       const age = time - invasion.phaseStartedAt;
       context2.globalAlpha = 0.45 * Math.max(0, 1 - age / 1.6);
       kit2.rect(0, 0, width2, height2, "#FFD27A");
       context2.globalAlpha = 1;
     }
   }
+  function drawSignal(kit2, invasion, width2, time) {
+    const rescue = invasion.rescue;
+    if (rescue === void 0 || invasion.phase === "aftermath") {
+      return;
+    }
+    const event = HERO_EVENTS[rescue.kind];
+    const shown = rescue.arrivedAt === void 0 ? Math.min(1, (time - invasion.startedAt) / 1.5) : Math.max(0, 1 - (time - rescue.arrivedAt) / 1.2);
+    if (shown <= 0) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const x = Math.round(width2 * 0.72);
+    const y = 18;
+    const flicker = Math.floor(time * 7) % 11 === 0 ? 0.6 : 1;
+    context2.globalAlpha = 0.12 * shown * flicker;
+    context2.fillStyle = event.signalColor;
+    context2.beginPath();
+    context2.moveTo(x - 12, y);
+    context2.lineTo(x + 12, y);
+    context2.lineTo(x + 30, y + 160);
+    context2.lineTo(x + 18, y + 160);
+    context2.closePath();
+    context2.fill();
+    context2.globalAlpha = 0.55 * shown * flicker;
+    context2.beginPath();
+    context2.ellipse(x, y, 13, 9, 0, 0, Math.PI * 2);
+    context2.fill();
+    kit2.glow(x, y, 18, event.signalColor, 0.5 * shown);
+    context2.globalAlpha = shown * flicker;
+    drawSignalMark(kit2, event.signal, x, y, event.signal === "bat" ? "#14121A" : "#FFFFFF");
+    context2.globalAlpha = 1;
+  }
+  function drawSignalMark(kit2, signal, x, y, color) {
+    const rows = {
+      bat: [
+        "#.....#.#.....#",
+        "##....###....##",
+        "###.#######.###",
+        "###############",
+        ".#############.",
+        "..####...####..",
+        "...##.....##..."
+      ],
+      lantern: [
+        "....#####....",
+        "..##.....##..",
+        ".#.........#.",
+        "#############",
+        ".#.........#.",
+        "..##.....##..",
+        "....#####....",
+        "..#########.."
+      ],
+      bolt: [
+        "......###",
+        ".....###.",
+        "....###..",
+        "...######",
+        "....###..",
+        "...###...",
+        "..###....",
+        ".##......"
+      ],
+      star: [
+        "....#....",
+        "...###...",
+        "#########",
+        ".#######.",
+        "..#####..",
+        ".###.###.",
+        "##.....##"
+      ],
+      titans: [
+        "#########",
+        "#########",
+        "...###...",
+        "...###...",
+        "...###...",
+        "...###...",
+        "...###..."
+      ]
+    };
+    const mark = rows[signal];
+    const left = Math.round(x - mark[0].length / 2);
+    const top = Math.round(y - mark.length / 2);
+    mark.forEach((row, rowIndex) => {
+      for (let column = 0; column < row.length; column++) {
+        if (row[column] === "#") {
+          kit2.rect(left + column, top + rowIndex, 1, 1, color);
+        }
+      }
+    });
+  }
   function drawInvasionBanner(kit2, invasion, width2, time) {
     if (invasion === void 0) {
+      return;
+    }
+    const arrivedAt = invasion.rescue?.arrivedAt;
+    if (invasion.rescue !== void 0 && arrivedAt !== void 0 && time - arrivedAt < 2.5) {
+      drawHeroBanner(kit2, HERO_EVENTS[invasion.rescue.kind].label, HERO_EVENTS[invasion.rescue.kind].signalColor, width2, time - arrivedAt);
       return;
     }
     const age = time - invasion.startedAt;
@@ -12571,7 +13205,7 @@
       return;
     }
     const { context: context2 } = kit2;
-    const text = INVASIONS[invasion.kind].banner;
+    const text = specOf2(invasion).banner;
     context2.font = "bold 9px monospace";
     const textWidth = context2.measureText(text).width;
     const top = 3;
@@ -12587,6 +13221,23 @@
     context2.fillStyle = Math.floor(time * 6) % 2 === 0 ? "#FF4B3B" : "#FFE14A";
     context2.fillText(text, Math.round((width2 - textWidth) / 2), top + 2);
   }
+  function drawHeroBanner(kit2, label2, color, width2, age) {
+    const { context: context2 } = kit2;
+    const text = `${label2.toUpperCase()}!`;
+    context2.font = "bold 9px monospace";
+    const textWidth = context2.measureText(text).width;
+    const top = Math.round(3 - Math.max(0, 1 - age / 0.25) * 14);
+    const left = Math.floor((width2 - textWidth) / 2) - 7;
+    context2.globalAlpha = age > 2.1 ? Math.max(0, 1 - (age - 2.1) / 0.4) : 1;
+    kit2.rect(left - 1, top - 1, Math.ceil(textWidth) + 16, 14, "#F5C542");
+    kit2.rect(left, top, Math.ceil(textWidth) + 14, 12, "#10183A");
+    kit2.rect(left + 2, top + 1, 2, 2, color);
+    kit2.rect(left + Math.ceil(textWidth) + 10, top + 1, 2, 2, color);
+    context2.textBaseline = "top";
+    context2.fillStyle = Math.floor(age * 8) % 4 === 0 ? "#FFFFFF" : "#FFE14A";
+    context2.fillText(text, Math.round((width2 - textWidth) / 2), top + 2);
+    context2.globalAlpha = 1;
+  }
   function drawInvasionEffects(kit2, invasion, agents, boxOf, time) {
     if (invasion === void 0) {
       return;
@@ -12597,11 +13248,15 @@
         drawBeam(kit2, agent.x * TILE2 + TILE2 / 2, agent.y * TILE2 + TILE2 - 1, time, 0.3);
       }
     }
-    const spec = INVASIONS[invasion.kind];
+    const spec = specOf2(invasion);
     for (const puff of invasion.puffs) {
       const age = time - puff.at;
       const x = puff.x * TILE2 + TILE2 / 2;
       const y = puff.y * TILE2 + TILE2 - 2;
+      if (puff.hero === true) {
+        drawHeroBurst(kit2, x, y, age, puff.exit);
+        continue;
+      }
       const way = puff.exit ? spec.exit : spec.entry;
       if (way === "beam") {
         if (age < 1.3) {
@@ -12620,13 +13275,33 @@
       const fromBox = from === void 0 ? void 0 : boxOf(from);
       const toBox = to === void 0 ? void 0 : boxOf(to);
       if (from !== void 0 && fromBox !== void 0 && toBox !== void 0) {
-        drawZap(kit2, fromBox, from.facing, toBox, time, zap.until, spec.zapStyle ?? "bolt", spec.zapColor ?? "#B4FF5A", spec.strikeSeconds);
+        drawZap(kit2, fromBox, from.facing, toBox, time, zap.until, zap.style ?? spec.zapStyle ?? "bolt", zap.color ?? spec.zapColor ?? "#B4FF5A", spec.strikeSeconds);
       }
     }
     context2.textBaseline = "middle";
     for (const hit of invasion.hits) {
       drawWord(kit2, hit.word, hit.x * TILE2 + TILE2 / 2, hit.y * TILE2 - 2, time - hit.at, spec.wordColor);
     }
+  }
+  function drawHeroBurst(kit2, x, y, age, leaving) {
+    if (age < 0 || age > 1) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const fade = 1 - age;
+    if (leaving) {
+      context2.globalAlpha = 0.5 * fade;
+      kit2.rect(x - 2, 0, 4, y, "#FFF3B0");
+    }
+    const spread = 3 + age * 14;
+    context2.globalAlpha = fade;
+    for (let index = 0; index < 8; index++) {
+      const angle = index / 8 * Math.PI * 2;
+      const color = index % 2 === 0 ? "#FFE14A" : "#FFFFFF";
+      kit2.rect(Math.round(x + Math.cos(angle) * spread) - 1, Math.round(y - 4 + Math.sin(angle) * spread * 0.55), 2, 1, color);
+    }
+    context2.globalAlpha = 1;
+    kit2.glow(x, y - 4, 10, "#FFE14A", 0.6 * fade);
   }
   function drawBeam(kit2, x, floorY, time, alpha) {
     if (alpha <= 0) {
@@ -15193,6 +15868,8 @@
   var invasionsSetting = "normal";
   var nextInvasionAt = invasionGap(Math.random, "normal", true);
   var invasionCount = 0;
+  var heroEventsSetting = "normal";
+  var nextHeroEventAt = heroEventGap(Math.random, "normal", true);
   var gatheringsSetting = "normal";
   var nextGatheringAt = gatheringGap(Math.random, "normal", true);
   var gatheringCount = 0;
@@ -15345,6 +16022,10 @@
       playInvasion(isInvasionKind(data.kind) ? data.kind : void 0);
       return;
     }
+    if (data !== null && typeof data === "object" && data.type === "heroEvent") {
+      playHeroEvent(isHeroEventKind(data.kind) ? data.kind : void 0);
+      return;
+    }
     if (data !== null && typeof data === "object" && data.type === "gathering") {
       playGathering(isGatheringKind(data.kind) ? data.kind : void 0);
       return;
@@ -15407,6 +16088,11 @@
       nextInvasionAt = Math.min(nextInvasionAt, state.time + invasionGap(random, nextInvasions, true));
     }
     invasionsSetting = nextInvasions;
+    const nextHeroEvents = heroEventFrequency(data.heroEvents);
+    if (nextHeroEvents !== heroEventsSetting && nextHeroEvents !== "off") {
+      nextHeroEventAt = Math.min(nextHeroEventAt, state.time + heroEventGap(random, nextHeroEvents, true));
+    }
+    heroEventsSetting = nextHeroEvents;
     const nextGatherings = gatheringFrequency(data.gatherings);
     if (nextGatherings !== gatheringsSetting && nextGatherings !== "off") {
       nextGatheringAt = Math.min(nextGatheringAt, state.time + gatheringGap(random, nextGatherings, true));
@@ -15620,6 +16306,43 @@
     if (startInvasion(state, { kind: plan.kind, invaders, length: plan.length }, random)) {
       nextInvasionAt = Math.max(nextInvasionAt, state.time + 5 * 60);
       vscode.postMessage({ type: "invasionStart", kind: plan.kind });
+    }
+  }
+  function stepHeroEvents() {
+    if (state.invasion !== void 0 || heroEventsSetting === "off" || state.time < nextHeroEventAt) {
+      return;
+    }
+    if (state.show !== void 0 || state.gathering !== void 0 || sceneEvent !== void 0 || quiet) {
+      nextHeroEventAt = state.time + (quiet ? 120 : 30);
+      return;
+    }
+    nextHeroEventAt = state.time + heroEventGap(random, heroEventsSetting);
+    playHeroEvent(void 0);
+  }
+  function playHeroEvent(kind) {
+    if (state.invasion !== void 0) {
+      return;
+    }
+    const guys = state.agents.filter((agent) => !agent.leaving && agent.crew === void 0 && agent.performer === void 0).length;
+    const plan = planHeroEvent(random, kind, guys);
+    invasionCount += 1;
+    const invaders = plan.villains.map((villain, index) => {
+      const seed = `villain|${plan.kind}|${index}`;
+      lookCache.set(seed, { ...pixelGuyLook(`${seed}|${invasionCount % 4}`, false), ...villain.look });
+      forgetSprites(seed);
+      return { id: `${seed}|${invasionCount}`, seed, title: villain.title };
+    });
+    const heroes = plan.heroes.map((hero, index) => {
+      const seed = `hero|${plan.kind}|${hero}|${index}`;
+      lookCache.set(seed, { ...pixelGuyLook(seed, false), hero });
+      forgetSprites(seed);
+      return { id: `${seed}|${invasionCount}`, seed, title: heroSpec(hero)?.label ?? hero, hero };
+    });
+    const base2 = HERO_EVENTS[plan.kind].villains.base;
+    if (startInvasion(state, { kind: base2, invaders, length: plan.length, rescue: { kind: plan.kind, heroes, arriveAfter: plan.arriveAfter } }, random)) {
+      nextHeroEventAt = Math.max(nextHeroEventAt, state.time + 5 * 60);
+      nextInvasionAt = Math.max(nextInvasionAt, state.time + 3 * 60);
+      vscode.postMessage({ type: "heroEventStart", kind: plan.kind });
     }
   }
   function stepGatherings() {
@@ -17647,11 +18370,11 @@
   }
   var invasionOn;
   function noticeInvasionEnd() {
-    const now = state.invasion?.kind;
-    if (invasionOn !== void 0 && now !== invasionOn) {
-      vscode.postMessage({ type: "invasionEnd", kind: invasionOn });
+    const now = state.invasion;
+    if (invasionOn !== void 0 && (now === void 0 || now.startedAt !== invasionOn.startedAt)) {
+      vscode.postMessage(invasionOn.hero !== void 0 ? { type: "heroEventEnd", kind: invasionOn.hero } : { type: "invasionEnd", kind: invasionOn.kind });
     }
-    invasionOn = now;
+    invasionOn = now === void 0 ? void 0 : { kind: now.kind, hero: now.rescue?.kind, startedAt: now.startedAt };
   }
   var gatheringOn;
   function noticeGatheringEnd() {
@@ -17692,6 +18415,7 @@
       stepVisitors();
       stepShows();
       stepInvasions();
+      stepHeroEvents();
       playRoomReactions();
       stepCritters();
       stepFliers();
@@ -17735,7 +18459,7 @@
     const agent = hit?.you ? void 0 : hit;
     hoveredId = agent?.id;
     youHovered = hit?.you === true || agent === void 0 && isOverYou(event.clientX, event.clientY);
-    canvas.style.cursor = agent === void 0 || agent.visitor !== void 0 || agent.crew !== void 0 || agent.performer !== void 0 || agent.invader !== void 0 ? "default" : "pointer";
+    canvas.style.cursor = agent === void 0 || agent.visitor !== void 0 || agent.crew !== void 0 || agent.performer !== void 0 || agent.invader !== void 0 || agent.heroic !== void 0 ? "default" : "pointer";
     if (youHovered) {
       tooltip.hidden = false;
       tooltip.textContent = sceneEvent !== void 0 ? `you \xB7 ${sceneEvent.kind}!` : hit?.you ? "you \xB7 on break" : "you \xB7 on watch";
@@ -17746,8 +18470,13 @@
       return;
     }
     tooltip.hidden = false;
+    if (agent.heroic !== void 0) {
+      tooltip.textContent = `${agent.title} \xB7 ${HERO_EVENTS[agent.heroic.kind].label}`;
+      return;
+    }
     if (agent.invader !== void 0) {
-      tooltip.textContent = `${agent.title} \xB7 ${INVASIONS[agent.invader.kind].label.toLowerCase()}`;
+      const rescue = state.invasion?.rescue;
+      tooltip.textContent = `${agent.title} \xB7 ${rescue !== void 0 ? agent.invader.beaten ? "beaten" : "villain" : INVASIONS[agent.invader.kind].label.toLowerCase()}`;
       return;
     }
     const scared = scareText(agent);
@@ -17801,7 +18530,7 @@
   });
   canvas.addEventListener("click", (event) => {
     const agent = agentAt(event.clientX, event.clientY);
-    if (agent !== void 0 && !agent.you && agent.visitor === void 0 && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0) {
+    if (agent !== void 0 && !agent.you && agent.visitor === void 0 && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0 && agent.heroic === void 0) {
       vscode.postMessage({ type: "click", id: agent.id });
     } else if (agent?.you === true) {
       vscode.postMessage({ type: "click", id: "you" });

@@ -6,6 +6,7 @@ import { allDCOn, OfficePanelProvider } from "./officePanel";
 import { isPerformanceKind } from "./officePerformances";
 import { isInvasionKind } from "./officeInvasions";
 import { isGatheringKind } from "./officeGatherings";
+import { isHeroEventKind } from "./officeHeroics";
 import type { OfficeLook, OfficeSimulationApi } from "./officeSimulationApi";
 import { VISITOR_KINDS } from "./officeVisitors";
 import { pixelGuyLook, portraitSvg, raceOfSeed, readLook } from "./pixelGuy";
@@ -52,6 +53,9 @@ export function createOfficeApi(office: OfficePanelProvider, director: OfficeDir
     startInvasion(kind = "random") {
       office.playInvasion(isInvasionKind(kind) ? kind : "random");
     },
+    startHeroEvent(kind = "random") {
+      office.playHeroEvent(isHeroEventKind(kind) ? kind : "random");
+    },
     startGathering(kind = "random") {
       office.playGathering(isGatheringKind(kind) ? kind : "random");
     },
@@ -86,6 +90,8 @@ export function createOfficeApi(office: OfficePanelProvider, director: OfficeDir
     onDidEndShow: office.onDidEndShow,
     onDidStartInvasion: office.onDidStartInvasion,
     onDidEndInvasion: office.onDidEndInvasion,
+    onDidStartHeroEvent: office.onDidStartHeroEvent,
+    onDidEndHeroEvent: office.onDidEndHeroEvent,
     onDidStartGathering: office.onDidStartGathering,
     onDidEndGathering: office.onDidEndGathering,
     onDidFinishEvent: office.onDidFinishEvent,

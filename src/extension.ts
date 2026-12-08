@@ -49,6 +49,9 @@ export function activate(context: vscode.ExtensionContext): OfficeSimulationApi 
         case "invasion":
           office.playInvasion(trigger.invasion);
           return;
+        case "hero":
+          office.playHeroEvent(trigger.hero);
+          return;
         case "show":
           office.playShow(trigger.show);
           return;

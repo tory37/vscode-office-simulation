@@ -13,6 +13,8 @@ import {
 import {
   invaderClothes, INVASIONS, InvasionFrequency, invasionFrequency, invasionGap, InvasionKindId, isInvasionKind, planInvasion,
 } from "../officeInvasions";
+import { HERO_EVENTS, heroEventFrequency, HeroEventFrequency, heroEventGap, HeroEventKindId, isHeroEventKind, planHeroEvent } from "../officeHeroics";
+import { heroSpec } from "../pixelHeroes";
 import {
   isPerformanceKind, PerformanceFrequency, performanceFrequency, performanceGap, PerformanceKindId, PERFORMANCES, planPerformance, ROLE_OUTFITS,
 } from "../officePerformances";
@@ -60,6 +62,8 @@ interface OfficeMessage {
   visitors?: unknown;
   performances?: unknown;
   invasions?: unknown;
+  // officeSim.heroEvents: how often villains break in and the heroes come.
+  heroEvents?: unknown;
   gatherings?: unknown;
   // Quiet: no shows, visitors, invasions, or gatherings come on their own; the buttons still start them.
   quiet?: boolean;
@@ -126,6 +130,12 @@ interface StopMessage {
 // Start an invasion now (the Start Invasion command): a kind, or anything else for a random one.
 interface InvasionMessage {
   type: "invasion";
+  kind?: string;
+}
+
+// Start a superhero event now (the Start Hero Event command): a kind, or anything else for a random one.
+interface HeroEventMessage {
+  type: "heroEvent";
   kind?: string;
 }
 
@@ -197,6 +207,10 @@ const showEffects = new ShowEffects();
 let invasionsSetting: InvasionFrequency = "normal";
 let nextInvasionAt = invasionGap(Math.random, "normal", true);
 let invasionCount = 0;
+
+// Superhero events: how often they come and when the next one does. They share the room with invasions: one at a time.
+let heroEventsSetting: HeroEventFrequency = "normal";
+let nextHeroEventAt = heroEventGap(Math.random, "normal", true);
 
 // Group gatherings: how often they come and when the next one does.
 let gatheringsSetting: GatheringFrequency = "normal";
@@ -360,7 +374,7 @@ new ResizeObserver(() => {
   }
 }).observe(canvas);
 
-window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEventMessage | TintMessage | PerformanceMessage | InvasionMessage | GatheringMessage | StopMessage | VisitorMessage | SayMessage | MakerMessage>) => {
+window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEventMessage | TintMessage | PerformanceMessage | InvasionMessage | HeroEventMessage | GatheringMessage | StopMessage | VisitorMessage | SayMessage | MakerMessage>) => {
   const data = event.data;
   if (data !== null && typeof data === "object" && data.type === "maker") {
     const requestId = data.requestId;
@@ -385,6 +399,10 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
   }
   if (data !== null && typeof data === "object" && data.type === "invasion") {
     playInvasion(isInvasionKind(data.kind) ? data.kind : undefined);
+    return;
+  }
+  if (data !== null && typeof data === "object" && data.type === "heroEvent") {
+    playHeroEvent(isHeroEventKind(data.kind) ? data.kind : undefined);
     return;
   }
   if (data !== null && typeof data === "object" && data.type === "gathering") {
@@ -451,6 +469,11 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
     nextInvasionAt = Math.min(nextInvasionAt, state.time + invasionGap(random, nextInvasions, true));
   }
   invasionsSetting = nextInvasions;
+  const nextHeroEvents = heroEventFrequency(data.heroEvents);
+  if (nextHeroEvents !== heroEventsSetting && nextHeroEvents !== "off") {
+    nextHeroEventAt = Math.min(nextHeroEventAt, state.time + heroEventGap(random, nextHeroEvents, true));
+  }
+  heroEventsSetting = nextHeroEvents;
   const nextGatherings = gatheringFrequency(data.gatherings);
   if (nextGatherings !== gatheringsSetting && nextGatherings !== "off") {
     nextGatheringAt = Math.min(nextGatheringAt, state.time + gatheringGap(random, nextGatherings, true));
@@ -688,6 +711,48 @@ function playInvasion(kind: InvasionKindId | undefined): void {
   if (startInvasion(state, { kind: plan.kind, invaders, length: plan.length }, random)) {
     nextInvasionAt = Math.max(nextInvasionAt, state.time + 5 * 60);
     vscode.postMessage({ type: "invasionStart", kind: plan.kind });
+  }
+}
+
+// Starts the next superhero event when it's time, on the same terms as an invasion.
+function stepHeroEvents(): void {
+  if (state.invasion !== undefined || heroEventsSetting === "off" || state.time < nextHeroEventAt) {
+    return;
+  }
+  if (state.show !== undefined || state.gathering !== undefined || sceneEvent !== undefined || quiet) {
+    nextHeroEventAt = state.time + (quiet ? 120 : 30);
+    return;
+  }
+  nextHeroEventAt = state.time + heroEventGap(random, heroEventsSetting);
+  playHeroEvent(undefined);
+}
+
+// Starts a superhero event of this kind, or a random one, unless an invasion is on: the villains break in on their
+// base invasion's moves, and the heroes fly in a few seconds later.
+function playHeroEvent(kind: HeroEventKindId | undefined): void {
+  if (state.invasion !== undefined) {
+    return;
+  }
+  const guys = state.agents.filter((agent) => !agent.leaving && agent.crew === undefined && agent.performer === undefined).length;
+  const plan = planHeroEvent(random, kind, guys);
+  invasionCount += 1;
+  const invaders = plan.villains.map((villain, index) => {
+    const seed = `villain|${plan.kind}|${index}`;
+    lookCache.set(seed, { ...pixelGuyLook(`${seed}|${invasionCount % 4}`, false), ...villain.look });
+    forgetSprites(seed);
+    return { id: `${seed}|${invasionCount}`, seed, title: villain.title };
+  });
+  const heroes = plan.heroes.map((hero, index) => {
+    const seed = `hero|${plan.kind}|${hero}|${index}`;
+    lookCache.set(seed, { ...pixelGuyLook(seed, false), hero });
+    forgetSprites(seed);
+    return { id: `${seed}|${invasionCount}`, seed, title: heroSpec(hero)?.label ?? hero, hero };
+  });
+  const base = HERO_EVENTS[plan.kind].villains.base;
+  if (startInvasion(state, { kind: base, invaders, length: plan.length, rescue: { kind: plan.kind, heroes, arriveAfter: plan.arriveAfter } }, random)) {
+    nextHeroEventAt = Math.max(nextHeroEventAt, state.time + 5 * 60);
+    nextInvasionAt = Math.max(nextInvasionAt, state.time + 3 * 60);
+    vscode.postMessage({ type: "heroEventStart", kind: plan.kind });
   }
 }
 
@@ -2971,14 +3036,14 @@ function drawFlight(current: Flight, seconds: number, glowing: boolean): void {
   context.restore();
 }
 
-// Notices when an invasion ends, for the extension's onDidEndInvasion.
-let invasionOn: InvasionKindId | undefined;
+// Notices when an invasion ends, for the extension's onDidEndInvasion (onDidEndHeroEvent for a superhero event).
+let invasionOn: { kind: InvasionKindId; hero?: HeroEventKindId; startedAt: number } | undefined;
 function noticeInvasionEnd(): void {
-  const now = state.invasion?.kind;
-  if (invasionOn !== undefined && now !== invasionOn) {
-    vscode.postMessage({ type: "invasionEnd", kind: invasionOn });
+  const now = state.invasion;
+  if (invasionOn !== undefined && (now === undefined || now.startedAt !== invasionOn.startedAt)) {
+    vscode.postMessage(invasionOn.hero !== undefined ? { type: "heroEventEnd", kind: invasionOn.hero } : { type: "invasionEnd", kind: invasionOn.kind });
   }
-  invasionOn = now;
+  invasionOn = now === undefined ? undefined : { kind: now.kind, hero: now.rescue?.kind, startedAt: now.startedAt };
 }
 
 // Notices when a gathering ends, however it ended, for the extension's onDidEndGathering.
@@ -3027,6 +3092,7 @@ function loop(now: number): void {
     stepVisitors();
     stepShows();
     stepInvasions();
+    stepHeroEvents();
     playRoomReactions();
     stepCritters();
     stepFliers();
@@ -3077,7 +3143,7 @@ canvas.addEventListener("mousemove", (event) => {
   const agent = hit?.you ? undefined : hit;
   hoveredId = agent?.id;
   youHovered = hit?.you === true || (agent === undefined && isOverYou(event.clientX, event.clientY));
-  canvas.style.cursor = agent === undefined || agent.visitor !== undefined || agent.crew !== undefined || agent.performer !== undefined || agent.invader !== undefined ? "default" : "pointer";
+  canvas.style.cursor = agent === undefined || agent.visitor !== undefined || agent.crew !== undefined || agent.performer !== undefined || agent.invader !== undefined || agent.heroic !== undefined ? "default" : "pointer";
   if (youHovered) {
     tooltip.hidden = false;
     tooltip.textContent = sceneEvent !== undefined ? `you · ${sceneEvent.kind}!` : hit?.you ? "you · on break" : "you · on watch";
@@ -3088,8 +3154,13 @@ canvas.addEventListener("mousemove", (event) => {
     return;
   }
   tooltip.hidden = false;
+  if (agent.heroic !== undefined) {
+    tooltip.textContent = `${agent.title} · ${HERO_EVENTS[agent.heroic.kind].label}`;
+    return;
+  }
   if (agent.invader !== undefined) {
-    tooltip.textContent = `${agent.title} · ${INVASIONS[agent.invader.kind].label.toLowerCase()}`;
+    const rescue = state.invasion?.rescue;
+    tooltip.textContent = `${agent.title} · ${rescue !== undefined ? (agent.invader.beaten ? "beaten" : "villain") : INVASIONS[agent.invader.kind].label.toLowerCase()}`;
     return;
   }
   const scared = scareText(agent);
@@ -3147,7 +3218,7 @@ canvas.addEventListener("mouseleave", () => {
 
 canvas.addEventListener("click", (event) => {
   const agent = agentAt(event.clientX, event.clientY);
-  if (agent !== undefined && !agent.you && agent.visitor === undefined && agent.crew === undefined && agent.performer === undefined && agent.invader === undefined) {
+  if (agent !== undefined && !agent.you && agent.visitor === undefined && agent.crew === undefined && agent.performer === undefined && agent.invader === undefined && agent.heroic === undefined) {
     vscode.postMessage({ type: "click", id: agent.id });
   } else if (agent?.you === true) {
     vscode.postMessage({ type: "click", id: "you" });

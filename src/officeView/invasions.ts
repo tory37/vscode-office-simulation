@@ -7,7 +7,8 @@
 
 import type { Facing, PixelGuyLook } from "../pixelGuy";
 import { lookWithRace, mixHex } from "../pixelGuy";
-import { DebrisKind, INVASIONS, WARNING_SECONDS, ZapStyle } from "../officeInvasions";
+import { DebrisKind, INVASIONS, InvasionSpec, WARNING_SECONDS, ZapStyle } from "../officeInvasions";
+import { HERO_EVENTS, HeroSignal } from "../officeHeroics";
 import type { Agent, Debris, InvasionState, LookVariant } from "../officeSim";
 import type { Kit } from "./scenery";
 
@@ -54,6 +55,11 @@ export function variantLook(look: PixelGuyLook, variant: LookVariant): PixelGuyL
 
 // ----- The room -----
 
+// The invasion's spec as drawn: a superhero event's villains, or the invasion's own.
+function specOf(invasion: InvasionState): InvasionSpec {
+  return invasion.rescue?.spec ?? INVASIONS[invasion.kind];
+}
+
 // How strong the invasion's tint is now: it flickers on at the warning, holds through the attack, and fades as they go.
 function tintLevel(invasion: InvasionState, time: number): number {
   const age = time - invasion.phaseStartedAt;
@@ -76,17 +82,18 @@ export function drawInvasionTint(kit: Kit, invasion: InvasionState | undefined, 
   const { context } = kit;
   const level = tintLevel(invasion, time);
   if (level > 0) {
-    const dark = INVASIONS[invasion.kind].dark ?? 0;
+    const dark = specOf(invasion).dark ?? 0;
     if (dark > 0) {
       // The room goes dark.
       context.globalAlpha = dark * level;
       kit.rect(0, 0, width, height, "#0A0614");
     }
     context.globalAlpha = 0.16 * level;
-    kit.rect(0, 0, width, height, INVASIONS[invasion.kind].tint);
+    kit.rect(0, 0, width, height, specOf(invasion).tint);
     context.globalAlpha = 1;
   }
-  if (INVASIONS[invasion.kind].sunrise === true && invasion.phase === "retreat") {
+  drawSignal(kit, invasion, width, time);
+  if (specOf(invasion).sunrise === true && invasion.phase === "retreat") {
     // Sunrise sends them packing.
     const age = time - invasion.phaseStartedAt;
     context.globalAlpha = 0.45 * Math.max(0, 1 - age / 1.6);
@@ -95,9 +102,114 @@ export function drawInvasionTint(kit: Kit, invasion: InvasionState | undefined, 
   }
 }
 
-// The invasion's name across the top as it starts, blinking through the warning.
+// A hero event's call for help: the team's signal up on the wall in a beam of light, from the warning until the
+// heroes come.
+function drawSignal(kit: Kit, invasion: InvasionState, width: number, time: number): void {
+  const rescue = invasion.rescue;
+  if (rescue === undefined || invasion.phase === "aftermath") {
+    return;
+  }
+  const event = HERO_EVENTS[rescue.kind];
+  const shown = rescue.arrivedAt === undefined ? Math.min(1, (time - invasion.startedAt) / 1.5) : Math.max(0, 1 - (time - rescue.arrivedAt) / 1.2);
+  if (shown <= 0) {
+    return;
+  }
+  const { context } = kit;
+  const x = Math.round(width * 0.72);
+  const y = 18;
+  const flicker = Math.floor(time * 7) % 11 === 0 ? 0.6 : 1;
+  // The beam up from the floor, and the disc of light.
+  context.globalAlpha = 0.12 * shown * flicker;
+  context.fillStyle = event.signalColor;
+  context.beginPath();
+  context.moveTo(x - 12, y);
+  context.lineTo(x + 12, y);
+  context.lineTo(x + 30, y + 160);
+  context.lineTo(x + 18, y + 160);
+  context.closePath();
+  context.fill();
+  context.globalAlpha = 0.55 * shown * flicker;
+  context.beginPath();
+  context.ellipse(x, y, 13, 9, 0, 0, Math.PI * 2);
+  context.fill();
+  kit.glow(x, y, 18, event.signalColor, 0.5 * shown);
+  context.globalAlpha = shown * flicker;
+  drawSignalMark(kit, event.signal, x, y, event.signal === "bat" ? "#14121A" : "#FFFFFF");
+  context.globalAlpha = 1;
+}
+
+// A team's mark, about 15 by 9, centered on (x, y).
+function drawSignalMark(kit: Kit, signal: HeroSignal, x: number, y: number, color: string): void {
+  const rows: Record<HeroSignal, readonly string[]> = {
+    bat: [
+      "#.....#.#.....#",
+      "##....###....##",
+      "###.#######.###",
+      "###############",
+      ".#############.",
+      "..####...####..",
+      "...##.....##...",
+    ],
+    lantern: [
+      "....#####....",
+      "..##.....##..",
+      ".#.........#.",
+      "#############",
+      ".#.........#.",
+      "..##.....##..",
+      "....#####....",
+      "..#########..",
+    ],
+    bolt: [
+      "......###",
+      ".....###.",
+      "....###..",
+      "...######",
+      "....###..",
+      "...###...",
+      "..###....",
+      ".##......",
+    ],
+    star: [
+      "....#....",
+      "...###...",
+      "#########",
+      ".#######.",
+      "..#####..",
+      ".###.###.",
+      "##.....##",
+    ],
+    titans: [
+      "#########",
+      "#########",
+      "...###...",
+      "...###...",
+      "...###...",
+      "...###...",
+      "...###...",
+    ],
+  };
+  const mark = rows[signal];
+  const left = Math.round(x - mark[0].length / 2);
+  const top = Math.round(y - mark.length / 2);
+  mark.forEach((row, rowIndex) => {
+    for (let column = 0; column < row.length; column++) {
+      if (row[column] === "#") {
+        kit.rect(left + column, top + rowIndex, 1, 1, color);
+      }
+    }
+  });
+}
+
+// The invasion's name across the top as it starts, blinking through the warning; in a hero event, the heroes' event
+// name as they arrive.
 export function drawInvasionBanner(kit: Kit, invasion: InvasionState | undefined, width: number, time: number): void {
   if (invasion === undefined) {
+    return;
+  }
+  const arrivedAt = invasion.rescue?.arrivedAt;
+  if (invasion.rescue !== undefined && arrivedAt !== undefined && time - arrivedAt < 2.5) {
+    drawHeroBanner(kit, HERO_EVENTS[invasion.rescue.kind].label, HERO_EVENTS[invasion.rescue.kind].signalColor, width, time - arrivedAt);
     return;
   }
   const age = time - invasion.startedAt;
@@ -105,7 +217,7 @@ export function drawInvasionBanner(kit: Kit, invasion: InvasionState | undefined
     return;
   }
   const { context } = kit;
-  const text = INVASIONS[invasion.kind].banner;
+  const text = specOf(invasion).banner;
   context.font = "bold 9px monospace";
   const textWidth = context.measureText(text).width;
   const top = 3;
@@ -123,6 +235,25 @@ export function drawInvasionBanner(kit: Kit, invasion: InvasionState | undefined
   context.fillText(text, Math.round((width - textWidth) / 2), top + 2);
 }
 
+// The heroes are here: their event's name in a gold-edged plate that slides down from the top.
+function drawHeroBanner(kit: Kit, label: string, color: string, width: number, age: number): void {
+  const { context } = kit;
+  const text = `${label.toUpperCase()}!`;
+  context.font = "bold 9px monospace";
+  const textWidth = context.measureText(text).width;
+  const top = Math.round(3 - Math.max(0, 1 - age / 0.25) * 14);
+  const left = Math.floor((width - textWidth) / 2) - 7;
+  context.globalAlpha = age > 2.1 ? Math.max(0, 1 - (age - 2.1) / 0.4) : 1;
+  kit.rect(left - 1, top - 1, Math.ceil(textWidth) + 16, 14, "#F5C542");
+  kit.rect(left, top, Math.ceil(textWidth) + 14, 12, "#10183A");
+  kit.rect(left + 2, top + 1, 2, 2, color);
+  kit.rect(left + Math.ceil(textWidth) + 10, top + 1, 2, 2, color);
+  context.textBaseline = "top";
+  context.fillStyle = Math.floor(age * 8) % 4 === 0 ? "#FFFFFF" : "#FFE14A";
+  context.fillText(text, Math.round((width - textWidth) / 2), top + 2);
+  context.globalAlpha = 1;
+}
+
 // ----- Effects -----
 
 // The beams, zaps, smoke, bats, and words in the air. boxOf finds a guy's box this frame.
@@ -137,11 +268,15 @@ export function drawInvasionEffects(kit: Kit, invasion: InvasionState | undefine
       drawBeam(kit, agent.x * TILE + TILE / 2, agent.y * TILE + TILE - 1, time, 0.3);
     }
   }
-  const spec = INVASIONS[invasion.kind];
+  const spec = specOf(invasion);
   for (const puff of invasion.puffs) {
     const age = time - puff.at;
     const x = puff.x * TILE + TILE / 2;
     const y = puff.y * TILE + TILE - 2;
+    if (puff.hero === true) {
+      drawHeroBurst(kit, x, y, age, puff.exit);
+      continue;
+    }
     const way = puff.exit ? spec.exit : spec.entry;
     if (way === "beam") {
       if (age < 1.3) {
@@ -160,13 +295,36 @@ export function drawInvasionEffects(kit: Kit, invasion: InvasionState | undefine
     const fromBox = from === undefined ? undefined : boxOf(from);
     const toBox = to === undefined ? undefined : boxOf(to);
     if (from !== undefined && fromBox !== undefined && toBox !== undefined) {
-      drawZap(kit, fromBox, from.facing, toBox, time, zap.until, spec.zapStyle ?? "bolt", spec.zapColor ?? "#B4FF5A", spec.strikeSeconds);
+      drawZap(kit, fromBox, from.facing, toBox, time, zap.until, zap.style ?? spec.zapStyle ?? "bolt", zap.color ?? spec.zapColor ?? "#B4FF5A", spec.strikeSeconds);
     }
   }
   context.textBaseline = "middle";
   for (const hit of invasion.hits) {
     drawWord(kit, hit.word, hit.x * TILE + TILE / 2, hit.y * TILE - 2, time - hit.at, spec.wordColor);
   }
+}
+
+// A hero touching down or taking off: a ring of gold and white rays out from his feet, and a streak of light up the
+// room as he goes.
+function drawHeroBurst(kit: Kit, x: number, y: number, age: number, leaving: boolean): void {
+  if (age < 0 || age > 1) {
+    return;
+  }
+  const { context } = kit;
+  const fade = 1 - age;
+  if (leaving) {
+    context.globalAlpha = 0.5 * fade;
+    kit.rect(x - 2, 0, 4, y, "#FFF3B0");
+  }
+  const spread = 3 + age * 14;
+  context.globalAlpha = fade;
+  for (let index = 0; index < 8; index++) {
+    const angle = (index / 8) * Math.PI * 2;
+    const color = index % 2 === 0 ? "#FFE14A" : "#FFFFFF";
+    kit.rect(Math.round(x + Math.cos(angle) * spread) - 1, Math.round(y - 4 + Math.sin(angle) * spread * 0.55), 2, 1, color);
+  }
+  context.globalAlpha = 1;
+  kit.glow(x, y - 4, 10, "#FFE14A", 0.6 * fade);
 }
 
 function drawBeam(kit: Kit, x: number, floorY: number, time: number, alpha: number): void {
