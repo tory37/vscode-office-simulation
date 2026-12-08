@@ -30,6 +30,9 @@ The Office shows up in its own activity bar container.
 - Invasions now and then: aliens, zombies, raiders, vampires, robots, ghosts, werewolves, slimes, mummies, or demons
   trash the place. Everyone runs, hides, and gets knocked down (cartoon stars, no gore), then they come to one by one,
   say how weird that was, and sweep up.
+- Hero events: villains break in, a signal lights up the wall, and DC heroes fly in to save the day. The Bat-Family
+  against the Joker's gang, the Justice League against Parademons, the Teen Titans against the H.I.V.E., the Lantern
+  Corps against the Sinestro Corps, and the Flash against the Rogues. The guys come to and thank them.
 - Group gatherings: the desks slide to the sides and everyone who isn't busy joins a yoga class, a fire safety lesson,
   a card duel, a dance circle, a birthday party, an all-hands, a trivia quiz, karaoke, campfire stories, or trust falls.
 - Critters, fliers, the real sun and moon, and 36 races.
@@ -49,8 +52,8 @@ takes out exactly those.
 ## Hook into it
 
 `activate()` returns an API: send workers in with `setAgents`, drive your guy with `setMainGuy`, play scene events,
-shows, invasions, gatherings, visitors, and lines, draw portraits, host the Office in your own view, and hear clicks, shows,
-invasions, gatherings, and events.
+shows, invasions, hero events, gatherings, visitors, and lines, draw portraits, host the Office in your own view, and hear
+clicks, shows, invasions, hero events, gatherings, and events.
 Copy [`api/officeSimulationApi.d.ts`](api/officeSimulationApi.d.ts) for the types. The
 [site](https://tory37.github.io/vscode-office-simulation/#hooks) has a live playground and the full reference.
 

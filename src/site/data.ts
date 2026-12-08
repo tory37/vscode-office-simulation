@@ -8,6 +8,7 @@ import { OFFICE_SCENES, OUTDOOR_SCENES } from "../officeLayout";
 import { PERFORMANCE_KINDS, PERFORMANCES } from "../officePerformances";
 import { INVASION_KINDS, INVASIONS } from "../officeInvasions";
 import { GATHERING_KINDS, GATHERINGS } from "../officeGatherings";
+import { HERO_EVENT_KINDS, HERO_EVENTS } from "../officeHeroics";
 import { VISITOR_KINDS } from "../officeVisitors";
 import { sceneClimate, WEATHER, WEATHER_KINDS } from "../officeWeather";
 import { DEFAULT_YOUR_LOOK } from "../pixelGuy";
@@ -29,6 +30,8 @@ export const OFFICE_SITE = {
   performanceFrequencies: ["off", "rare", "normal", "often"],
   invasions: INVASION_KINDS.map((id) => ({ id, label: INVASIONS[id].label })),
   invasionFrequencies: ["off", "rare", "normal", "often"],
+  heroEvents: HERO_EVENT_KINDS.map((id) => ({ id, label: HERO_EVENTS[id].label, description: HERO_EVENTS[id].description })),
+  heroEventFrequencies: ["off", "rare", "normal", "often"],
   gatherings: GATHERING_KINDS.map((id) => ({ id, label: GATHERINGS[id].label })),
   gatheringFrequencies: ["off", "rare", "normal", "often"],
   visitorKinds: [...VISITOR_KINDS],

@@ -27,6 +27,7 @@
       visitors: "normal",
       performances: "off",
       invasions: "off",
+      heroEvents: "off",
       gatherings: "off",
       quiet: false,
       sky: null,
@@ -87,7 +88,7 @@
     }
 
     // What the Office posts back: "ready", "click" (id), "showStart" and "showEnd" (kind), "invasionStart" and
-    // "invasionEnd" (kind), and "eventEnd" (kind).
+    // "invasionEnd" (kind), "heroEventStart" and "heroEventEnd" (kind), and "eventEnd" (kind).
     on(type, listener) {
       this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
     }
@@ -142,6 +143,7 @@
         setTint: (index, burst = true) => demo.tint(index, burst),
         playShow: (kind = "random") => demo.show(kind),
         startInvasion: (kind = "random") => demo.post({ type: "invasion", kind }),
+        startHeroEvent: (kind = "random") => demo.post({ type: "heroEvent", kind }),
         startGathering: (kind = "random") => demo.post({ type: "gathering", kind }),
         sendVisitor: (kind) => demo.post({ type: "visitor", kind }),
         say: (id, text, seconds = 3) => demo.post({ type: "say", id, text, seconds }),
@@ -157,6 +159,8 @@
         onDidEndShow: (listener) => demo.on("showEnd", (message) => listener(message.kind)),
         onDidStartInvasion: (listener) => demo.on("invasionStart", (message) => listener(message.kind)),
         onDidEndInvasion: (listener) => demo.on("invasionEnd", (message) => listener(message.kind)),
+        onDidStartHeroEvent: (listener) => demo.on("heroEventStart", (message) => listener(message.kind)),
+        onDidEndHeroEvent: (listener) => demo.on("heroEventEnd", (message) => listener(message.kind)),
         onDidStartGathering: (listener) => demo.on("gatheringStart", (message) => listener(message.kind)),
         onDidEndGathering: (listener) => demo.on("gatheringEnd", (message) => listener(message.kind)),
         onDidFinishEvent: (listener) => demo.on("eventEnd", (message) => listener(message.kind)),

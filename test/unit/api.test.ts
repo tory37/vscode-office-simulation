@@ -5,7 +5,8 @@ import { agentsFromHost, lineFromHost, youStatusFromHost } from "../../src/apiAg
 import { OfficeDirector } from "../../src/officeDirector";
 import { OfficePanelProvider } from "../../src/officePanel";
 import { PERFORMANCE_KINDS } from "../../src/officePerformances";
-import type { OfficeShowKind, OfficeSimulationApi, OfficeVisitorKind } from "../../src/officeSimulationApi";
+import { HERO_EVENT_KINDS } from "../../src/officeHeroics";
+import type { OfficeHeroEventKind, OfficeShowKind, OfficeSimulationApi, OfficeVisitorKind } from "../../src/officeSimulationApi";
 import { VISITOR_KINDS } from "../../src/officeVisitors";
 import { pixelGuyLook } from "../../src/pixelGuy";
 import { RACES } from "../../src/pixelRaces";
@@ -67,6 +68,11 @@ describe("the API's types match the code", () => {
     expect(Object.keys(shows).sort()).toEqual([...PERFORMANCE_KINDS].sort());
     expect(Object.keys(visitors).sort()).toEqual(VISITOR_KINDS.map((kind) => kind.id).sort());
   });
+
+  it("lists every superhero event", () => {
+    const heroEvents: Record<OfficeHeroEventKind, true> = { batSignal: true, justiceLeague: true, teenTitans: true, lanternCorps: true, speedForce: true };
+    expect(Object.keys(heroEvents).sort()).toEqual([...HERO_EVENT_KINDS].sort());
+  });
 });
 
 describe("the API", () => {
@@ -101,6 +107,8 @@ describe("the API", () => {
     api.sendVisitor("ceo");
     api.startInvasion("zombies");
     api.startInvasion("goblins" as never);
+    api.startHeroEvent("batSignal");
+    api.startHeroEvent("avengers" as never);
     api.startGathering("yoga");
     api.startGathering("rave" as never);
     api.say("a", "hi there", 2);
@@ -111,6 +119,7 @@ describe("the API", () => {
     expect(view.posted.filter((message) => message.type === "performance").map((message) => message.kind)).toEqual(["band", "random"]);
     expect(view.last("visitor")).toEqual({ type: "visitor", kind: "ceo" });
     expect(view.posted.filter((message) => message.type === "invasion").map((message) => message.kind)).toEqual(["zombies", "random"]);
+    expect(view.posted.filter((message) => message.type === "heroEvent").map((message) => message.kind)).toEqual(["batSignal", "random"]);
     expect(view.posted.filter((message) => message.type === "gathering").map((message) => message.kind)).toEqual(["yoga", "random"]);
     expect(types.filter((type) => type === "say")).toHaveLength(1);
     expect(view.last("say")).toEqual({ type: "say", id: "a", text: "hi there", seconds: 2 });
@@ -162,6 +171,16 @@ describe("the API", () => {
     view.send({ type: "invasionEnd", kind: "vampires" });
     view.send({ type: "invasionStart", kind: "goblins" });
     expect(heard).toEqual(["start vampires", "end vampires"]);
+  });
+
+  it("passes on superhero events starting and ending", () => {
+    const heard: string[] = [];
+    api.onDidStartHeroEvent((kind) => heard.push(`start ${kind}`));
+    api.onDidEndHeroEvent((kind) => heard.push(`end ${kind}`));
+    view.send({ type: "heroEventStart", kind: "teenTitans" });
+    view.send({ type: "heroEventEnd", kind: "teenTitans" });
+    view.send({ type: "heroEventStart", kind: "avengers" });
+    expect(heard).toEqual(["start teenTitans", "end teenTitans"]);
   });
 
   it("passes on gatherings starting and ending", () => {

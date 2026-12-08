@@ -11,6 +11,7 @@ import { visitorFrequency } from "./officeVisitors";
 import { INVASION_KINDS, INVASIONS, invasionFrequency, InvasionKindId, isInvasionKind } from "./officeInvasions";
 import { GATHERING_KINDS, GATHERINGS, gatheringFrequency, GatheringKindId, isGatheringKind } from "./officeGatherings";
 import { gatheringDescription, invasionDescription, showDescription } from "./officeTriggers";
+import { HERO_EVENT_KINDS, HERO_EVENTS, heroEventFrequency, HeroEventKindId, isHeroEventKind } from "./officeHeroics";
 import { SkyOverride, skyNow, skyToggle } from "./officeDaylight";
 import { PixelGuyLook, readLook, yourLook } from "./pixelGuy";
 import { WEATHER, WEATHER_KINDS, WeatherSetting, weatherSetting } from "./officeWeather";
@@ -35,6 +36,7 @@ const VISITORS_SETTING = "officeSim.visitors";
 const PERFORMANCES_SETTING = "officeSim.performances";
 const INVASIONS_SETTING = "officeSim.invasions";
 const GATHERINGS_SETTING = "officeSim.gatherings";
+const HERO_EVENTS_SETTING = "officeSim.heroEvents";
 export const QUIET_SETTING = "officeSim.quiet";
 // How long the Night button's day or night lasts before the clock takes over again.
 export const SKY_OVERRIDE_MS = 10 * 60_000;
@@ -64,6 +66,8 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   private pendingShow: { kind: PerformanceKindId | "random" } | undefined;
   // The same for an invasion.
   private pendingInvasion: { kind: InvasionKindId | "random" } | undefined;
+  // And a superhero event.
+  private pendingHeroEvent: { kind: HeroEventKindId | "random" } | undefined;
   // And a group gathering.
   private pendingGathering: { kind: GatheringKindId | "random" } | undefined;
   private readonly listeners: vscode.Disposable[];
@@ -90,6 +94,10 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   readonly onDidStartInvasion = this.invasionStartEmitter.event;
   private readonly invasionEndEmitter = new vscode.EventEmitter<InvasionKindId>();
   readonly onDidEndInvasion = this.invasionEndEmitter.event;
+  private readonly heroEventStartEmitter = new vscode.EventEmitter<HeroEventKindId>();
+  readonly onDidStartHeroEvent = this.heroEventStartEmitter.event;
+  private readonly heroEventEndEmitter = new vscode.EventEmitter<HeroEventKindId>();
+  readonly onDidEndHeroEvent = this.heroEventEndEmitter.event;
   private readonly gatheringStartEmitter = new vscode.EventEmitter<GatheringKindId>();
   readonly onDidStartGathering = this.gatheringStartEmitter.event;
   private readonly gatheringEndEmitter = new vscode.EventEmitter<GatheringKindId>();
@@ -114,7 +122,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
           this.heroes.clear();
           this.looksEmitter.fire();
         }
-        if ([ALL_DC_SETTING, SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
+        if ([ALL_DC_SETTING, SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, HERO_EVENTS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
           this.postAll();
         }
       }),
@@ -195,6 +203,17 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     const message = { type: "invasion", kind };
     if (![...this.views].some((view) => view.visible)) {
       this.pendingInvasion = this.webviews.size === 0 ? { kind } : undefined;
+      void vscode.commands.executeCommand(`${OFFICE_PANEL_VIEW_ID}.focus`);
+    }
+    this.webviews.forEach((webview) => void webview.postMessage(message));
+  }
+
+  // Starts a superhero event in the Office now: villains break in and the heroes come to the rescue. Opens the view
+  // first if it isn't showing. Nothing happens if an invasion is on.
+  playHeroEvent(kind: HeroEventKindId | "random"): void {
+    const message = { type: "heroEvent", kind };
+    if (![...this.views].some((view) => view.visible)) {
+      this.pendingHeroEvent = this.webviews.size === 0 ? { kind } : undefined;
       void vscode.commands.executeCommand(`${OFFICE_PANEL_VIEW_ID}.focus`);
     }
     this.webviews.forEach((webview) => void webview.postMessage(message));
@@ -299,7 +318,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   dispose(): void {
     clearTimeout(this.skyTimer);
     this.listeners.forEach((listener) => listener.dispose());
-    [this.clickEmitter, this.looksEmitter, this.readyEmitter, this.showStartEmitter, this.showEndEmitter, this.invasionStartEmitter, this.invasionEndEmitter, this.gatheringStartEmitter, this.gatheringEndEmitter, this.eventEndEmitter].forEach((emitter) => emitter.dispose());
+    [this.clickEmitter, this.looksEmitter, this.readyEmitter, this.showStartEmitter, this.showEndEmitter, this.invasionStartEmitter, this.invasionEndEmitter, this.heroEventStartEmitter, this.heroEventEndEmitter, this.gatheringStartEmitter, this.gatheringEndEmitter, this.eventEndEmitter].forEach((emitter) => emitter.dispose());
   }
 
   private handleMessage(webview: vscode.Webview, message: unknown): void {
@@ -316,6 +335,10 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       if (this.pendingInvasion !== undefined) {
         void webview.postMessage({ type: "invasion", kind: this.pendingInvasion.kind });
         this.pendingInvasion = undefined;
+      }
+      if (this.pendingHeroEvent !== undefined) {
+        void webview.postMessage({ type: "heroEvent", kind: this.pendingHeroEvent.kind });
+        this.pendingHeroEvent = undefined;
       }
       if (this.pendingGathering !== undefined) {
         void webview.postMessage({ type: "gathering", kind: this.pendingGathering.kind });
@@ -334,6 +357,10 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       this.invasionStartEmitter.fire(kind);
     } else if (type === "invasionEnd" && isInvasionKind(kind)) {
       this.invasionEndEmitter.fire(kind);
+    } else if (type === "heroEventStart" && isHeroEventKind(kind)) {
+      this.heroEventStartEmitter.fire(kind);
+    } else if (type === "heroEventEnd" && isHeroEventKind(kind)) {
+      this.heroEventEndEmitter.fire(kind);
     } else if (type === "gatheringStart" && isGatheringKind(kind)) {
       this.gatheringStartEmitter.fire(kind);
     } else if (type === "gatheringEnd" && isGatheringKind(kind)) {
@@ -367,6 +394,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     visitors: string;
     performances: string;
     invasions: string;
+    heroEvents: string;
     gatherings: string;
     quiet: boolean;
     sky: SkyOverride | null;
@@ -395,6 +423,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       visitors: visitorFrequency(configuration.get<unknown>(VISITORS_SETTING)),
       performances: performanceFrequency(configuration.get<unknown>(PERFORMANCES_SETTING)),
       invasions: invasionFrequency(configuration.get<unknown>(INVASIONS_SETTING)),
+      heroEvents: heroEventFrequency(configuration.get<unknown>(HERO_EVENTS_SETTING)),
       gatherings: gatheringFrequency(configuration.get<unknown>(GATHERINGS_SETTING)),
       quiet: configuration.get<boolean>(QUIET_SETTING, false) === true,
       sky: this.skyOverride ?? null,
@@ -454,6 +483,22 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
     vscode.commands.registerCommand("officeSim.quietOff", () => vscode.workspace.getConfiguration().update(QUIET_SETTING, false, vscode.ConfigurationTarget.Global)),
     vscode.commands.registerCommand("officeSim.openSettings", () => vscode.commands.executeCommand("workbench.action.openSettings", "officeSim")),
     // Takes an invasion kind as an argument (for a keybinding), or asks.
+    vscode.commands.registerCommand("officeSim.startHeroEvent", async (kind?: unknown) => {
+      if (isHeroEventKind(kind) || kind === "random") {
+        office.playHeroEvent(kind);
+        return;
+      }
+      const picked = await vscode.window.showQuickPick(
+        [
+          { label: "$(question) Surprise Me", id: "random" as const },
+          ...HERO_EVENT_KINDS.map((id) => ({ label: HERO_EVENTS[id].label, description: HERO_EVENTS[id].description, id })),
+        ],
+        { placeHolder: "Which heroes?" },
+      );
+      if (picked !== undefined) {
+        office.playHeroEvent(picked.id);
+      }
+    }),
     vscode.commands.registerCommand("officeSim.startInvasion", async (kind?: unknown) => {
       if (isInvasionKind(kind) || kind === "random") {
         office.playInvasion(kind);

@@ -942,6 +942,197 @@ var OFFICE_SITE_MODULE = (() => {
     }
   };
 
+  // src/officeHeroics.ts
+  var HERO_EVENT_KINDS = ["batSignal", "justiceLeague", "teenTitans", "lanternCorps", "speedForce"];
+  var HERO_EVENTS = {
+    batSignal: {
+      id: "batSignal",
+      label: "Bat-Signal",
+      description: "the Joker's gang crashes in; the Bat-Family answers the signal",
+      signal: "bat",
+      signalColor: "#F2C230",
+      team: ["batman", "robin", "nightwing", "batgirl"],
+      villains: {
+        base: "raiders",
+        titles: ["The Joker", "Harley Quinn", "Clown Goon", "Clown Goon", "Two-Face's Thug", "Penguin's Goon"],
+        looks: [
+          { skin: "#F4F1EA", hair: "#3FAF3A", hairStyle: "spiky", shirt: "#6A2C91", pants: "#6A2C91", shoes: "#E8892B", accessory: "none", tie: "#3FAF3A" },
+          { skin: "#F4F1EA", hair: "#F0D27A", hairStyle: "bun", shirt: "#C3202F", pants: "#17181C", shoes: "#17181C", accessory: "none" },
+          { shirt: "#3FAF3A", pants: "#6A2C91", hair: "#E2504B", hairStyle: "curly", accessory: "none" },
+          { shirt: "#6A2C91", pants: "#3FAF3A", hair: "#3FA7D6", hairStyle: "curly", accessory: "none" },
+          { shirt: "#E9ECEF", pants: "#17181C", hairStyle: "short", accessory: "none", tie: "#17181C" },
+          { shirt: "#17181C", pants: "#17181C", hairStyle: "bald", accessory: "cap", accessoryColor: "#17181C" }
+        ],
+        overrides: {
+          banner: "THE JOKER'S HERE",
+          tint: "#8A3FD1",
+          wordColor: "#B6FF3A",
+          doorWord: "HA HA HA!",
+          warning: ["did someone just laugh?", "is that\u2026 a whoopee cushion?", "why are there balloons", "HAHAHAHA?!"],
+          taunts: ["why so serious?", "HAHAHAHA!", "smile!", "it's all a joke!", "puddin' says hi!", "knock knock!"],
+          exitLines: ["this isn't over, Bats!", "the joke's on you\u2026 later!", "you'll never catch me!", "ow ow ow"],
+          screams: ["CLOWNS!", "it's the Joker!", "not the clowns!", "somebody call Batman!"],
+          caught: ["is that a joy buzzer?!", "not the pie!", "AAH clown!"],
+          wake: ["was that the Joker?", "I've got pie in my ear", "never trust a clown", "I can still hear laughing"]
+        },
+        beaten: ["ow!", "no fair!", "not the face!", "you ruined the punchline!"]
+      },
+      arrive: ["I'm Batman.", "Gotham needs us!", "Holy hijinks!", "Robin, the goons!", "Not tonight, Joker."],
+      fight: ["Criminals are a superstitious lot.", "Behind you!", "Nice try.", "This one's mine."],
+      victory: ["Justice is served.", "Gotham's safe tonight.", "Holy cleanup, Batman!", "To the Batmobile!"],
+      hitWords: ["POW!", "BAM!", "WHAP!", "KAPOW!", "BIFF!", "ZOWIE!", "THWACK!"]
+    },
+    justiceLeague: {
+      id: "justiceLeague",
+      label: "Justice League",
+      description: "a Boom Tube drops Parademons in; the League arrives",
+      signal: "star",
+      signalColor: "#F2F2F8",
+      team: ["superman", "wonderWoman", "flash", "greenLantern", "aquaman", "cyborg", "martianManhunter"],
+      villains: {
+        base: "demons",
+        titles: ["Parademon", "Parademon", "Parademon", "Parademon", "Granny Goodness", "Steppenwolf"],
+        looks: [
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#4A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "headphones", accessoryColor: "#9A7A2A" },
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#4A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "headphones", accessoryColor: "#9A7A2A" },
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#3A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "glasses", accessoryColor: "#E02424" },
+          { skin: "#5B6B3A", hairStyle: "bald", shirt: "#3A3A2A", pants: "#2E2A24", shoes: "#2E2A24", accessory: "glasses", accessoryColor: "#E02424" },
+          { hair: "#E9ECEF", hairStyle: "bun", shirt: "#7A2A2A", pants: "#9A7A2A", accessory: "none" },
+          { skin: "#8A9A9A", hairStyle: "bald", shirt: "#5A6A6A", pants: "#3A4A4A", accessory: "cap", accessoryColor: "#5A6A6A" }
+        ],
+        overrides: {
+          banner: "BOOM TUBE",
+          tint: "#3D8BFD",
+          zapColor: "#FF6A1A",
+          doorWord: "BOOM!",
+          puff: ["#9FE6FF", "#3D8BFD"],
+          warning: ["why is the air humming", "is that a\u2026 portal?", "my ears just popped", "something's coming through!"],
+          taunts: ["FOR DARKSEID!", "APOKOLIPS RISES!", "kneel!", "the Anti-Life awaits!", "skreeee!"],
+          exitLines: ["Darkseid will hear of this!", "back to Apokolips!", "skree\u2026", "retreat!"],
+          screams: ["BUG MONSTERS!", "what ARE those?!", "they have WINGS", "where's Superman when you need him?!"],
+          caught: ["it's got me!", "put me down!", "why is it so sticky?!"],
+          wake: ["were those\u2026 bugs?", "who's Darkseid?", "I need a vacation", "there's a hole in the ceiling"]
+        },
+        beaten: ["skree!", "for Darks\u2014oof!", "no!", "aargh!"]
+      },
+      arrive: ["Up, up, and away!", "League, assemble!", "Fastest man alive, coming through!", "In brightest day\u2026", "Booyah!", "For Themyscira!"],
+      fight: ["Not on my watch.", "Stand down!", "Is that all?", "I've got this one."],
+      victory: ["The League stands.", "That's what we do.", "Back to the Watchtower!", "Anyone hurt? No? Good."],
+      hitWords: ["WHAM!", "KRAK!", "POW!", "BOOM!", "SMASH!", "WHOOSH!"]
+    },
+    teenTitans: {
+      id: "teenTitans",
+      label: "Teen Titans",
+      description: "the H.I.V.E. sends robots; the Titans go",
+      signal: "titans",
+      signalColor: "#E8B931",
+      team: ["robin", "raven", "starfire", "beastBoy", "cyborg"],
+      villains: {
+        base: "robots",
+        titles: ["H.I.V.E. Drone", "H.I.V.E. Drone", "Gizmo", "Mammoth", "Jinx", "H.I.V.E. Drone"],
+        looks: [
+          { shirt: "#5A3A8A", pants: "#2A1A3A", accessory: "glasses", accessoryColor: "#E02424" },
+          { shirt: "#5A3A8A", pants: "#2A1A3A", accessory: "glasses", accessoryColor: "#E02424" },
+          { hairStyle: "bald", shirt: "#4CB944", pants: "#2B2D42", accessory: "glasses", accessoryColor: "#3FA7D6" },
+          { hair: "#D08B5B", hairStyle: "long", shirt: "#7A5232", pants: "#5A3A22", accessory: "beard", sleeveless: true },
+          { skin: "#E9DCEB", hair: "#F06595", hairStyle: "bun", shirt: "#2E2E2E", pants: "#7950F2", accessory: "none" },
+          { shirt: "#5A3A8A", pants: "#2A1A3A", accessory: "glasses", accessoryColor: "#E02424" }
+        ],
+        overrides: {
+          banner: "H.I.V.E. ATTACK",
+          tint: "#B04BFF",
+          zapColor: "#E040FB",
+          warning: ["is something buzzing?", "the lights went purple", "who ordered robots", "uh oh"],
+          taunts: ["the H.I.V.E. rules!", "crud-munchers!", "beep boop, losers!", "bad luck!"],
+          exitLines: ["you'll pay for this, Titans!", "retreat! RETREAT!", "this is SO not fair!"],
+          screams: ["ROBOTS!", "lasers! LASERS!", "where are the Titans?!"],
+          caught: ["zapped!", "my hair!"],
+          wake: ["did we just get rescued by teenagers?", "was that a green gorilla?", "I want a pizza now"]
+        },
+        beaten: ["ow, my circuits!", "no fair!", "BZZT\u2014"]
+      },
+      arrive: ["Titans, GO!", "Booyah!", "Azarath Metrion Zinthos!", "Dude, robots!", "Glorious battle!"],
+      fight: ["Booyah!", "Dude, nice!", "I am most victorious!", "Teamwork!"],
+      victory: ["Titans together!", "Pizza time!", "BOOYAH!", "That was\u2026 acceptable."],
+      hitWords: ["BOOYAH!", "POW!", "ZAP!", "WHAM!", "SONIC BOOM!", "KRAK!"]
+    },
+    lanternCorps: {
+      id: "lanternCorps",
+      label: "Lantern Corps",
+      description: "the Sinestro Corps beams down; Green Lanterns answer",
+      signal: "lantern",
+      signalColor: "#3DDC84",
+      team: ["greenLantern", "greenLantern", "greenLantern", "greenLantern"],
+      villains: {
+        base: "aliens",
+        titles: ["Sinestro", "Sinestro Corps", "Sinestro Corps", "Sinestro Corps", "Arkillo", "Sinestro Corps"],
+        looks: [
+          { skin: "#D46AB0", hair: "#17181C", hairStyle: "short", shirt: "#F2C230", pants: "#17181C", shoes: "#17181C", accessory: "none" },
+          { shirt: "#F2C230", pants: "#17181C", shoes: "#F2C230", accessory: "none" },
+          { shirt: "#17181C", pants: "#F2C230", shoes: "#17181C", accessory: "none" },
+          { shirt: "#F2C230", pants: "#17181C", shoes: "#F2C230", accessory: "glasses", accessoryColor: "#F2C230" },
+          { skin: "#E8892B", hairStyle: "bald", shirt: "#F2C230", pants: "#17181C", accessory: "fullBeard", beard: "#5A3825" },
+          { shirt: "#17181C", pants: "#F2C230", shoes: "#17181C", accessory: "none" }
+        ],
+        overrides: {
+          banner: "SINESTRO CORPS",
+          tint: "#F2C230",
+          zapColor: "#F2C230",
+          wordColor: "#FFE14A",
+          warning: ["why is everything yellow", "I suddenly feel afraid", "the lights went gold", "is that a ring?"],
+          taunts: ["FEAR ME!", "in blackest day!", "tremble!", "yellow is the color of fear!"],
+          exitLines: ["this sector will be ours!", "fall back!", "Sinestro will return!"],
+          screams: ["I'm TERRIFIED!", "yellow aliens!", "SO MUCH FEAR!"],
+          caught: ["I'm scared!", "a yellow\u2026 claw?!"],
+          wake: ["I'm not scared anymore", "why green?", "I feel\u2026 willful", "that was a lot of yellow"]
+        },
+        beaten: ["impossible!", "my ring!", "argh!"]
+      },
+      arrive: ["In brightest day!", "In blackest night!", "No evil shall escape my sight!", "Lanterns, light 'em up!"],
+      fight: ["Will beats fear.", "Giant fist, coming up!", "Nice construct!"],
+      victory: ["Beware our power, Green Lantern's light!", "Sector secured.", "The Corps stands."],
+      hitWords: ["FWOOSH!", "KRAK!", "WHAM!", "GIANT FIST!", "ZAP!", "POW!"]
+    },
+    speedForce: {
+      id: "speedForce",
+      label: "The Flash",
+      description: "the Rogues freeze the place; the Flash is there in a blink",
+      signal: "bolt",
+      signalColor: "#F2C230",
+      team: ["flash", "flash"],
+      villains: {
+        base: "robots",
+        titles: ["Captain Cold", "Heat Wave", "Mirror Master", "Weather Wizard", "Captain Boomerang", "Trickster"],
+        looks: [
+          { hair: "#5A3825", hairStyle: "short", shirt: "#3FA7D6", pants: "#E9ECEF", shoes: "#3FA7D6", accessory: "glasses", accessoryColor: "#17181C" },
+          { hairStyle: "bald", shirt: "#E8892B", pants: "#9B2226", shoes: "#5C3D2E", accessory: "glasses", accessoryColor: "#3A3A44" },
+          { shirt: "#7950F2", pants: "#4CB944", shoes: "#7950F2", accessory: "glasses", accessoryColor: "#9FE6FF" },
+          { hair: "#2C1B12", hairStyle: "long", shirt: "#4CB944", pants: "#2F7D32", accessory: "none" },
+          { hair: "#D9A441", hairStyle: "short", shirt: "#2456C6", pants: "#E9ECEF", accessory: "cap", accessoryColor: "#2456C6" },
+          { hair: "#D9A441", hairStyle: "curly", shirt: "#E03131", pants: "#F3A712", accessory: "none" }
+        ],
+        overrides: {
+          banner: "THE ROGUES",
+          tint: "#9FE6FF",
+          zapColor: "#9FE6FF",
+          wordColor: "#E9FBFF",
+          doorWord: "FREEZE!",
+          warning: ["why is it so cold", "is that frost on my monitor", "my coffee froze!", "brr\u2026"],
+          taunts: ["chill out!", "you're on ice!", "Rogues rule!", "stay frosty!"],
+          exitLines: ["you got lucky, Flash!", "cold day in Central City!", "scram!"],
+          screams: ["it's freezing!", "my FINGERS", "somebody call the Flash!"],
+          caught: ["I'm an ice cube!", "frozen!"],
+          wake: ["was that a red blur?", "I'm thawing", "did time just stop?", "so fast\u2026"]
+        },
+        beaten: ["too fast!", "didn't even see him!", "huh?!"]
+      },
+      arrive: ["My name is Barry Allen\u2026", "Fastest man alive!", "Run, Barry, run!", "Somebody call for a speedster?"],
+      fight: ["Too slow!", "Blink and you'll miss it.", "Lap two!"],
+      victory: ["Never late.", "That's the fastest cleanup ever.", "See ya!"],
+      hitWords: ["WHOOSH!", "ZIP!", "FWIP!", "POW!", "BAM!"]
+    }
+  };
+
   // src/pixelCanvas.ts
   var INNER_WIDTH = 10;
   var BODY_HEIGHT = 16;
@@ -3102,6 +3293,8 @@ var OFFICE_SITE_MODULE = (() => {
     performanceFrequencies: ["off", "rare", "normal", "often"],
     invasions: INVASION_KINDS.map((id) => ({ id, label: INVASIONS[id].label })),
     invasionFrequencies: ["off", "rare", "normal", "often"],
+    heroEvents: HERO_EVENT_KINDS.map((id) => ({ id, label: HERO_EVENTS[id].label, description: HERO_EVENTS[id].description })),
+    heroEventFrequencies: ["off", "rare", "normal", "often"],
     gatherings: GATHERING_KINDS.map((id) => ({ id, label: GATHERINGS[id].label })),
     gatheringFrequencies: ["off", "rare", "normal", "often"],
     visitorKinds: [...VISITOR_KINDS],
@@ -3118,4 +3311,4 @@ var OFFICE_SITE_MODULE = (() => {
   };
   return __toCommonJS(data_exports);
 })();
-window.OFFICE_SITE = Object.assign(OFFICE_SITE_MODULE.OFFICE_SITE, {"version":"0.2.0","settings":[{"key":"officeSim.scene","type":"string","default":"office","values":["office","serverRoom","forest","field","riverbed","cave","moon","beach","snowfield","desert","reef","library","rooftop"],"description":"The Office view's room. Switch it with **Office: Switch Scene…** or the button on the view."},{"key":"officeSim.critters","type":"boolean","default":true,"description":"Every so often a few critters for the scene run across the Office: mice in the office, foxes and rabbits in the forest, chickens in the field, ducks and frogs by the river, bats in the cave, little aliens on the moon. Idle guys stop to watch."},{"key":"officeSim.fliers","type":"boolean","default":true,"description":"Every so often something for the scene flies over the Office: pigeons and paper planes in the office, drones and ghosts in the server room, owls and hawks in the forest, geese and hot-air balloons over the field, herons and dragonflies by the river, a dragon or a phoenix in the cave, rockets, meteors, and a space whale on the moon. Some only come out by day or by night. Idle guys look up."},{"key":"officeSim.activities","type":"string","default":"some","values":["off","few","some","lots"],"description":"Things to do between jobs on the Office's empty desk spots: pinball, arcade cabinets, a claw machine, arcade hoops, darts, karaoke, a jukebox, ping pong, foosball, air hockey, chess, a punching bag, a treadmill, an exercise bike, a piano, an easel, yoga mats, weights, a trampoline, a beanbag, a massage chair, a meditation cushion, and VR. The maintenance crew carries them in and out now and then, so the room changes, and makes room when a new guy needs the spot. Idle guys go use them: some alone, some taking turns with a buddy, and the table games two at a time. How many stand depends on the free spots, so a bigger room or fewer guys gets more."},{"key":"officeSim.activitySwaps","type":"string","default":"normal","values":["never","rare","normal","often"],"description":"How often the maintenance crew swaps an activity out for something new. How many there are is officeSim.activities. The crew waits for nobody to be on one before taking it out."},{"key":"officeSim.dayNight","type":"boolean","default":true,"description":"Light the Office by your clock: sunrise, golden hour, sunset, and night, with the sun and the real phase of the moon in the sky. Outdoor scenes get dark at night and screens and fires light up around them; the office keeps its lights on; the server room and the cave never see the sky. On the moon a day lasts a month. Off keeps it daytime."},{"key":"officeSim.weather","type":"string","default":"auto","values":["auto","off","clear","cloudy","overcast","fog","drizzle","rain","storm","hail","sleet","snow","blizzard","windy","sandstorm","heatwave"],"description":"The Office's weather. Outdoor scenes get all of it: clouds, rain and puddles, umbrellas, snow that settles, hail, fog, sand, heat shimmer, wind, lightning, and rainbows after the rain. The office and library see it through their windows and dim under dark clouds. The server room's lights flicker when lightning strikes, and rain up top drips into the cave. The moon has no air, so no weather. The weather scenes have differs: the beach and reef are coastal (no snow), the snowfield is polar, and the desert is dry (heat and sandstorms). The guys say something when it turns, and jump at thunder. Change Weather in the view's title bar sets this."},{"key":"officeSim.visitors","type":"string","default":"normal","values":["off","rare","normal","often","packed"],"description":"How often people from other departments (sometimes a manager) drop into the Office. Up to five hang around at once: some say something and leave, others stay a minute or two, and some settle in for a good while to chat, get coffee, and loom over busy guys. Each guy answers in his own way: the suck-up says \"OK BOSS!\", the reasonable ones grumble."},{"key":"officeSim.chatter","type":"string","default":"tidy","values":["tidy","bubbles","log","quiet"],"description":"How the Office shows what the guys say. In every style, hovering a guy shows his line, and your own lines during an event and a show's act are always in bubbles. **Office: Chatter…** switches it from the Office view."},{"key":"officeSim.talk","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the Office guys talk on their own: chats with each other, mutters while typing, and musings while idle. Visitors, shows, events, and critters keep their own lines. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.bubbleLook","type":"string","default":"soft","values":["solid","soft","faint"],"description":"How the Office's speech bubbles look. The text stays solid, and hovering a guy makes his bubble solid. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.performances","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often someone comes to the Office to put on a show: a guitarist, a band, a lunch or snack trolley, a comedian under a spotlight, a magician, or a DJ with a mirror ball. The idle and sleeping guys gather round to watch, cheer, laugh, and eat; busy guys keep working and get their lunch left on their desks. A show waits until someone is free to watch. Play one now with **Office: Play Show…**."},{"key":"officeSim.invasions","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often something comes through and trashes the Office: aliens (beamed down; they zap guys or float them up in a beam), zombies (anyone bitten joins them for a bit), raiders (they bonk heads and run off with the loot), vampires (they tackle a guy, slurp, and leave him pale), robots (lasers from across the room), ghosts (a BOO! and he faints, pale), werewolves (anyone bitten joins the pack), slimes (SPLAT! and he's green and sticky), mummies (they wrap him up), or demons (fireballs leave him sooty). Everyone runs and hides, busy or not, and gets knocked down seeing stars. Nobody's hurt: once they go, the guys come to one by one, look around, say how weird that was, dust off, sweep up the mess, and get back to it. Start one now with **Office: Start Invasion…**."},{"key":"officeSim.gatherings","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the whole room stops for something together: a yoga class, a fire safety lesson (the marshal lights a bin and puts it out), a card duel, a dance circle (one at a time in the middle), a birthday party with cake, an all-hands meeting, a trivia quiz, karaoke, campfire stories, or team-building trust falls. The desks in the middle slide to the sides, everyone who isn't busy comes over, and it happens in the cleared middle; busy guys keep working at their desks wherever they slid to. Then the desks slide back. A gathering waits until someone is free to come. Start one now with **Office: Start Gathering…**."},{"key":"officeSim.quiet","type":"boolean","default":false,"description":"Quiet: no shows, visitors, invasions, gatherings, or scene events come on their own, in the Office (a host's own views keep theirs). **Office: Trigger Event…** still starts any of them. The bell on the Office view turns it on and off."},{"key":"officeSim.events","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often your guy acts out a scene event on his own: an ERROR, a HACK, or a DEFENSE, with his monitors and the room joining in. Play one now with **Office: Play Scene Event…**. An extension that plays its own events (Overseer does) takes over from this."},{"key":"officeSim.races","type":"boolean","default":true,"description":"Give the pixel guys races: orcs, elves, aliens, robots, centaurs, ghosts, and 30 more, each as likely as human. Visitors get them too. Pick one for a session with **Pixel Guy → Pick Race…** on its row's menu. Off makes everyone human, except guys you picked a race for."},{"key":"officeSim.allDC","type":"boolean","default":false,"description":"All DC mode: every guy in the Office suits up as a DC hero (Superman, Batman, Wonder Woman, The Flash, Green Lantern, and 15 more), each a different one while they go round. Your guy too. A guy whose look already wears a hero keeps his. The shield button in the Office's title bar turns it on and off. Any look can wear a hero without it: pick one under **Hero** in the character maker."},{"key":"officeSim.you","type":"boolean","default":true,"description":"Put you in the Office: your own guy at a two-monitor station in the middle of the room, who reacts to the ERROR, HACK, and DEFENSE scene events along with his monitors. Make his look with **Office: Customize Your Guy…**."},{"key":"officeSim.yourLook","type":"object","default":{},"description":"Your guy's look. Make it with **Office: Customize Your Guy…** (or click your guy), which opens the character maker and saves here. Leave a field out for the default: a blonde ponytail with one side shaved, blue eyes, a thick orange beard, a black muscle shirt, white shorts, and black flip flops. Colors are `#rrggbb`; `race` takes a race id and `marks` its three colors."},{"key":"officeSim.claude.workers","type":"boolean","default":true,"description":"With Claude Code connected (**Office: Connect Claude Code…**), give each Claude session in this window's folders a worker of its own, busy while Claude works and idle when it stops. Your guy works while any of them does. An extension that sends its own workers (Overseer does) takes over from this."}],"commands":[{"id":"officeSim.switchScene","title":"Office: Switch Scene…"},{"id":"officeSim.triggerEvent","title":"Office: Trigger Event…"},{"id":"officeSim.stop","title":"Office: Stop Whatever's Playing"},{"id":"officeSim.quietOn","title":"Office: Quiet: Pause Shows, Visitors, Invasions, and Events"},{"id":"officeSim.quietOff","title":"Office: Quiet Is On: Let Things Happen Again"},{"id":"officeSim.allDCOn","title":"Office: All DC: Everyone Suits Up as a DC Hero"},{"id":"officeSim.allDCOff","title":"Office: All DC Is On: Back to Street Clothes"},{"id":"officeSim.toggleNight","title":"Office: Day / Night for Ten Minutes"},{"id":"officeSim.changeWeather","title":"Office: Change Weather…"},{"id":"officeSim.openSettings","title":"Office: Office Settings"},{"id":"officeSim.playShow","title":"Office: Play Show…"},{"id":"officeSim.startInvasion","title":"Office: Start Invasion…"},{"id":"officeSim.startGathering","title":"Office: Start Gathering…"},{"id":"officeSim.chatter","title":"Office: Chatter…"},{"id":"officeSim.playEvent","title":"Office: Play Scene Event…"},{"id":"officeSim.customizeYou","title":"Office: Customize Your Guy…"},{"id":"officeSim.connectClaude","title":"Office: Connect Claude Code…"},{"id":"officeSim.disconnectClaude","title":"Office: Disconnect Claude Code"}]});
+window.OFFICE_SITE = Object.assign(OFFICE_SITE_MODULE.OFFICE_SITE, {"version":"0.2.0","settings":[{"key":"officeSim.scene","type":"string","default":"office","values":["office","serverRoom","forest","field","riverbed","cave","moon","beach","snowfield","desert","reef","library","rooftop"],"description":"The Office view's room. Switch it with **Office: Switch Scene…** or the button on the view."},{"key":"officeSim.critters","type":"boolean","default":true,"description":"Every so often a few critters for the scene run across the Office: mice in the office, foxes and rabbits in the forest, chickens in the field, ducks and frogs by the river, bats in the cave, little aliens on the moon. Idle guys stop to watch."},{"key":"officeSim.fliers","type":"boolean","default":true,"description":"Every so often something for the scene flies over the Office: pigeons and paper planes in the office, drones and ghosts in the server room, owls and hawks in the forest, geese and hot-air balloons over the field, herons and dragonflies by the river, a dragon or a phoenix in the cave, rockets, meteors, and a space whale on the moon. Some only come out by day or by night. Idle guys look up."},{"key":"officeSim.activities","type":"string","default":"some","values":["off","few","some","lots"],"description":"Things to do between jobs on the Office's empty desk spots: pinball, arcade cabinets, a claw machine, arcade hoops, darts, karaoke, a jukebox, ping pong, foosball, air hockey, chess, a punching bag, a treadmill, an exercise bike, a piano, an easel, yoga mats, weights, a trampoline, a beanbag, a massage chair, a meditation cushion, and VR. The maintenance crew carries them in and out now and then, so the room changes, and makes room when a new guy needs the spot. Idle guys go use them: some alone, some taking turns with a buddy, and the table games two at a time. How many stand depends on the free spots, so a bigger room or fewer guys gets more."},{"key":"officeSim.activitySwaps","type":"string","default":"normal","values":["never","rare","normal","often"],"description":"How often the maintenance crew swaps an activity out for something new. How many there are is officeSim.activities. The crew waits for nobody to be on one before taking it out."},{"key":"officeSim.dayNight","type":"boolean","default":true,"description":"Light the Office by your clock: sunrise, golden hour, sunset, and night, with the sun and the real phase of the moon in the sky. Outdoor scenes get dark at night and screens and fires light up around them; the office keeps its lights on; the server room and the cave never see the sky. On the moon a day lasts a month. Off keeps it daytime."},{"key":"officeSim.weather","type":"string","default":"auto","values":["auto","off","clear","cloudy","overcast","fog","drizzle","rain","storm","hail","sleet","snow","blizzard","windy","sandstorm","heatwave"],"description":"The Office's weather. Outdoor scenes get all of it: clouds, rain and puddles, umbrellas, snow that settles, hail, fog, sand, heat shimmer, wind, lightning, and rainbows after the rain. The office and library see it through their windows and dim under dark clouds. The server room's lights flicker when lightning strikes, and rain up top drips into the cave. The moon has no air, so no weather. The weather scenes have differs: the beach and reef are coastal (no snow), the snowfield is polar, and the desert is dry (heat and sandstorms). The guys say something when it turns, and jump at thunder. Change Weather in the view's title bar sets this."},{"key":"officeSim.visitors","type":"string","default":"normal","values":["off","rare","normal","often","packed"],"description":"How often people from other departments (sometimes a manager) drop into the Office. Up to five hang around at once: some say something and leave, others stay a minute or two, and some settle in for a good while to chat, get coffee, and loom over busy guys. Each guy answers in his own way: the suck-up says \"OK BOSS!\", the reasonable ones grumble."},{"key":"officeSim.chatter","type":"string","default":"tidy","values":["tidy","bubbles","log","quiet"],"description":"How the Office shows what the guys say. In every style, hovering a guy shows his line, and your own lines during an event and a show's act are always in bubbles. **Office: Chatter…** switches it from the Office view."},{"key":"officeSim.talk","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the Office guys talk on their own: chats with each other, mutters while typing, and musings while idle. Visitors, shows, events, and critters keep their own lines. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.bubbleLook","type":"string","default":"soft","values":["solid","soft","faint"],"description":"How the Office's speech bubbles look. The text stays solid, and hovering a guy makes his bubble solid. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.performances","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often someone comes to the Office to put on a show: a guitarist, a band, a lunch or snack trolley, a comedian under a spotlight, a magician, or a DJ with a mirror ball. The idle and sleeping guys gather round to watch, cheer, laugh, and eat; busy guys keep working and get their lunch left on their desks. A show waits until someone is free to watch. Play one now with **Office: Play Show…**."},{"key":"officeSim.invasions","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often something comes through and trashes the Office: aliens (beamed down; they zap guys or float them up in a beam), zombies (anyone bitten joins them for a bit), raiders (they bonk heads and run off with the loot), vampires (they tackle a guy, slurp, and leave him pale), robots (lasers from across the room), ghosts (a BOO! and he faints, pale), werewolves (anyone bitten joins the pack), slimes (SPLAT! and he's green and sticky), mummies (they wrap him up), or demons (fireballs leave him sooty). Everyone runs and hides, busy or not, and gets knocked down seeing stars. Nobody's hurt: once they go, the guys come to one by one, look around, say how weird that was, dust off, sweep up the mess, and get back to it. Start one now with **Office: Start Invasion…**."},{"key":"officeSim.heroEvents","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often villains break into the Office and DC heroes come to save the day: the Bat-Signal (the Joker's gang, then Batman and his family), the Justice League (Parademons), the Teen Titans (the H.I.V.E.), the Lantern Corps (the Sinestro Corps), or the Flash (the Rogues, outrun at super speed). The villains attack like an invasion, then the team lands, punches and blasts them out, strikes a pose while the guys come to and thank them, and flies off. Start one now with **Office: Start Hero Event…**, or pick one under Heroes in **Trigger Event**."},{"key":"officeSim.gatherings","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the whole room stops for something together: a yoga class, a fire safety lesson (the marshal lights a bin and puts it out), a card duel, a dance circle (one at a time in the middle), a birthday party with cake, an all-hands meeting, a trivia quiz, karaoke, campfire stories, or team-building trust falls. The desks in the middle slide to the sides, everyone who isn't busy comes over, and it happens in the cleared middle; busy guys keep working at their desks wherever they slid to. Then the desks slide back. A gathering waits until someone is free to come. Start one now with **Office: Start Gathering…**."},{"key":"officeSim.quiet","type":"boolean","default":false,"description":"Quiet: no shows, visitors, invasions, gatherings, or scene events come on their own, in the Office (a host's own views keep theirs). **Office: Trigger Event…** still starts any of them. The bell on the Office view turns it on and off."},{"key":"officeSim.events","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often your guy acts out a scene event on his own: an ERROR, a HACK, or a DEFENSE, with his monitors and the room joining in. Play one now with **Office: Play Scene Event…**. An extension that plays its own events (Overseer does) takes over from this."},{"key":"officeSim.races","type":"boolean","default":true,"description":"Give the pixel guys races: orcs, elves, aliens, robots, centaurs, ghosts, and 30 more, each as likely as human. Visitors get them too. Pick one for a session with **Pixel Guy → Pick Race…** on its row's menu. Off makes everyone human, except guys you picked a race for."},{"key":"officeSim.allDC","type":"boolean","default":false,"description":"All DC mode: every guy in the Office suits up as a DC hero (Superman, Batman, Wonder Woman, The Flash, Green Lantern, and 15 more), each a different one while they go round. Your guy too. A guy whose look already wears a hero keeps his. The shield button in the Office's title bar turns it on and off. Any look can wear a hero without it: pick one under **Hero** in the character maker."},{"key":"officeSim.you","type":"boolean","default":true,"description":"Put you in the Office: your own guy at a two-monitor station in the middle of the room, who reacts to the ERROR, HACK, and DEFENSE scene events along with his monitors. Make his look with **Office: Customize Your Guy…**."},{"key":"officeSim.yourLook","type":"object","default":{},"description":"Your guy's look. Make it with **Office: Customize Your Guy…** (or click your guy), which opens the character maker and saves here. Leave a field out for the default: a blonde ponytail with one side shaved, blue eyes, a thick orange beard, a black muscle shirt, white shorts, and black flip flops. Colors are `#rrggbb`; `race` takes a race id and `marks` its three colors."},{"key":"officeSim.claude.workers","type":"boolean","default":true,"description":"With Claude Code connected (**Office: Connect Claude Code…**), give each Claude session in this window's folders a worker of its own, busy while Claude works and idle when it stops. Your guy works while any of them does. An extension that sends its own workers (Overseer does) takes over from this."}],"commands":[{"id":"officeSim.switchScene","title":"Office: Switch Scene…"},{"id":"officeSim.triggerEvent","title":"Office: Trigger Event…"},{"id":"officeSim.stop","title":"Office: Stop Whatever's Playing"},{"id":"officeSim.quietOn","title":"Office: Quiet: Pause Shows, Visitors, Invasions, and Events"},{"id":"officeSim.quietOff","title":"Office: Quiet Is On: Let Things Happen Again"},{"id":"officeSim.allDCOn","title":"Office: All DC: Everyone Suits Up as a DC Hero"},{"id":"officeSim.allDCOff","title":"Office: All DC Is On: Back to Street Clothes"},{"id":"officeSim.toggleNight","title":"Office: Day / Night for Ten Minutes"},{"id":"officeSim.changeWeather","title":"Office: Change Weather…"},{"id":"officeSim.openSettings","title":"Office: Office Settings"},{"id":"officeSim.playShow","title":"Office: Play Show…"},{"id":"officeSim.startInvasion","title":"Office: Start Invasion…"},{"id":"officeSim.startHeroEvent","title":"Office: Start Hero Event…"},{"id":"officeSim.startGathering","title":"Office: Start Gathering…"},{"id":"officeSim.chatter","title":"Office: Chatter…"},{"id":"officeSim.playEvent","title":"Office: Play Scene Event…"},{"id":"officeSim.customizeYou","title":"Office: Customize Your Guy…"},{"id":"officeSim.connectClaude","title":"Office: Connect Claude Code…"},{"id":"officeSim.disconnectClaude","title":"Office: Disconnect Claude Code"}]});

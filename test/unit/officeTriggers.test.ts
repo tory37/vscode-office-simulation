@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { GATHERING_KINDS } from "../../src/officeGatherings";
 import { INVASION_KINDS } from "../../src/officeInvasions";
+import { HERO_EVENT_KINDS } from "../../src/officeHeroics";
 import { PERFORMANCE_KINDS } from "../../src/officePerformances";
 import { parseTrigger, TRIGGER_GROUPS, TRIGGER_ITEMS } from "../../src/officeTriggers";
 import { VISITOR_KINDS } from "../../src/officeVisitors";
@@ -8,8 +9,8 @@ import { seededRandom } from "../../src/pixelGuy";
 import { SCENE_EVENT_KINDS } from "../../src/sceneEventSchedule";
 
 describe("officeTriggers", () => {
-  it("lists every scene event, invasion, show, gathering, and visitor once, in group order", () => {
-    expect(TRIGGER_ITEMS).toHaveLength(SCENE_EVENT_KINDS.length + INVASION_KINDS.length + PERFORMANCE_KINDS.length + GATHERING_KINDS.length + VISITOR_KINDS.length);
+  it("lists every scene event, invasion, hero event, show, gathering, and visitor once, in group order", () => {
+    expect(TRIGGER_ITEMS).toHaveLength(SCENE_EVENT_KINDS.length + INVASION_KINDS.length + HERO_EVENT_KINDS.length + PERFORMANCE_KINDS.length + GATHERING_KINDS.length + VISITOR_KINDS.length);
     expect(new Set(TRIGGER_ITEMS.map((item) => item.id)).size).toBe(TRIGGER_ITEMS.length);
     const groups = TRIGGER_ITEMS.map((item) => item.group).filter((group, index, all) => all.indexOf(group) === index);
     expect(groups).toEqual(TRIGGER_GROUPS);
