@@ -244,4 +244,38 @@ describe("the API", () => {
     expect(svg.startsWith("<svg")).toBe(true);
     expect(svg).toContain("#ff0000");
   });
+
+  it("deals every guy a different DC hero in All DC mode, and says when looks change", () => {
+    let changes = 0;
+    api.onDidChangeLooks(() => changes++);
+    expect(api.allDC()).toBe(false);
+    expect(api.heroOfSeed("a")).toBeUndefined();
+    expect(api.lookFromSeed("a").hero).toBeUndefined();
+    expect(view.last("office")).toMatchObject({ allDC: false, heroes: null });
+    fake.setSetting("officeSim.allDC", true);
+    expect(changes).toBeGreaterThan(0);
+    api.setAgents([{ id: "a", status: "busy" }, { id: "b", status: "idle" }, { id: "c", status: "idle", look: { ...pixelGuyLook("c"), hero: "batman" } }]);
+    const heroes = view.last("office")?.heroes as Record<string, string>;
+    expect(Object.keys(heroes).sort()).toEqual(["a", "b", "c", "you"]);
+    expect(heroes.c).toBe("batman");
+    expect(new Set(Object.values(heroes)).size).toBe(4);
+    expect(api.lookFromSeed("a").hero).toBe(heroes.a);
+    expect(api.heroOfSeed("b")).toBe(heroes.b);
+    expect(api.heroes().map((hero) => hero.id)).toContain("wonderWoman");
+    // A portrait asked for before its guy comes in keeps that hero once he does.
+    const early = api.heroOfSeed("d");
+    api.setAgents([{ id: "a", status: "busy" }, { id: "d", status: "idle" }]);
+    expect((view.last("office")?.heroes as Record<string, string>).d).toBe(early);
+    fake.setSetting("officeSim.allDC", false);
+    expect(view.last("office")).toMatchObject({ allDC: false, heroes: null });
+    expect(api.lookFromSeed("a").hero).toBeUndefined();
+  });
+
+  it("draws a hero's portrait and reads a hero in a look", () => {
+    const plain = api.portraitSvg(api.lookFromSeed("abc"));
+    const suited = api.portraitSvg({ ...api.lookFromSeed("abc"), hero: "flash" });
+    expect(suited).not.toBe(plain);
+    expect(suited).toContain("#D21F26");
+    expect(api.portraitSvg({ ...api.lookFromSeed("abc"), hero: "not-a-hero" })).toBe(plain);
+  });
 });

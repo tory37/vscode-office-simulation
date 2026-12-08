@@ -3,6 +3,7 @@
 // draws, and the portrait is an SVG for the session row with a state badge in its corner.
 
 import { Canvas, HEAD_ROOM, isStepping, INNER_HEIGHT, INNER_WIDTH, mixHex, PaletteKey, shadeHex } from "./pixelCanvas";
+import { costumed, drawHero, heroColors, HeroId, heroSpec, isHeroId } from "./pixelHeroes";
 import { isRaceId, pickedRace, RACE_IDS, RaceId, RaceSide, raceSpec, RaceSpec, seedWithoutRace } from "./pixelRaces";
 
 export { HEAD_ROOM, mixHex, shadeHex };
@@ -42,6 +43,9 @@ export interface PixelGuyLook {
   marks?: [string, string, string];
   // A boss's tie, down the middle of the shirt from the front.
   tie?: string;
+  // A DC superhero's costume, worn over the rest of the look when he's drawn (pixelHeroes). Taking it off gives the
+  // look underneath back.
+  hero?: HeroId;
 }
 
 // A frame: rows of CSS colors, or null where the pixel is empty. Every frame is FRAME_WIDTH by FRAME_HEIGHT.
@@ -172,7 +176,8 @@ function defaultMarks(spec: RaceSpec, pick: <Item>(items: readonly Item[]) => It
 }
 
 // One frame of the guy, outlined, as colors. Left is the right-facing frame mirrored.
-export function pixelGuyFrame(look: PixelGuyLook, pose: Pose, facing: Facing, frame: number): PixelGrid {
+export function pixelGuyFrame(base: PixelGuyLook, pose: Pose, facing: Facing, frame: number): PixelGrid {
+  const look = wornLook(base);
   const step = ((Math.floor(frame) % POSE_FRAMES[pose]) + POSE_FRAMES[pose]) % POSE_FRAMES[pose];
   const race = raceSpec(look.race);
   const side = facing === "left" || facing === "right";
@@ -197,8 +202,18 @@ export function pixelGuyFrame(look: PixelGuyLook, pose: Pose, facing: Facing, fr
   return outlined(colorize(canvas, look));
 }
 
+// The look as drawn: with a hero's costume on, when he wears one.
+export function wornLook(look: PixelGuyLook): PixelGuyLook {
+  const hero = heroSpec(look.hero);
+  return hero === undefined ? look : costumed(look, hero);
+}
+
 function drawRace(canvas: Canvas, look: PixelGuyLook, race: RaceSpec, pose: Pose, step: number, side: RaceSide): void {
   race.draw?.(canvas, { side, pose, step, seated: isSeatedPose(pose), hairStyle: look.hairStyle });
+  const hero = heroSpec(look.hero);
+  if (hero !== undefined) {
+    drawHero(canvas, hero, { side, pose, step, seated: isSeatedPose(pose) });
+  }
 }
 
 // A short guy loses a row of body and a row of leg; everything above them drops.
@@ -807,6 +822,7 @@ function drawSideAccessory(canvas: Canvas, accessory: Accessory): void {
 
 function colorize(canvas: Canvas, look: PixelGuyLook): PixelGrid {
   const [markA, markB, markC] = look.marks ?? defaultMarks(raceSpec(look.race));
+  const hero = heroColors(heroSpec(look.hero));
   const colors: Record<PaletteKey, string> = {
     skin: look.skin,
     skinShade: shadeHex(look.skin, 0.82),
@@ -832,6 +848,18 @@ function colorize(canvas: Canvas, look: PixelGuyLook): PixelGrid {
     markC,
     tie: look.tie ?? MOUTH,
     tieShade: shadeHex(look.tie ?? MOUTH, 0.7),
+    cape: hero.cape,
+    capeShade: shadeHex(hero.cape, 0.75),
+    emblem: hero.emblem,
+    accent: hero.accent,
+    mask: hero.mask,
+    maskShade: shadeHex(hero.mask, 0.78),
+    belt: hero.belt,
+    briefs: hero.briefs,
+    boot: hero.boot,
+    glove: hero.glove,
+    lens: hero.lens,
+    gem: hero.gem,
   };
   return canvas.cells.map((row) => row.map((key) => (key === null ? null : colors[key])));
 }
@@ -959,6 +987,9 @@ export function yourLook(setting: unknown): PixelGuyLook {
       look.eyes = spec.eyes[0];
     }
   }
+  if (isHeroId(fields.hero)) {
+    look.hero = fields.hero;
+  }
   const marks = fields.marks;
   if (look.race !== undefined && Array.isArray(marks) && marks.length === 3 && marks.every((mark) => typeof mark === "string" && /^#[0-9a-f]{6}$/i.test(mark))) {
     look.marks = [marks[0], marks[1], marks[2]];
@@ -1005,6 +1036,12 @@ export function readLook(value: unknown, fallback: PixelGuyLook): PixelGuyLook {
         ? [marks[0], marks[1], marks[2]]
         : defaultMarks(raceSpec(fields.race));
     }
+  }
+  // A hero id puts the costume on; null or "none" takes it off.
+  if (isHeroId(fields.hero)) {
+    look.hero = fields.hero;
+  } else if (fields.hero === null || fields.hero === "none") {
+    delete look.hero;
   }
   return look;
 }

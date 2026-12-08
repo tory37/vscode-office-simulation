@@ -12,6 +12,8 @@ import { VISITOR_KINDS } from "../officeVisitors";
 import { sceneClimate, WEATHER, WEATHER_KINDS } from "../officeWeather";
 import { DEFAULT_YOUR_LOOK } from "../pixelGuy";
 import { RACES } from "../pixelRaces";
+import { HEROES, HeroId } from "../pixelHeroes";
+import { assignHeroes } from "../heroRoster";
 import { EVENT_VARIANTS, SCENE_EVENT_KINDS } from "../sceneEventSchedule";
 
 export const OFFICE_SITE = {
@@ -34,6 +36,10 @@ export const OFFICE_SITE = {
   activityLevels: ["off", "few", "some", "lots"],
   activitySwaps: ["never", "rare", "normal", "often"],
   races: RACES.map((race) => ({ id: race.id, label: race.label })),
+  heroes: HEROES.map((hero) => ({ id: hero.id, label: hero.label })),
+  // All DC mode's dealing, as the extension does it: seeds in order (your guy first) to heroes.
+  dealHeroes: (entries: { seed: string; hero?: HeroId }[], previous: Record<string, HeroId> = {}) =>
+    Object.fromEntries([...assignHeroes(new Map(Object.entries(previous)), entries)].filter(([seed]) => entries.some((entry) => entry.seed === seed))),
   defaultLook: DEFAULT_YOUR_LOOK,
   // The Claude Code bridge's own logic, so the site's demo maps hook events exactly as the extension does.
   claude: { applyClaudeEvent, mainGuyFor, workersFor, hookEvents: [...HOOK_EVENTS], hookCommand: HOOK_COMMAND, exampleSettings: withOfficeHooks({}) },

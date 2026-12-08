@@ -2838,6 +2838,764 @@
     return "#" + from.map((channel, index) => Math.round(channel + (to[index] - channel) * amount).toString(16).padStart(2, "0")).join("").toUpperCase();
   }
 
+  // src/pixelHeroes.ts
+  var HERO_IDS = [
+    "superman",
+    "batman",
+    "wonderWoman",
+    "flash",
+    "greenLantern",
+    "aquaman",
+    "cyborg",
+    "martianManhunter",
+    "greenArrow",
+    "shazam",
+    "robin",
+    "nightwing",
+    "supergirl",
+    "batgirl",
+    "hawkman",
+    "zatanna",
+    "raven",
+    "starfire",
+    "beastBoy",
+    "blueBeetle"
+  ];
+  var RED = "#D21F26";
+  var BLUE = "#2456C6";
+  var YELLOW = "#F2C230";
+  var GOLD = "#E8B931";
+  var BLACK = "#17181C";
+  var WHITE = "#F4F4F8";
+  var GREEN = "#2F9E48";
+  var SILVER = "#C9CED6";
+  var HEROES = [
+    {
+      id: "superman",
+      label: "Superman",
+      shirt: BLUE,
+      pants: BLUE,
+      shoes: RED,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      back: "cape",
+      cape: RED,
+      emblem: "shield",
+      emblemColor: RED,
+      accent: YELLOW,
+      belt: YELLOW,
+      briefs: RED,
+      boots: RED
+    },
+    {
+      id: "batman",
+      label: "Batman",
+      shirt: "#5E6470",
+      pants: "#5E6470",
+      shoes: "#1F2026",
+      hairStyle: "bald",
+      masks: ["batCowl"],
+      mask: "#1F2026",
+      back: "cape",
+      cape: "#1F2026",
+      emblem: "bat",
+      emblemColor: "#101014",
+      belt: GOLD,
+      boots: "#1F2026",
+      gloves: "#1F2026"
+    },
+    {
+      id: "wonderWoman",
+      label: "Wonder Woman",
+      shirt: "#C3202F",
+      pants: "#1F3FA8",
+      shoes: "#C3202F",
+      hair: "#15110F",
+      hairStyle: "long",
+      sleeveless: true,
+      masks: ["tiara"],
+      emblem: "eagle",
+      emblemColor: GOLD,
+      accent: "#C3202F",
+      belt: GOLD,
+      boots: "#C3202F",
+      cuffs: SILVER
+    },
+    {
+      id: "flash",
+      label: "The Flash",
+      shirt: RED,
+      pants: RED,
+      shoes: YELLOW,
+      hairStyle: "bald",
+      masks: ["speedCowl"],
+      mask: RED,
+      emblem: "bolt",
+      emblemColor: YELLOW,
+      accent: WHITE,
+      belt: YELLOW,
+      boots: YELLOW,
+      gloves: RED
+    },
+    {
+      id: "greenLantern",
+      label: "Green Lantern",
+      shirt: GREEN,
+      pants: BLACK,
+      shoes: GREEN,
+      masks: ["domino"],
+      mask: GREEN,
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: WHITE,
+      boots: GREEN,
+      gloves: WHITE
+    },
+    {
+      id: "aquaman",
+      label: "Aquaman",
+      shirt: "#E8892B",
+      pants: "#2E8B57",
+      shoes: "#2E8B57",
+      hair: "#E2B544",
+      hairStyle: "long",
+      accessory: "fullBeard",
+      beard: "#D9A441",
+      scales: true,
+      belt: GOLD,
+      boots: "#2E8B57",
+      gloves: "#2E8B57"
+    },
+    {
+      id: "cyborg",
+      label: "Cyborg",
+      shirt: "#A9B2BC",
+      pants: "#A9B2BC",
+      shoes: "#6E7782",
+      skin: "#6B4A3A",
+      hairStyle: "bald",
+      masks: ["visor"],
+      mask: "#C3CAD2",
+      accent: "#E02424",
+      emblem: "light",
+      emblemColor: "#E02424",
+      belt: "#6E7782",
+      boots: "#7D8792",
+      gloves: "#7D8792"
+    },
+    {
+      id: "martianManhunter",
+      label: "Martian Manhunter",
+      shirt: "#3E9B4F",
+      pants: "#2B4FB0",
+      shoes: "#2B4FB0",
+      skin: "#3E9B4F",
+      eyes: "#E02424",
+      hairStyle: "bald",
+      sleeveless: true,
+      back: "cape",
+      cape: "#2B4FB0",
+      emblem: "straps",
+      emblemColor: "#D32F2F",
+      belt: "#D32F2F",
+      boots: "#2B4FB0"
+    },
+    {
+      id: "greenArrow",
+      label: "Green Arrow",
+      shirt: "#2F7D32",
+      pants: "#1F5422",
+      shoes: "#5A3A22",
+      hair: "#D9A441",
+      accessory: "beard",
+      beard: "#D9A441",
+      masks: ["hood", "domino"],
+      mask: "#2F7D32",
+      back: "quiver",
+      emblem: "strap",
+      emblemColor: "#5A3A22",
+      accent: "#D32F2F",
+      belt: "#5A3A22",
+      boots: "#5A3A22",
+      gloves: "#5A3A22"
+    },
+    {
+      id: "shazam",
+      label: "Shazam",
+      shirt: RED,
+      pants: RED,
+      shoes: YELLOW,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      back: "cape",
+      cape: "#F2EFE6",
+      emblem: "bigBolt",
+      emblemColor: YELLOW,
+      belt: YELLOW,
+      boots: YELLOW,
+      cuffs: YELLOW
+    },
+    {
+      id: "robin",
+      label: "Robin",
+      shirt: RED,
+      pants: "#2F7D32",
+      shoes: "#1F2026",
+      hair: "#1C1C24",
+      hairStyle: "short",
+      masks: ["domino"],
+      mask: BLACK,
+      back: "cape",
+      cape: YELLOW,
+      emblem: "badge",
+      emblemColor: YELLOW,
+      belt: GOLD,
+      gloves: "#2F7D32",
+      boots: "#1F2026"
+    },
+    {
+      id: "nightwing",
+      label: "Nightwing",
+      shirt: BLACK,
+      pants: BLACK,
+      shoes: BLACK,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      masks: ["domino"],
+      mask: BLACK,
+      emblem: "bird",
+      emblemColor: "#2E7DE0",
+      gloves: BLACK,
+      boots: BLACK
+    },
+    {
+      id: "supergirl",
+      label: "Supergirl",
+      shirt: BLUE,
+      pants: RED,
+      shoes: RED,
+      hair: "#F0D27A",
+      hairStyle: "long",
+      back: "cape",
+      cape: RED,
+      emblem: "shield",
+      emblemColor: RED,
+      accent: YELLOW,
+      belt: YELLOW,
+      boots: RED
+    },
+    {
+      id: "batgirl",
+      label: "Batgirl",
+      shirt: "#3F3550",
+      pants: "#3F3550",
+      shoes: YELLOW,
+      hair: "#C8452D",
+      hairStyle: "long",
+      masks: ["batCowl"],
+      mask: "#3F3550",
+      back: "cape",
+      cape: "#3F3550",
+      emblem: "bat",
+      emblemColor: YELLOW,
+      belt: YELLOW,
+      boots: YELLOW,
+      gloves: YELLOW
+    },
+    {
+      id: "hawkman",
+      label: "Hawkman",
+      shirt: "#000000",
+      bareChest: true,
+      pants: "#2F7D32",
+      shoes: "#7A4A24",
+      hairStyle: "bald",
+      sleeveless: true,
+      masks: ["hawkHelmet"],
+      mask: "#D9A93A",
+      back: "wings",
+      cape: "#9A7650",
+      emblem: "straps",
+      emblemColor: "#7A4A24",
+      belt: "#7A4A24",
+      boots: "#7A4A24"
+    },
+    {
+      id: "zatanna",
+      label: "Zatanna",
+      shirt: BLACK,
+      pants: "#3A3A44",
+      shoes: BLACK,
+      hair: "#15110F",
+      hairStyle: "long",
+      masks: ["topHat"],
+      mask: BLACK,
+      emblem: "tux",
+      emblemColor: "#C3202F",
+      accent: WHITE,
+      gloves: WHITE
+    },
+    {
+      id: "raven",
+      label: "Raven",
+      shirt: BLACK,
+      pants: BLACK,
+      shoes: BLACK,
+      skin: "#CFC6DA",
+      hair: "#2A2050",
+      hairStyle: "bob",
+      masks: ["hood"],
+      mask: "#2B2C6B",
+      back: "cloak",
+      cape: "#2B2C6B",
+      gem: "#D32F2F",
+      belt: "#C9A227"
+    },
+    {
+      id: "starfire",
+      label: "Starfire",
+      shirt: "#6A2C91",
+      pants: "#6A2C91",
+      shoes: "#6A2C91",
+      skin: "#E8892B",
+      hair: "#C3202F",
+      hairStyle: "long",
+      eyes: "#3DDC84",
+      sleeveless: true,
+      emblem: "gem",
+      emblemColor: "#3DDC84",
+      boots: "#6A2C91",
+      cuffs: SILVER
+    },
+    {
+      id: "beastBoy",
+      label: "Beast Boy",
+      shirt: "#5B2C83",
+      pants: "#5B2C83",
+      shoes: BLACK,
+      skin: "#6CC24A",
+      hair: "#4E9A2E",
+      hairStyle: "spiky",
+      eyes: "#2E7D32",
+      emblem: "stripes",
+      emblemColor: BLACK,
+      gloves: BLACK,
+      boots: BLACK
+    },
+    {
+      id: "blueBeetle",
+      label: "Blue Beetle",
+      shirt: "#1E5FD1",
+      pants: "#1E5FD1",
+      shoes: BLACK,
+      hairStyle: "bald",
+      masks: ["fullCowl"],
+      mask: "#1E5FD1",
+      lens: YELLOW,
+      emblem: "beetle",
+      emblemColor: BLACK,
+      boots: BLACK,
+      gloves: BLACK
+    }
+  ];
+  var HERO_BY_ID = new Map(HEROES.map((hero) => [hero.id, hero]));
+  function heroSpec(id) {
+    return id === void 0 ? void 0 : HERO_BY_ID.get(id);
+  }
+  function isHeroId(value) {
+    return typeof value === "string" && HERO_BY_ID.has(value);
+  }
+  var HUMAN_SKINS = ["#F9D4B4", "#EDB98A", "#D08B5B", "#AE5D29", "#8D4A28", "#614335"];
+  var HUMAN_HAIRS = ["#2C1B12", "#5A3825", "#A0522D", "#D9A441", "#E8D9A0", "#2E2E2E", "#B8B8B8"];
+  function colorHash(text) {
+    let hash2 = 0;
+    for (let index = 0; index < text.length; index++) {
+      hash2 = hash2 * 31 + text.charCodeAt(index) >>> 0;
+    }
+    return hash2;
+  }
+  function costumed(look, hero) {
+    const worn = {
+      ...look,
+      shirt: hero.bareChest === true ? hero.skin ?? look.skin : hero.shirt,
+      pants: hero.pants,
+      shoes: hero.shoes,
+      accessory: hero.accessory ?? "none",
+      sleeveless: hero.sleeveless === true,
+      shorts: false,
+      flipFlops: false
+    };
+    if (look.race !== void 0 && look.race !== "human") {
+      const pick5 = colorHash(`${look.skin}${look.hair}`);
+      worn.skin = HUMAN_SKINS[pick5 % HUMAN_SKINS.length];
+      worn.hair = HUMAN_HAIRS[pick5 % HUMAN_HAIRS.length];
+      delete worn.eyes;
+    }
+    delete worn.race;
+    delete worn.marks;
+    delete worn.tie;
+    if (hero.skin !== void 0) {
+      worn.skin = hero.skin;
+    }
+    if (hero.hair !== void 0) {
+      worn.hair = hero.hair;
+    }
+    if (hero.hairStyle !== void 0) {
+      worn.hairStyle = hero.hairStyle;
+    }
+    if (hero.eyes !== void 0) {
+      worn.eyes = hero.eyes;
+    }
+    if (hero.beard !== void 0) {
+      worn.beard = hero.beard;
+    }
+    return worn;
+  }
+  function heroColors(hero) {
+    return {
+      cape: hero?.cape ?? BLACK,
+      emblem: hero?.emblemColor ?? BLACK,
+      accent: hero?.accent ?? WHITE,
+      mask: hero?.mask ?? BLACK,
+      belt: hero?.belt ?? BLACK,
+      briefs: hero?.briefs ?? BLACK,
+      boot: hero?.boots ?? BLACK,
+      glove: hero?.gloves ?? hero?.cuffs ?? BLACK,
+      lens: hero?.lens ?? WHITE,
+      gem: hero?.gem ?? RED
+    };
+  }
+  function points(canvas2, list, key) {
+    for (const [x, y] of list) {
+      canvas2.set(x, y, key);
+    }
+  }
+  function behind(canvas2, x, y, key) {
+    if (canvas2.get(x, y) === null) {
+      canvas2.set(x, y, key);
+    }
+  }
+  function inHead(x, y, side) {
+    return side === "side" ? x >= 3 && x <= 8 && y >= 0 && y <= 6 : x >= 2 && x <= 7 && y >= 0 && y <= 6;
+  }
+  function drawHero(canvas2, hero, view) {
+    const { side } = view;
+    canvas2.each((key, x, y) => {
+      if (hero.scales === true && key === "shirt" && y >= 7 && y <= 10 && (x + y) % 2 === 0) {
+        canvas2.set(x, y, "shirtShade");
+      }
+      if (hero.belt !== void 0 && key === "shirtShade" && y === 11) {
+        canvas2.set(x, y, "belt");
+      }
+      if (hero.briefs !== void 0 && key === "pants" && y === 12) {
+        canvas2.set(x, y, "briefs");
+      }
+      if (hero.boots !== void 0 && (key === "pants" || key === "pantsShade") && y >= 14) {
+        canvas2.set(x, y, "boot");
+      }
+    });
+    if (hero.gloves !== void 0 || hero.cuffs !== void 0) {
+      const hands = [];
+      canvas2.each((key, x, y) => {
+        if (key === "skin" && y <= 12 && !inHead(x, y, side)) {
+          hands.push([x, y]);
+        }
+      });
+      for (const [x, y] of hands) {
+        if (hero.gloves !== void 0) {
+          canvas2.set(x, y, "glove");
+        }
+        if (hero.cuffs !== void 0) {
+          for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+            const key = canvas2.get(x + dx, y + dy);
+            if ((key === "sleeve" || key === "sleeveShade") && !inHead(x + dx, y + dy, side)) {
+              canvas2.set(x + dx, y + dy, "glove");
+            }
+          }
+        }
+      }
+    }
+    if (hero.emblem !== void 0) {
+      drawEmblem(canvas2, hero.emblem, side);
+    }
+    if (hero.back !== void 0) {
+      drawBack(canvas2, hero.back, view);
+    }
+    for (const mask of hero.masks ?? []) {
+      drawMask(canvas2, mask, side);
+    }
+    if (hero.gem !== void 0 && side === "front") {
+      points(canvas2, [[4, 2], [5, 2]], "gem");
+    } else if (hero.gem !== void 0 && side === "side") {
+      canvas2.set(7, 2, "gem");
+    }
+  }
+  var EMBLEMS = {
+    // A shield: the fill inside its edge.
+    shield: { emblem: [[3, 8], [6, 8], [4, 9], [5, 9]], accent: [[4, 8], [5, 8]] },
+    // Wings out, ears up.
+    bat: { emblem: [[2, 8], [4, 8], [5, 8], [7, 8], [3, 9], [4, 9], [5, 9], [6, 9]] },
+    // A bolt in a circle.
+    bolt: { accent: [[4, 8], [3, 9], [6, 9], [5, 10]], emblem: [[5, 8], [4, 9], [5, 9], [4, 10]] },
+    // A bolt from shoulder to belly.
+    bigBolt: { emblem: [[6, 7], [5, 8], [4, 9], [5, 9], [6, 9], [5, 10]] },
+    // A ring with the lantern's middle.
+    lantern: { accent: [[4, 8], [5, 8], [3, 9], [6, 9], [4, 10], [5, 10]], emblem: [[4, 9], [5, 9]] },
+    // Wings across the top of the chest.
+    eagle: { emblem: [[2, 8], [3, 8], [6, 8], [7, 8], [4, 9], [5, 9]] },
+    // An X from the shoulders.
+    straps: { emblem: [[2, 7], [3, 8], [4, 9], [5, 10], [7, 7], [6, 8], [5, 9], [4, 10]] },
+    // A bird in a V across the chest.
+    bird: { emblem: [[2, 7], [3, 8], [4, 9], [5, 9], [6, 8], [7, 7]] },
+    // A round badge over the heart.
+    badge: { emblem: [[3, 8], [3, 9]] },
+    beetle: { emblem: [[4, 8], [5, 8], [3, 9], [4, 9], [5, 9], [6, 9], [4, 10], [5, 10]] },
+    // A tuxedo's shirt front and bow tie.
+    tux: { accent: [[4, 8], [5, 8], [4, 9], [5, 9], [4, 10], [5, 10]], emblem: [[4, 7], [5, 7]] },
+    gem: { emblem: [[4, 8], [5, 8]] },
+    light: { emblem: [[4, 9], [5, 9]] },
+    stripes: { emblem: [[2, 7], [2, 8], [2, 9], [2, 10], [7, 7], [7, 8], [7, 9], [7, 10]] },
+    // A quiver's strap over one shoulder.
+    strap: { emblem: [[7, 7], [6, 8], [5, 9], [4, 10]] }
+  };
+  function drawEmblem(canvas2, emblem, side) {
+    const onShirt = (x, y) => {
+      const key = canvas2.get(x, y);
+      return key === "shirt" || key === "shirtShade" || key === "skin";
+    };
+    if (side === "side") {
+      if (onShirt(6, 8)) {
+        canvas2.set(6, 8, emblem === "tux" || emblem === "lantern" || emblem === "bolt" ? "accent" : "emblem");
+      }
+      return;
+    }
+    if (side === "back") {
+      if (emblem === "straps" || emblem === "strap") {
+        for (const [x, y] of EMBLEMS[emblem].emblem) {
+          if (onShirt(9 - x, y)) {
+            canvas2.set(9 - x, y, "emblem");
+          }
+        }
+      }
+      return;
+    }
+    const spec = EMBLEMS[emblem];
+    for (const [list, key] of [[spec.accent ?? [], "accent"], [spec.emblem, "emblem"]]) {
+      for (const [x, y] of list) {
+        if (onShirt(x, y)) {
+          canvas2.set(x, y, key);
+        }
+      }
+    }
+  }
+  function drawBack(canvas2, kind, view) {
+    const { side, seated } = view;
+    const flutter = isStepping(view.pose) && (view.step === 1 || view.step === 3);
+    if (kind === "quiver") {
+      if (side === "back") {
+        canvas2.rect(5, 7, 2, 4, "emblem");
+        points(canvas2, [[5, 6], [6, 5]], "accent");
+      } else if (side === "side") {
+        canvas2.rect(2, 7, 1, 4, "emblem");
+        behind(canvas2, 1, 6, "accent");
+        behind(canvas2, 2, 6, "accent");
+      } else {
+        behind(canvas2, 1, 6, "accent");
+      }
+      return;
+    }
+    if (kind === "wings") {
+      if (side === "back") {
+        for (let y = 6; y <= 11; y++) {
+          for (let x = 0; x <= 9; x++) {
+            canvas2.set(x, y, y % 2 === 0 ? "cape" : "capeShade");
+          }
+        }
+        points(canvas2, [[0, 4], [0, 5], [9, 4], [9, 5], [1, 5], [8, 5]], "cape");
+      } else if (side === "side") {
+        for (let y = 4; y <= 11; y++) {
+          for (let x = 0; x <= 2; x++) {
+            if (x + 4 <= y || x === 2) {
+              behind(canvas2, x, y, y % 2 === 0 ? "cape" : "capeShade");
+            }
+          }
+        }
+      } else {
+        for (let y = 3; y <= 11; y++) {
+          behind(canvas2, 0, y, y % 2 === 0 ? "cape" : "capeShade");
+          behind(canvas2, 9, y, y % 2 === 0 ? "cape" : "capeShade");
+        }
+        for (let y = 4; y <= 6; y++) {
+          behind(canvas2, 1, y, "cape");
+          behind(canvas2, 8, y, "cape");
+        }
+      }
+      return;
+    }
+    const bottom = seated ? 12 : kind === "cloak" ? 14 : 13;
+    if (side === "back") {
+      for (let y = 7; y <= bottom; y++) {
+        for (let x = 1; x <= 8; x++) {
+          canvas2.set(x, y, x === 3 || x === 6 ? "capeShade" : "cape");
+        }
+      }
+      if (flutter) {
+        canvas2.set(view.step === 1 ? 1 : 8, bottom, null);
+      }
+      return;
+    }
+    if (side === "side") {
+      for (let y = 7; y <= bottom - 1; y++) {
+        behind(canvas2, 2, y, "cape");
+      }
+      for (let y = 8; y <= bottom; y++) {
+        behind(canvas2, 1, y, "capeShade");
+      }
+      if (flutter || view.pose === "panic") {
+        for (let y = 9; y <= bottom - 1; y++) {
+          behind(canvas2, 0, y, "cape");
+        }
+      }
+      return;
+    }
+    points(canvas2, [[2, 7], [7, 7]], "cape");
+    for (let y = 8; y <= bottom; y++) {
+      behind(canvas2, 0, y, "capeShade");
+      behind(canvas2, 9, y, "capeShade");
+    }
+  }
+  function drawMask(canvas2, mask, side) {
+    switch (mask) {
+      case "domino":
+        if (side === "front") {
+          points(canvas2, [[2, 4], [4, 4], [5, 4], [7, 4]], "mask");
+          points(canvas2, [[3, 4], [6, 4]], "lens");
+        } else if (side === "side") {
+          points(canvas2, [[5, 4], [7, 4]], "mask");
+          canvas2.set(6, 4, "lens");
+        }
+        return;
+      case "batCowl":
+      case "speedCowl":
+      case "hawkHelmet":
+      case "fullCowl":
+        drawCowl(canvas2, mask, side);
+        return;
+      case "hood":
+        if (side === "front") {
+          canvas2.rect(2, 0, 6, 2, "mask");
+          canvas2.rect(1, 1, 1, 6, "mask");
+          canvas2.rect(8, 1, 1, 6, "mask");
+          points(canvas2, [[4, -1], [5, -1]], "mask");
+          points(canvas2, [[2, 2], [7, 2]], "maskShade");
+        } else if (side === "back") {
+          canvas2.rect(1, 0, 8, 7, "mask");
+          points(canvas2, [[4, -1], [5, -1]], "mask");
+          canvas2.rect(4, 1, 2, 5, "maskShade");
+        } else {
+          canvas2.rect(3, 0, 4, 1, "mask");
+          canvas2.rect(2, 1, 6, 1, "mask");
+          canvas2.rect(1, 2, 3, 5, "mask");
+          canvas2.set(3, -1, "mask");
+          canvas2.set(3, 2, "maskShade");
+        }
+        return;
+      case "tiara":
+        if (side === "front") {
+          points(canvas2, [[3, 1], [6, 1]], "emblem");
+          points(canvas2, [[4, 1], [5, 1]], "accent");
+        } else if (side === "side") {
+          points(canvas2, [[5, 1], [6, 1]], "emblem");
+          canvas2.set(7, 1, "accent");
+        }
+        return;
+      case "topHat":
+        if (side === "side") {
+          canvas2.rect(3, -2, 4, 1, "mask");
+          canvas2.rect(3, -1, 4, 1, "accent");
+          canvas2.rect(2, 0, 7, 1, "mask");
+        } else {
+          canvas2.rect(3, -2, 4, 1, "mask");
+          canvas2.rect(3, -1, 4, 1, "accent");
+          canvas2.rect(2, 0, 6, 1, "mask");
+        }
+        return;
+      case "visor":
+        if (side === "front") {
+          canvas2.rect(3, 0, 4, 1, "mask");
+          canvas2.rect(5, 1, 3, 5, "mask");
+          canvas2.set(6, 6, "mask");
+          canvas2.set(6, 4, "accent");
+          canvas2.set(7, 3, "maskShade");
+        } else if (side === "back") {
+          canvas2.rect(3, 0, 4, 1, "mask");
+          canvas2.rect(2, 1, 6, 4, "mask");
+          canvas2.rect(2, 3, 3, 1, "maskShade");
+        } else {
+          canvas2.rect(3, 0, 4, 1, "mask");
+          canvas2.rect(3, 1, 2, 3, "mask");
+        }
+        return;
+    }
+  }
+  function drawCowl(canvas2, kind, side) {
+    const eye = kind === "hawkHelmet" ? "eye" : "lens";
+    if (side === "front") {
+      canvas2.rect(3, 0, 4, 1, "mask");
+      canvas2.rect(2, 1, 6, 3, "mask");
+      points(canvas2, [[2, 4], [4, 4], [5, 4], [7, 4], [2, 5], [7, 5]], "mask");
+      points(canvas2, [[3, 4], [6, 4]], eye);
+      if (kind === "fullCowl") {
+        canvas2.rect(3, 5, 4, 1, "mask");
+        canvas2.rect(3, 6, 4, 1, "maskShade");
+      }
+      if (kind === "hawkHelmet") {
+        points(canvas2, [[4, 5], [5, 5]], "mask");
+      }
+    } else if (side === "back") {
+      canvas2.rect(3, 0, 4, 1, "mask");
+      canvas2.rect(2, 1, 6, 5, "mask");
+      canvas2.rect(3, 6, 4, 1, "mask");
+    } else {
+      canvas2.rect(3, 0, 4, 1, "mask");
+      canvas2.rect(3, 1, 5, 3, "mask");
+      points(canvas2, [[3, 4], [4, 4], [5, 4], [7, 4], [3, 5], [4, 5]], "mask");
+      canvas2.set(6, 4, eye);
+      if (kind === "batCowl" || kind === "fullCowl" || kind === "hawkHelmet") {
+        canvas2.set(8, 4, "mask");
+      }
+      if (kind === "fullCowl") {
+        canvas2.rect(5, 5, 3, 1, "mask");
+        canvas2.rect(4, 6, 3, 1, "maskShade");
+      }
+    }
+    switch (kind) {
+      case "batCowl":
+        if (side === "side") {
+          canvas2.set(4, -1, "mask");
+        } else {
+          points(canvas2, [[2, 0], [7, 0], [2, -1], [7, -1]], "mask");
+        }
+        return;
+      case "speedCowl":
+        if (side === "side") {
+          points(canvas2, [[4, 3], [3, 2], [2, 1]], "emblem");
+        } else {
+          points(canvas2, [[1, 3], [8, 3], [0, 2], [9, 2]], "emblem");
+        }
+        return;
+      case "hawkHelmet":
+        if (side === "side") {
+          points(canvas2, [[4, 3], [3, 2], [2, 1], [2, 0]], "mask");
+        } else {
+          points(canvas2, [[1, 3], [8, 3], [1, 2], [8, 2], [0, 1], [9, 1], [0, 0], [9, 0]], "mask");
+        }
+        return;
+      case "fullCowl":
+        return;
+    }
+  }
+
   // src/pixelRaces.ts
   var RACE_IDS = [
     "human",
@@ -2877,22 +3635,22 @@
     "dragonkin",
     "ogre"
   ];
-  var HUMAN_SKINS = ["#F9D4B4", "#EDB98A", "#D08B5B", "#AE5D29", "#8D4A28", "#614335"];
-  var HUMAN_HAIRS = ["#2C1B12", "#5A3825", "#A0522D", "#D9A441", "#E8D9A0", "#B8B8B8", "#E2504B", "#2E2E2E"];
+  var HUMAN_SKINS2 = ["#F9D4B4", "#EDB98A", "#D08B5B", "#AE5D29", "#8D4A28", "#614335"];
+  var HUMAN_HAIRS2 = ["#2C1B12", "#5A3825", "#A0522D", "#D9A441", "#E8D9A0", "#B8B8B8", "#E2504B", "#2E2E2E"];
   var BALD = ["bald"];
   var HATLESS = ["cap", "headphones"];
   var BEARDLESS = ["beard", "fullBeard"];
   var IVORY = "#F2EAD3";
   var BONE = "#E8DCC0";
-  var GOLD = "#E8B931";
+  var GOLD2 = "#E8B931";
   var DARK = "#1A1A22";
-  function both(canvas2, points2, key) {
-    for (const [x, y] of points2) {
+  function both(canvas2, points3, key) {
+    for (const [x, y] of points3) {
       canvas2.set(x, y, key);
       canvas2.set(9 - x, y, key);
     }
   }
-  function points(canvas2, list, key) {
+  function points2(canvas2, list, key) {
     for (const [x, y] of list) {
       canvas2.set(x, y, key);
     }
@@ -2905,7 +3663,7 @@
   }
   function pointedEars(canvas2, view) {
     if (view.side === "side") {
-      points(canvas2, [[4, 3], [3, 2], [2, 1]], "skin");
+      points2(canvas2, [[4, 3], [3, 2], [2, 1]], "skin");
       canvas2.set(4, 4, "skinShade");
       return;
     }
@@ -2913,7 +3671,7 @@
   }
   function topEars(canvas2, view, tall, inner) {
     if (view.side === "side") {
-      points(canvas2, [[4, 0], [5, 0], [4, -1]], "skin");
+      points2(canvas2, [[4, 0], [5, 0], [4, -1]], "skin");
       if (tall) {
         canvas2.set(4, -2, "skin");
       }
@@ -2948,17 +3706,17 @@
   function tail(canvas2, view, key, tip) {
     const swing = sway(view);
     if (view.side === "side") {
-      points(canvas2, [[2, 11], [1, 12], [0, 12 + swing]], key);
+      points2(canvas2, [[2, 11], [1, 12], [0, 12 + swing]], key);
       if (tip !== void 0) {
         canvas2.set(0, 13 + swing, tip);
       }
     } else if (view.side === "back") {
-      points(canvas2, [[5, 12], [6, 13], [7 + swing, 14]], key);
+      points2(canvas2, [[5, 12], [6, 13], [7 + swing, 14]], key);
       if (tip !== void 0) {
         canvas2.set(8 + swing, 14, tip);
       }
     } else {
-      points(canvas2, [[9, 11 + swing], [9, 10 + swing]], key);
+      points2(canvas2, [[9, 11 + swing], [9, 10 + swing]], key);
       if (tip !== void 0) {
         canvas2.set(9, 9 + swing, tip);
       }
@@ -2973,7 +3731,7 @@
       both(canvas2, [[0, 4]], edge);
     } else {
       canvas2.rect(1, 6, 2, 5, membrane);
-      points(canvas2, [[2, 5], [1, 5], [0, 7]], edge);
+      points2(canvas2, [[2, 5], [1, 5], [0, 7]], edge);
     }
   }
   function centaurBody(canvas2, view) {
@@ -2986,8 +3744,8 @@
       if (view.seated) {
         canvas2.rect(1, 11, 7, 3, "markA");
         canvas2.rect(1, 14, 7, 1, "markAShade");
-        points(canvas2, [[2, 15], [3, 15], [6, 15], [7, 15]], "markB");
-        points(canvas2, [[0, 11], [0, 12], [0, 13]], "hair");
+        points2(canvas2, [[2, 15], [3, 15], [6, 15], [7, 15]], "markB");
+        points2(canvas2, [[0, 11], [0, 12], [0, 13]], "hair");
         return;
       }
       canvas2.rect(1, 11, 8, 2, "markA");
@@ -3001,7 +3759,7 @@
       canvas2.set(back + 1, 14, "markA");
       canvas2.rect(front - 1, 15, 2, 1, "markB");
       canvas2.rect(back, 15, 2, 1, "markB");
-      points(canvas2, [[0, 11], [0, 12], [0, 13], [0, 14 - Math.abs(swing)]], "hair");
+      points2(canvas2, [[0, 11], [0, 12], [0, 13], [0, 14 - Math.abs(swing)]], "hair");
       if (hand) {
         canvas2.set(5, 10, "skin");
       }
@@ -3023,7 +3781,7 @@
       canvas2.rect(6, rightUp ? 14 : 15, 2, 1, "markB");
     }
     if (view.side === "back") {
-      points(canvas2, [[4, 11], [4, 12], [5, 12], [4, 13], [5, 13], [5, 14 + Math.abs(swing)]], "hair");
+      points2(canvas2, [[4, 11], [4, 12], [5, 12], [4, 13], [5, 13], [5, 14 + Math.abs(swing)]], "hair");
     }
   }
   function nagaBody(canvas2, view) {
@@ -3034,7 +3792,7 @@
       canvas2.rect(4, 13, 4, 1, "markA");
       canvas2.rect(3 + swing, 14, 6, 1, "markA");
       canvas2.rect(1 - swing, 15, 8, 1, "markAShade");
-      points(canvas2, [[6, 12], [7, 13]], "markB");
+      points2(canvas2, [[6, 12], [7, 13]], "markB");
       canvas2.set(0, 15 - (swing === 0 ? 0 : 1), "markAShade");
       return;
     }
@@ -3056,7 +3814,7 @@
       canvas2.rect(3, 12, 4, 1, "markA");
       canvas2.rect(4, 13, 3, 1, "markA");
       canvas2.rect(5, 14, 3, 1, "markAShade");
-      points(canvas2, [[8, 13 + swing], [8, 14], [9, 15], [8, 15], [7, 15]], "markB");
+      points2(canvas2, [[8, 13 + swing], [8, 14], [9, 15], [8, 15], [7, 15]], "markB");
       return;
     }
     canvas2.rect(2, 12, 6, 1, "markA");
@@ -3149,9 +3907,9 @@
       size: "short",
       draw: (canvas2, view) => {
         if (view.side === "side") {
-          points(canvas2, [[3, 3], [2, 2], [1, 1]], "skin");
+          points2(canvas2, [[3, 3], [2, 2], [1, 1]], "skin");
           canvas2.set(2, 3, "skinShade");
-          points(canvas2, [[8, 4], [9, 5], [8, 5]], "skin");
+          points2(canvas2, [[8, 4], [9, 5], [8, 5]], "skin");
           return;
         }
         both(canvas2, [[1, 2], [1, 3], [0, 2], [0, 1]], "skin");
@@ -3183,7 +3941,7 @@
       hairStyles: ["bald", "short", "long", "bun"],
       beard: true,
       size: "short",
-      marks: [[GOLD], [GOLD], [GOLD]],
+      marks: [[GOLD2], [GOLD2], [GOLD2]],
       draw: (canvas2, view) => {
         if (view.side === "front") {
           canvas2.set(4, 7, "markA");
@@ -3203,7 +3961,7 @@
           canvas2.rect(2, 0, 6, 1, "skin");
           canvas2.rect(2, 1, 1, 3, "skin");
           canvas2.set(8, 4, null);
-          points(canvas2, [[6, 3], [7, 3], [7, 4]], "markA");
+          points2(canvas2, [[6, 3], [7, 3], [7, 4]], "markA");
           canvas2.set(6, 4, "skin");
           canvas2.set(4, 6, null);
           return;
@@ -3231,9 +3989,9 @@
       blocks: ["cap", ...BEARDLESS],
       draw: (canvas2, view) => {
         if (view.side === "side") {
-          points(canvas2, [[5, 0], [6, -1]], "markA");
+          points2(canvas2, [[5, 0], [6, -1]], "markA");
           canvas2.set(7, -2, "markB");
-          points(canvas2, [[4, 0], [3, -1]], "markA");
+          points2(canvas2, [[4, 0], [3, -1]], "markA");
           canvas2.set(3, -2, "markB");
           return;
         }
@@ -3255,7 +4013,7 @@
       blocks: ["cap"],
       draw: (canvas2, view) => {
         if (view.side === "side") {
-          points(canvas2, [[5, 0], [5, -1], [4, -2]], "markA");
+          points2(canvas2, [[5, 0], [5, -1], [4, -2]], "markA");
         } else {
           both(canvas2, [[2, 0], [1, -1], [2, -2]], "markA");
         }
@@ -3272,7 +4030,7 @@
       marks: [["#2A0F17", "#1A1A22"], ["#FFFFFF"], ["#8E1B2B"]],
       draw: (canvas2, view) => {
         if (view.side === "side") {
-          points(canvas2, [[2, 5], [2, 6], [3, 6], [2, 7]], "markA");
+          points2(canvas2, [[2, 5], [2, 6], [3, 6], [2, 7]], "markA");
           canvas2.set(7, 6, "markB");
           return;
         }
@@ -3342,9 +4100,9 @@
       size: "big",
       draw: (canvas2, view) => {
         if (view.side === "side") {
-          points(canvas2, [[8, 4], [9, 4], [8, 5], [9, 5]], "skinShade");
+          points2(canvas2, [[8, 4], [9, 4], [8, 5], [9, 5]], "skinShade");
           canvas2.set(7, 6, "markA");
-          points(canvas2, [[3, 3], [2, 2]], "skin");
+          points2(canvas2, [[3, 3], [2, 2]], "skin");
           return;
         }
         both(canvas2, [[1, 3], [0, 2]], "skin");
@@ -3407,12 +4165,12 @@
       blocks: ["cap"],
       draw: (canvas2, view) => {
         if (view.side === "side") {
-          points(canvas2, [[4, -1], [5, -1], [6, -1], [7, 0], [3, -1]], "hair");
-          points(canvas2, [[5, -2], [6, -2], [8, 0]], "markA");
+          points2(canvas2, [[4, -1], [5, -1], [6, -1], [7, 0], [3, -1]], "hair");
+          points2(canvas2, [[5, -2], [6, -2], [8, 0]], "markA");
           return;
         }
-        points(canvas2, [[4, -1], [5, -1], [6, -1], [7, -1], [8, 0], [8, 1]], "hair");
-        points(canvas2, [[5, -2], [6, -2], [7, -2], [9, 0]], "markA");
+        points2(canvas2, [[4, -1], [5, -1], [6, -1], [7, -1], [8, 0], [8, 1]], "hair");
+        points2(canvas2, [[5, -2], [6, -2], [7, -2], [9, 0]], "markA");
         if (view.side === "front") {
           canvas2.set(2, 7, "markB");
         }
@@ -3429,17 +4187,17 @@
       draw: (canvas2, view) => {
         if (view.side === "side") {
           snout(canvas2, view, "skin", "markC");
-          points(canvas2, [[3, 0], [5, 0], [2, 2], [2, 4]], "markA");
+          points2(canvas2, [[3, 0], [5, 0], [2, 2], [2, 4]], "markA");
           canvas2.set(8, 5, "markB");
           canvas2.set(9, 5, "markB");
         } else {
-          points(canvas2, [[4, 0], [5, 0], [4, -1]], "markA");
+          points2(canvas2, [[4, 0], [5, 0], [4, -1]], "markA");
           if (view.side === "front") {
             canvas2.rect(3, 5, 4, 2, "markB");
-            points(canvas2, [[4, 5], [5, 5]], "skinShade");
-            points(canvas2, [[3, 2], [6, 2]], "skinShade");
+            points2(canvas2, [[4, 5], [5, 5]], "skinShade");
+            points2(canvas2, [[3, 2], [6, 2]], "skinShade");
           } else {
-            points(canvas2, [[4, 2], [5, 4], [4, 6]], "markA");
+            points2(canvas2, [[4, 2], [5, 4], [4, 6]], "markA");
           }
         }
         tail(canvas2, view, "skinShade");
@@ -3460,7 +4218,7 @@
           both(canvas2, [[1, 5], [0, 4]], "markB");
           canvas2.set(4, 5, "markC");
         } else if (view.side === "side") {
-          points(canvas2, [[9, 5], [8, 5]], "markB");
+          points2(canvas2, [[9, 5], [8, 5]], "markB");
           canvas2.set(8, 4, "markC");
         }
         tail(canvas2, view, "skin", "skinShade");
@@ -3487,12 +4245,12 @@
       skins: ["#6B4E3D", "#4A3528", "#8B6E4E", "#2E2E2E", "#A0703A"],
       hairStyles: BALD,
       eyes: ["#1A1A2E", "#C0392B"],
-      marks: [[BONE], ["#C9A68A", "#B8957A"], [GOLD]],
+      marks: [[BONE], ["#C9A68A", "#B8957A"], [GOLD2]],
       blocks: [...HATLESS, ...BEARDLESS],
       size: "big",
       draw: (canvas2, view) => {
         if (view.side === "side") {
-          points(canvas2, [[4, 1], [5, 0], [6, -1], [7, -1]], "markA");
+          points2(canvas2, [[4, 1], [5, 0], [6, -1], [7, -1]], "markA");
           canvas2.rect(8, 4, 2, 2, "markB");
           canvas2.set(9, 4, DARK_KEY);
           canvas2.set(9, 6, "markC");
@@ -3521,14 +4279,14 @@
           canvas2.set(8, 4, null);
           canvas2.set(7, 4, "markA");
           canvas2.set(6, 4, "skin");
-          points(canvas2, [[5, 0], [5, -1]], "markB");
+          points2(canvas2, [[5, 0], [5, -1]], "markB");
           canvas2.set(5, -2, "markC");
           canvas2.set(4, 3, "skinShade");
           return;
         }
         canvas2.set(2, 6, "skin");
         canvas2.set(7, 6, "skin");
-        points(canvas2, [[4, 0], [4, -1]], "markB");
+        points2(canvas2, [[4, 0], [4, -1]], "markB");
         canvas2.set(4, -2, "markC");
         both(canvas2, [[1, 3], [1, 4]], "markB");
         if (view.side === "front") {
@@ -3544,7 +4302,7 @@
       id: "cyclops",
       label: "Cyclops",
       skins: ["#9BB6D6", "#D08B5B", "#EDB98A", "#8DA77A", "#B88A6A"],
-      hairs: HUMAN_HAIRS,
+      hairs: HUMAN_HAIRS2,
       hairStyles: ["bald", "short", "curly", "mohawk"],
       marks: [["#FFFFFF"], ["#1A1A2E"], ["#4C6EF5", "#4CB944", "#A0522D"]],
       blocks: ["glasses"],
@@ -3578,14 +4336,14 @@
           canvas2.rect(2, 0, 6, 1, "skin");
           canvas2.rect(2, 1, 1, 3, "skin");
           canvas2.set(8, 4, null);
-          points(canvas2, [[7, 5], [7, 6], [7, 7], [6, 6], [6, 8], [8, 6]], "markA");
+          points2(canvas2, [[7, 5], [7, 6], [7, 7], [6, 6], [6, 8], [8, 6]], "markA");
           return;
         }
         canvas2.rect(3, -1, 4, 1, "skin");
         canvas2.rect(2, 0, 6, 1, "skin");
         both(canvas2, [[1, 1], [1, 2]], "skin");
         if (view.side === "front") {
-          points(canvas2, [[3, 6], [4, 6], [5, 6], [6, 6], [3, 7], [5, 7], [4, 8], [6, 8], [3, 9]], "markA");
+          points2(canvas2, [[3, 6], [4, 6], [5, 6], [6, 6], [3, 7], [5, 7], [4, 8], [6, 8], [3, 9]], "markA");
           canvas2.set(4, 7, "markC");
           canvas2.set(6, 7, "markC");
         }
@@ -3607,7 +4365,7 @@
           canvas2.set(0, 2, null);
           canvas2.set(9, 2, null);
         }
-        points(canvas2, [[3, -1], [7, 0], [1, 1], [5, 1]], "markB");
+        points2(canvas2, [[3, -1], [7, 0], [1, 1], [5, 1]], "markB");
       }
     },
     {
@@ -3623,12 +4381,12 @@
         if (view.side === "side") {
           canvas2.set(6, 4, "markA");
           canvas2.set(3, 6, "skin");
-          points(canvas2, [[4, 2], [5, 3]], "markB");
+          points2(canvas2, [[4, 2], [5, 3]], "markB");
           return;
         }
         canvas2.set(2, 6, "skinShade");
         canvas2.set(7, 6, "skinShade");
-        points(canvas2, [[4, 1], [5, 2], [4, 3]], "markB");
+        points2(canvas2, [[4, 1], [5, 2], [4, 3]], "markB");
         if (view.side === "front") {
           both(canvas2, [[3, 4]], "markA");
           canvas2.rect(3, 6, 4, 1, "markB");
@@ -3679,12 +4437,12 @@
       blocks: ["cap"],
       sleeveless: true,
       draw: (canvas2, view) => {
-        points(canvas2, [[3, -1], [5, -1], [7, -1], [4, -2]], "hair");
-        points(canvas2, [[5, -2], [3, 0]], "markB");
+        points2(canvas2, [[3, -1], [5, -1], [7, -1], [4, -2]], "hair");
+        points2(canvas2, [[5, -2], [3, 0]], "markB");
         if (view.side === "front") {
-          points(canvas2, [[2, 5], [7, 3]], "markA");
+          points2(canvas2, [[2, 5], [7, 3]], "markA");
         } else if (view.side === "side") {
-          points(canvas2, [[5, 5]], "markA");
+          points2(canvas2, [[5, 5]], "markA");
         }
       }
     },
@@ -3694,7 +4452,7 @@
       skins: ["#1E1E24", "#2A2A30", "#3A2E24"],
       hairStyles: BALD,
       eyes: ["#F2C94C", "#7CF2E0"],
-      marks: [[GOLD], ["#14141A"], ["#2E86AB", "#C0392B"]],
+      marks: [[GOLD2], ["#14141A"], ["#2E86AB", "#C0392B"]],
       blocks: [...HATLESS, ...BEARDLESS],
       draw: (canvas2, view) => {
         topEars(canvas2, view, true, view.side === "front" ? "markA" : void 0);
@@ -3713,7 +4471,7 @@
     {
       id: "harpy",
       label: "Harpy",
-      hairs: HUMAN_HAIRS,
+      hairs: HUMAN_HAIRS2,
       hairStyles: ["long", "bob", "curly", "spiky"],
       eyes: ["#F2A93B", "#1A1A2E"],
       marks: [["#8B5A2B", "#5A5A5A", "#C0392B", "#2E86AB", "#E8E0D0"], ["#F2B233"], ["#D9952A"]],
@@ -3722,12 +4480,12 @@
         canvas2.recolor("sleeve", "markA");
         canvas2.recolor("sleeveShade", "markAShade");
         canvas2.recolor("shoes", "markB");
-        points(canvas2, [[4, -1], [5, -2], [6, -1]], "markA");
+        points2(canvas2, [[4, -1], [5, -2], [6, -1]], "markA");
         if (view.side === "side") {
           canvas2.set(8, 4, "markB");
           canvas2.set(8, 5, "markC");
           canvas2.set(9, 5, "markB");
-          points(canvas2, [[3, 9], [3, 10]], "markA");
+          points2(canvas2, [[3, 9], [3, 10]], "markA");
           return;
         }
         both(canvas2, [[0, 8], [0, 9], [0, 10]], "markA");
@@ -3740,7 +4498,7 @@
     {
       id: "centaur",
       label: "Centaur",
-      hairs: HUMAN_HAIRS,
+      hairs: HUMAN_HAIRS2,
       hairStyles: ["long", "long", "short", "bun", "curly"],
       marks: [["#8B5A2B", "#5A3825", "#C9A27A", "#2E2E2E", "#E8E4D8", "#A0522D"], ["#2B2020"], [IVORY]],
       draw: centaurBody
@@ -3749,7 +4507,7 @@
       id: "naga",
       label: "Naga",
       skins: ["#7FA35A", "#5E8C61", "#D08B5B", "#C9B07A", "#EDB98A"],
-      hairs: HUMAN_HAIRS,
+      hairs: HUMAN_HAIRS2,
       hairStyles: ["long", "bob", "bun", "bald"],
       eyes: ["#E8C12A"],
       marks: [["#4E8A3A", "#3A7A6A", "#8A6A2A", "#7A3A8A"], ["#E8D9A0", "#D9C08A"], [DARK]],
@@ -3758,7 +4516,7 @@
     {
       id: "merfolk",
       label: "Merfolk",
-      skins: [...HUMAN_SKINS, "#9BD3E0"],
+      skins: [...HUMAN_SKINS2, "#9BD3E0"],
       hairs: ["#E2504B", "#2E86AB", "#12B886", "#F2E28F", "#7C5CE0", "#2C1B12"],
       hairStyles: ["long", "long", "curly", "bob"],
       marks: [["#2EC4B6", "#3A86FF", "#8338EC", "#FF6B9A"], ["#A0F0E8", "#BFD7FF", "#E0C3FF", "#FFC2D4"], ["#FFFFFF"]],
@@ -3774,7 +4532,7 @@
       draw: (canvas2, view) => {
         satyrLegs(canvas2, view);
         if (view.side === "side") {
-          points(canvas2, [[5, 0], [4, -1]], "markC");
+          points2(canvas2, [[5, 0], [4, -1]], "markC");
         } else {
           both(canvas2, [[3, 0], [2, -1]], "markC");
         }
@@ -3791,10 +4549,10 @@
       draw: (canvas2, view) => {
         wings(canvas2, view, "markB", "markA");
         if (view.side === "side") {
-          points(canvas2, [[3, 1], [2, 0], [1, -1]], "markA");
+          points2(canvas2, [[3, 1], [2, 0], [1, -1]], "markA");
           canvas2.set(9, 4, "skin");
           canvas2.set(8, 5, "skin");
-          points(canvas2, [[5, 8], [5, 9]], "markC");
+          points2(canvas2, [[5, 8], [5, 9]], "markC");
         } else {
           both(canvas2, [[2, 1], [2, 0], [1, -1]], "markA");
           if (view.side === "front") {
@@ -3950,7 +4708,8 @@
     const marks = spec.marks ?? [["#FFFFFF"], ["#FFFFFF"], ["#FFFFFF"]];
     return [pick5(marks[0]), pick5(marks[1]), pick5(marks[2])];
   }
-  function pixelGuyFrame(look, pose, facing, frame) {
+  function pixelGuyFrame(base2, pose, facing, frame) {
+    const look = wornLook(base2);
     const step = (Math.floor(frame) % POSE_FRAMES[pose] + POSE_FRAMES[pose]) % POSE_FRAMES[pose];
     const race = raceSpec(look.race);
     const side = facing === "left" || facing === "right";
@@ -3974,8 +4733,16 @@
     }
     return outlined(colorize(canvas2, look));
   }
+  function wornLook(look) {
+    const hero = heroSpec(look.hero);
+    return hero === void 0 ? look : costumed(look, hero);
+  }
   function drawRace(canvas2, look, race, pose, step, side) {
     race.draw?.(canvas2, { side, pose, step, seated: isSeatedPose(pose), hairStyle: look.hairStyle });
+    const hero = heroSpec(look.hero);
+    if (hero !== void 0) {
+      drawHero(canvas2, hero, { side, pose, step, seated: isSeatedPose(pose) });
+    }
   }
   function shortened(canvas2) {
     const result = new Canvas();
@@ -4532,6 +5299,7 @@
   }
   function colorize(canvas2, look) {
     const [markA, markB, markC] = look.marks ?? defaultMarks(raceSpec(look.race));
+    const hero = heroColors(heroSpec(look.hero));
     const colors = {
       skin: look.skin,
       skinShade: shadeHex(look.skin, 0.82),
@@ -4556,7 +5324,19 @@
       markB,
       markC,
       tie: look.tie ?? MOUTH,
-      tieShade: shadeHex(look.tie ?? MOUTH, 0.7)
+      tieShade: shadeHex(look.tie ?? MOUTH, 0.7),
+      cape: hero.cape,
+      capeShade: shadeHex(hero.cape, 0.75),
+      emblem: hero.emblem,
+      accent: hero.accent,
+      mask: hero.mask,
+      maskShade: shadeHex(hero.mask, 0.78),
+      belt: hero.belt,
+      briefs: hero.briefs,
+      boot: hero.boot,
+      glove: hero.glove,
+      lens: hero.lens,
+      gem: hero.gem
     };
     return canvas2.cells.map((row) => row.map((key) => key === null ? null : colors[key]));
   }
@@ -9654,6 +10434,21 @@
     return { off: 0, rare: 0.35, normal: 1, often: 2 }[frequency];
   }
 
+  // src/heroRoster.ts
+  function preferredHero(seed, held = /* @__PURE__ */ new Set()) {
+    const start = hashSeed(`${seedWithoutRace(seed)}|hero`) % HERO_IDS.length;
+    for (let offset = 0; offset < HERO_IDS.length; offset++) {
+      const hero = HERO_IDS[(start + offset) % HERO_IDS.length];
+      if (!held.has(hero)) {
+        return hero;
+      }
+    }
+    return HERO_IDS[start];
+  }
+  function suitedUp(look, hero) {
+    return look.hero !== void 0 || hero === void 0 ? look : { ...look, hero };
+  }
+
   // src/deskStyles.ts
   var DESK_STYLES = {
     standard: { id: "standard", decor: "mug" },
@@ -10841,9 +11636,9 @@
     rect2(left + 3, Math.round(floorY) + 2, width2 - 6, 1, color);
     context2.globalAlpha = 1;
   }
-  function drawFlierTrail(rect2, context2, points2, color) {
-    points2.forEach((point, index) => {
-      const fade = 1 - index / points2.length;
+  function drawFlierTrail(rect2, context2, points3, color) {
+    points3.forEach((point, index) => {
+      const fade = 1 - index / points3.length;
       context2.globalAlpha = 0.8 * fade;
       const size = fade > 0.6 ? 2 : 1;
       rect2(Math.round(point.x - size / 2), Math.round(point.y - size / 2), size, size, color);
@@ -10955,6 +11750,7 @@
     const blocked = new Set(spec.blocks ?? []);
     return {
       races: RACES.map((race) => ({ id: race.id, label: race.label })),
+      heroes: [{ id: "none", label: "None" }, ...HEROES.map((hero) => ({ id: hero.id, label: hero.label }))],
       skins: unique([spec.skins, look.race === void 0 ? LOOK_PALETTES.skins : void 0]),
       hairs: unique([spec.hairs, LOOK_PALETTES.hairs]),
       hairStyles: spec.hairStyles ?? LOOK_PALETTES.hairStyles,
@@ -11003,6 +11799,15 @@
       flipFlops: random2() < 0.15
     };
   }
+  function changeHero(look, hero) {
+    const next = { ...look };
+    if (hero === "none") {
+      delete next.hero;
+    } else {
+      next.hero = hero;
+    }
+    return next;
+  }
 
   // src/officeView/maker.ts
   var open;
@@ -11035,7 +11840,7 @@
     const fields = element("div", "maker-fields");
     body.append(preview, fields);
     const actions = element("div", "maker-actions");
-    const randomize = button("Randomize", () => update(randomLook(Math.random)));
+    const randomize = button("Randomize", () => update(changeHero(randomLook(Math.random), look.hero ?? "none")));
     const cancel = button("Cancel", () => closeMaker(void 0));
     const save = button("Save", () => closeMaker(look));
     save.classList.add("primary");
@@ -11092,6 +11897,17 @@
     }
     race.addEventListener("change", () => update(changeRace(look, race.value)));
     fields.append(section("Race", race));
+    const hero = document.createElement("select");
+    hero.className = "maker-select";
+    for (const option of options.heroes) {
+      const item = document.createElement("option");
+      item.value = option.id;
+      item.textContent = option.label;
+      item.selected = option.id === (look.hero ?? "none");
+      hero.append(item);
+    }
+    hero.addEventListener("change", () => update(changeHero(look, hero.value)));
+    fields.append(section("Hero", hero));
     fields.append(section("Skin", swatches(options.skins, look.skin, (skin) => set({ skin }))));
     fields.append(section(
       "Hair",
@@ -14384,6 +15200,9 @@
   var random = Math.random;
   var crittersOn = true;
   var racesOn = true;
+  var allDC = false;
+  var heroesKey = "";
+  var roomHeroes = /* @__PURE__ */ new Map();
   var critterRun;
   var critterWatchers = /* @__PURE__ */ new Set();
   var nextCritterAt = 5;
@@ -14559,6 +15378,14 @@
           lookCache.delete(key);
         }
       }
+      spriteCache.clear();
+    }
+    const nextHeroes = data.allDC === true && data.heroes !== null && typeof data.heroes === "object" ? data.heroes : void 0;
+    const nextHeroesKey = nextHeroes === void 0 ? "" : JSON.stringify(nextHeroes);
+    if (nextHeroesKey !== heroesKey) {
+      heroesKey = nextHeroesKey;
+      roomHeroes = new Map(Object.entries(nextHeroes ?? {}).filter((entry) => isHeroId(entry[1])));
+      allDC = nextHeroes !== void 0;
       spriteCache.clear();
     }
     dayNightOn = data.dayNight !== false;
@@ -14904,6 +15731,18 @@
     }
   }
   var CREW_UNIFORM = { shirt: "#F28C28", pants: "#2F3E55", shoes: "#3A2B26", accessory: "cap", accessoryColor: "#E8B931" };
+  function suitedLook(seed, look) {
+    if (!allDC) {
+      return look;
+    }
+    if (seed.startsWith("you|")) {
+      return suitedUp(look, roomHeroes.get("you"));
+    }
+    if (seed.startsWith("visitor|")) {
+      return suitedUp(look, preferredHero(seed, new Set(roomHeroes.values())));
+    }
+    return suitedUp(look, roomHeroes.get(seed));
+  }
   function lookOf(seed) {
     let look = lookCache.get(seed);
     if (look === void 0) {
@@ -14925,7 +15764,8 @@
     if (cached !== void 0) {
       return cached;
     }
-    const look = variant === void 0 ? lookOf(seed) : variantLook(lookOf(seed), variant);
+    const worn = suitedLook(seed, lookOf(seed));
+    const look = variant === void 0 ? worn : variantLook(worn, variant);
     const image = document.createElement("canvas");
     image.width = FRAME_WIDTH;
     image.height = FRAME_HEIGHT;
@@ -16794,12 +17634,12 @@
         return;
       }
       if (spec.trail !== void 0) {
-        const points2 = [];
+        const points3 = [];
         for (let step = 1; step <= 10; step++) {
           const back = flierPoses(current, seconds - step * 0.035)[index];
-          points2.push({ x: back.x - back.facing * (spec.width / 2 - 1), y: back.y + Math.sin(seconds * 20 + step) * 0.6 });
+          points3.push({ x: back.x - back.facing * (spec.width / 2 - 1), y: back.y + Math.sin(seconds * 20 + step) * 0.6 });
         }
-        drawFlierTrail(rect, context, points2, spec.trail);
+        drawFlierTrail(rect, context, points3, spec.trail);
       }
       drawFlier(rect, context, pose);
     });

@@ -3,6 +3,7 @@
 
 import { Accessory, HairStyle, LOOK_PALETTES, lookWithRace, PixelGuyLook, pixelGuyLook } from "./pixelGuy";
 import { RACES, raceSpec, RaceId } from "./pixelRaces";
+import { HEROES, HeroId } from "./pixelHeroes";
 
 export const EYE_COLORS = ["#1A1A2E", "#3D8BFD", "#4CAF50", "#8D5524", "#7E57C2", "#E53935", "#F2C94C", "#9E9E9E"];
 export const MARK_COLORS = ["#FFFFFF", "#1A1A22", "#E8B931", "#C0392B", "#2E86AB", "#4CB944", "#7950F2", "#F06595"];
@@ -18,6 +19,8 @@ export const ACCESSORY_LABELS: Record<Accessory, string> = {
 
 export interface MakerOptions {
   races: readonly { id: RaceId; label: string }[];
+  // The DC hero skins, None first.
+  heroes: readonly { id: HeroId | "none"; label: string }[];
   skins: readonly string[];
   hairs: readonly string[];
   hairStyles: readonly HairStyle[];
@@ -42,6 +45,7 @@ export function makerOptions(look: PixelGuyLook): MakerOptions {
   const blocked = new Set<Accessory>(spec.blocks ?? []);
   return {
     races: RACES.map((race) => ({ id: race.id, label: race.label })),
+    heroes: [{ id: "none", label: "None" }, ...HEROES.map((hero) => ({ id: hero.id, label: hero.label }))],
     skins: unique([spec.skins, look.race === undefined ? LOOK_PALETTES.skins : undefined]),
     hairs: unique([spec.hairs, LOOK_PALETTES.hairs]),
     hairStyles: spec.hairStyles ?? LOOK_PALETTES.hairStyles,
@@ -94,4 +98,15 @@ export function randomLook(random: () => number): PixelGuyLook {
     shorts: random() < 0.3,
     flipFlops: random() < 0.15,
   };
+}
+
+// Puts on a hero's costume, or takes it off with "none". The look underneath stays as it was.
+export function changeHero(look: PixelGuyLook, hero: HeroId | "none"): PixelGuyLook {
+  const next = { ...look };
+  if (hero === "none") {
+    delete next.hero;
+  } else {
+    next.hero = hero;
+  }
+  return next;
 }

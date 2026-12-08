@@ -2,13 +2,15 @@ import * as vscode from "vscode";
 import { agentsFromHost, lineFromHost, youStatusFromHost } from "./apiAgents";
 import { OfficeDirector } from "./officeDirector";
 import { isEventKind } from "./officeEvents";
-import { OfficePanelProvider } from "./officePanel";
+import { allDCOn, OfficePanelProvider } from "./officePanel";
 import { isPerformanceKind } from "./officePerformances";
 import { isInvasionKind } from "./officeInvasions";
 import { isGatheringKind } from "./officeGatherings";
 import type { OfficeLook, OfficeSimulationApi } from "./officeSimulationApi";
 import { VISITOR_KINDS } from "./officeVisitors";
 import { pixelGuyLook, portraitSvg, raceOfSeed, readLook } from "./pixelGuy";
+import { suitedUp } from "./heroRoster";
+import { HEROES } from "./pixelHeroes";
 import { isRaceId, RACES, seedWithRace } from "./pixelRaces";
 import type { YourGuy } from "./yourGuy";
 
@@ -62,7 +64,10 @@ export function createOfficeApi(office: OfficePanelProvider, director: OfficeDir
         office.broadcast({ type: "say", id: agentId, ...line });
       }
     },
-    lookFromSeed: (seed) => pixelGuyLook(String(seed), racesOn()),
+    lookFromSeed: (seed) => suitedUp(pixelGuyLook(String(seed), racesOn()), office.heroFor(String(seed))),
+    heroes: () => HEROES.map((hero) => ({ id: hero.id, label: hero.label })),
+    allDC: () => allDCOn(),
+    heroOfSeed: (seed) => office.heroFor(String(seed)),
     races: () => RACES.map((race) => ({ id: race.id, label: race.label })),
     seedWithRace: (seed, race) => (isRaceId(race) ? seedWithRace(String(seed), race) : String(seed)),
     raceOfSeed: (seed) => raceOfSeed(String(seed), racesOn()),
@@ -90,5 +95,6 @@ export function createOfficeApi(office: OfficePanelProvider, director: OfficeDir
     },
     onDidOpenView: openEmitter.event,
     onDidChangeYourLook: yourGuy.onDidChangeYourLook,
+    onDidChangeLooks: office.onDidChangeLooks,
   };
 }
