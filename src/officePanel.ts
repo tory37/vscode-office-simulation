@@ -14,6 +14,8 @@ import { gatheringDescription, invasionDescription, showDescription } from "./of
 import { SkyOverride, skyNow, skyToggle } from "./officeDaylight";
 import { PixelGuyLook, readLook, yourLook } from "./pixelGuy";
 import { WEATHER, WEATHER_KINDS, WeatherSetting, weatherSetting } from "./officeWeather";
+import { assignHeroes, heroFromRoster } from "./heroRoster";
+import type { HeroId } from "./pixelHeroes";
 
 export const OFFICE_PANEL_VIEW_ID = "officeSim.office";
 // True while another extension hosts the Office in its own view; the Office's own view hides.
@@ -41,6 +43,12 @@ const TALK_SETTING = "officeSim.talk";
 const ACTIVITIES_SETTING = "officeSim.activities";
 const ACTIVITY_SWAPS_SETTING = "officeSim.activitySwaps";
 const BUBBLE_LOOK_SETTING = "officeSim.bubbleLook";
+// All DC mode: every guy in the room wears a DC hero.
+export const ALL_DC_SETTING = "officeSim.allDC";
+
+export function allDCOn(): boolean {
+  return vscode.workspace.getConfiguration().get<boolean>(ALL_DC_SETTING, false) === true;
+}
 
 export interface OfficePanelDeps {
   extensionUri: vscode.Uri;
@@ -90,6 +98,11 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   readonly onDidFinishEvent = this.eventEndEmitter.event;
   // The character maker's open request: the webview it's in, the look it started from, and who's waiting.
   private makerRequest: { id: string; webview: vscode.Webview; initial: PixelGuyLook; resolve: (look: PixelGuyLook | undefined) => void } | undefined;
+  // All DC mode's heroes by seed ("you" for your guy), kept while the mode is on so nobody changes costume.
+  private heroes = new Map<string, HeroId>();
+  private readonly looksEmitter = new vscode.EventEmitter<void>();
+  // The looks seeds give changed: All DC went on or off, or a guy got his hero.
+  readonly onDidChangeLooks = this.looksEmitter.event;
   private readonly readyEmitter = new vscode.EventEmitter<vscode.Webview>();
   // A webview started and has its first state.
   readonly onDidBecomeReady = this.readyEmitter.event;
@@ -97,7 +110,11 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   constructor(private readonly deps: OfficePanelDeps) {
     this.listeners = [
       vscode.workspace.onDidChangeConfiguration((change) => {
-        if ([SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
+        if (change.affectsConfiguration(ALL_DC_SETTING)) {
+          this.heroes.clear();
+          this.looksEmitter.fire();
+        }
+        if ([ALL_DC_SETTING, SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
           this.postAll();
         }
       }),
@@ -254,6 +271,26 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     this.postAll();
   }
 
+  // A seed's hero in All DC mode, or undefined while it's off. A seed not in the room yet gets one and keeps it.
+  heroFor(seed: string): HeroId | undefined {
+    return allDCOn() ? heroFromRoster(this.heroes, seed) : undefined;
+  }
+
+  // Deals the room's heroes: your guy first, then the agents in order. Fires onDidChangeLooks when anyone's changed.
+  private roster(you: PixelGuyLook | null): Record<string, HeroId> {
+    const entries = [
+      ...(you === null ? [] : [{ seed: "you", hero: you.hero }]),
+      ...this.agents.map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
+    ];
+    const next = assignHeroes(this.heroes, entries);
+    const changed = entries.some((entry) => this.heroes.get(entry.seed) !== next.get(entry.seed));
+    this.heroes = next;
+    if (changed) {
+      this.looksEmitter.fire();
+    }
+    return Object.fromEntries(entries.map((entry) => [entry.seed, next.get(entry.seed) as HeroId]));
+  }
+
   setYouStatus(status: YouStatus): void {
     this.youStatus = status;
     this.postAll();
@@ -262,7 +299,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   dispose(): void {
     clearTimeout(this.skyTimer);
     this.listeners.forEach((listener) => listener.dispose());
-    [this.clickEmitter, this.readyEmitter, this.showStartEmitter, this.showEndEmitter, this.invasionStartEmitter, this.invasionEndEmitter, this.gatheringStartEmitter, this.gatheringEndEmitter, this.eventEndEmitter].forEach((emitter) => emitter.dispose());
+    [this.clickEmitter, this.looksEmitter, this.readyEmitter, this.showStartEmitter, this.showEndEmitter, this.invasionStartEmitter, this.invasionEndEmitter, this.gatheringStartEmitter, this.gatheringEndEmitter, this.eventEndEmitter].forEach((emitter) => emitter.dispose());
   }
 
   private handleMessage(webview: vscode.Webview, message: unknown): void {
@@ -339,6 +376,8 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     activitySwaps: string;
     bubbleLook: string;
     races: boolean;
+    allDC: boolean;
+    heroes: Record<string, HeroId> | null;
     focusedId: string | null;
     youStatus: YouStatus;
   } {
@@ -365,6 +404,8 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       activitySwaps: activitySwaps(configuration.get<unknown>(ACTIVITY_SWAPS_SETTING)),
       bubbleLook: bubbleLook(configuration.get<unknown>(BUBBLE_LOOK_SETTING)),
       races: configuration.get<boolean>(RACES_SETTING, true),
+      allDC: allDCOn(),
+      heroes: allDCOn() ? this.roster(you) : null,
       focusedId: this.focusedId ?? null,
       youStatus: this.youStatus,
     };
@@ -407,6 +448,8 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
       const sky = office.toggleSky();
       void vscode.window.setStatusBarMessage(sky === undefined ? "Office: back to the clock" : `Office: ${sky} for ten minutes`, 3000);
     }),
+    vscode.commands.registerCommand("officeSim.allDCOn", () => vscode.workspace.getConfiguration().update(ALL_DC_SETTING, true, vscode.ConfigurationTarget.Global)),
+    vscode.commands.registerCommand("officeSim.allDCOff", () => vscode.workspace.getConfiguration().update(ALL_DC_SETTING, false, vscode.ConfigurationTarget.Global)),
     vscode.commands.registerCommand("officeSim.quietOn", () => vscode.workspace.getConfiguration().update(QUIET_SETTING, true, vscode.ConfigurationTarget.Global)),
     vscode.commands.registerCommand("officeSim.quietOff", () => vscode.workspace.getConfiguration().update(QUIET_SETTING, false, vscode.ConfigurationTarget.Global)),
     vscode.commands.registerCommand("officeSim.openSettings", () => vscode.commands.executeCommand("workbench.action.openSettings", "officeSim")),

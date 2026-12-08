@@ -6,7 +6,10 @@ export type PaletteKey =
   // A race's own colors: horns, tusks, scales, wings, and the like.
   | "markA" | "markAShade" | "markB" | "markC"
   // A visiting boss's tie.
-  | "tie" | "tieShade";
+  | "tie" | "tieShade"
+  // A superhero's costume: cape, chest emblem and its second color, mask, belt, briefs, boots, gloves, the eyes behind a
+  // mask, and a gem.
+  | "cape" | "capeShade" | "emblem" | "accent" | "mask" | "maskShade" | "belt" | "briefs" | "boot" | "glove" | "lens" | "gem";
 
 export const INNER_WIDTH = 10;
 // The body is 16 rows: the head from row 0, the feet on row 15.

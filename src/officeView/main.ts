@@ -21,6 +21,8 @@ import { YourEvent, YourReaction, yourEventSeconds, yourReaction, roomReaction, 
 import {
   bubbleAlpha, bubbleLimit, BubbleLook, bubbleLook, bubbleStyle, ChatLine, ChatLogEntry, ChatPriority, ChatterStyle, chatterStyle, layoutChatter, pushChatLog, showsChatLog, talkFactor, talkFrequency, visibleChatLog,
 } from "../officeChatter";
+import { preferredHero, suitedUp } from "../heroRoster";
+import { HeroId, isHeroId } from "../pixelHeroes";
 import { Facing, FRAME_HEIGHT, FRAME_WIDTH, HEAD_ROOM, lookWithRace, pixelGuyFrame, pixelGuyLook, PixelGuyLook, Pose } from "../pixelGuy";
 import { DeskStyle, deskStyleFor } from "../deskStyles";
 import { DEFENSE_BEATS, ERROR_BEAT_SECONDS, ERROR_FLASH_SECONDS, EVENT_SECONDS, SCENE_EVENT_KINDS, SceneEventKind } from "../sceneEventSchedule";
@@ -70,6 +72,9 @@ interface OfficeMessage {
   bubbleLook?: unknown;
   // False makes every guy human.
   races?: boolean;
+  // All DC mode, and the hero each guy in the room wears by seed ("you" for your guy).
+  allDC?: boolean;
+  heroes?: Record<string, string> | null;
   // The highlighted agent: his guy wears a crown.
   focusedId?: string | null;
   // What your guy is up to: auto, busy, or idle.
@@ -205,6 +210,11 @@ const random = Math.random;
 // The critter troupe crossing the room now, who has reacted to it, and when the next one starts.
 let crittersOn = true;
 let racesOn = true;
+// All DC mode: the room's heroes by seed, as the extension dealt them.
+let allDC = false;
+let heroesKey = "";
+let roomHeroes = new Map<string, HeroId>();
+
 let critterRun: CritterRun | undefined;
 let critterWatchers = new Set<string>();
 let nextCritterAt = 5;
@@ -411,6 +421,14 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
         lookCache.delete(key);
       }
     }
+    spriteCache.clear();
+  }
+  const nextHeroes = data.allDC === true && data.heroes !== null && typeof data.heroes === "object" ? data.heroes : undefined;
+  const nextHeroesKey = nextHeroes === undefined ? "" : JSON.stringify(nextHeroes);
+  if (nextHeroesKey !== heroesKey) {
+    heroesKey = nextHeroesKey;
+    roomHeroes = new Map(Object.entries(nextHeroes ?? {}).filter((entry): entry is [string, HeroId] => isHeroId(entry[1])));
+    allDC = nextHeroes !== undefined;
     spriteCache.clear();
   }
   dayNightOn = data.dayNight !== false;
@@ -790,6 +808,21 @@ function forgetSprites(seed: string): void {
 // The maintenance crew's uniform: hi-vis orange, work pants, and a yellow cap.
 const CREW_UNIFORM: Partial<PixelGuyLook> = { shirt: "#F28C28", pants: "#2F3E55", shoes: "#3A2B26", accessory: "cap", accessoryColor: "#E8B931" };
 
+// The look as worn: in All DC mode your guy, the agents, and visitors suit up; the crew, performers, invaders, and
+// hosts keep their outfits.
+function suitedLook(seed: string, look: PixelGuyLook): PixelGuyLook {
+  if (!allDC) {
+    return look;
+  }
+  if (seed.startsWith("you|")) {
+    return suitedUp(look, roomHeroes.get("you"));
+  }
+  if (seed.startsWith("visitor|")) {
+    return suitedUp(look, preferredHero(seed, new Set(roomHeroes.values())));
+  }
+  return suitedUp(look, roomHeroes.get(seed));
+}
+
 function lookOf(seed: string): PixelGuyLook {
   let look = lookCache.get(seed);
   if (look === undefined) {
@@ -813,7 +846,8 @@ function sprite(seed: string, pose: Pose, facing: Facing, frame: number, variant
   if (cached !== undefined) {
     return cached;
   }
-  const look = variant === undefined ? lookOf(seed) : variantLook(lookOf(seed), variant);
+  const worn = suitedLook(seed, lookOf(seed));
+  const look = variant === undefined ? worn : variantLook(worn, variant);
   const image = document.createElement("canvas");
   image.width = FRAME_WIDTH;
   image.height = FRAME_HEIGHT;

@@ -36,6 +36,8 @@
       activitySwaps: "normal",
       bubbleLook: "soft",
       races: true,
+      allDC: false,
+      heroes: null,
       focusedId: null,
       youStatus: "auto",
     };
@@ -98,6 +100,13 @@
 
     set(patch) {
       Object.assign(this.state, patch);
+      // All DC mode: deal the heroes as the extension does, your guy first.
+      this.state.heroes = this.state.allDC
+        ? SITE.dealHeroes([
+          ...(this.state.you ? [{ seed: "you", hero: this.state.you.hero }] : []),
+          ...this.state.agents.map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
+        ], this.state.heroes ?? {})
+        : null;
       this.post(this.state);
     }
 
@@ -126,6 +135,9 @@
           });
         },
         setMainGuy: (status) => demo.set({ youStatus: status }),
+        heroes: () => SITE.heroes,
+        allDC: () => demo.state.allDC,
+        heroOfSeed: (seed) => demo.state.heroes?.[seed],
         playEvent: (kind, variant) => demo.post({ type: "sceneEvent", kind, variant: variant ?? Math.floor(Math.random() * SITE.eventVariants) }),
         setTint: (index, burst = true) => demo.tint(index, burst),
         playShow: (kind = "random") => demo.show(kind),
