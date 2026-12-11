@@ -22,9 +22,18 @@ export type HeroEmblem =
   | "shield" | "bat" | "bolt" | "bigBolt" | "lantern" | "eagle" | "straps" | "bird" | "badge" | "beetle" | "tux" | "gem"
   | "light" | "stripes" | "strap";
 
+// The teams the character maker's hero picker groups heroes under, in its order.
+export const HERO_TEAMS = [
+  "Justice League", "Bat Family", "Super Family", "Teen Titans", "Lantern Corps", "Justice League Dark", "More Heroes",
+] as const;
+
+export type HeroTeam = typeof HERO_TEAMS[number];
+
 export interface HeroSpec {
   id: HeroId;
   label: string;
+  // The hero picker's group.
+  team: HeroTeam;
   // The suit. A missing skin, hair, style, or eyes keeps the guy's own.
   shirt: string;
   pants: string;
@@ -73,95 +82,95 @@ const SILVER = "#C9CED6";
 
 export const HEROES: readonly HeroSpec[] = [
   {
-    id: "superman", label: "Superman", shirt: BLUE, pants: BLUE, shoes: RED, hair: "#1C1C24", hairStyle: "short",
+    id: "superman", label: "Superman", team: "Justice League", shirt: BLUE, pants: BLUE, shoes: RED, hair: "#1C1C24", hairStyle: "short",
     back: "cape", cape: RED, emblem: "shield", emblemColor: RED, accent: YELLOW, belt: YELLOW, briefs: RED, boots: RED,
   },
   {
-    id: "batman", label: "Batman", shirt: "#5E6470", pants: "#5E6470", shoes: "#1F2026", hairStyle: "bald",
+    id: "batman", label: "Batman", team: "Justice League", shirt: "#5E6470", pants: "#5E6470", shoes: "#1F2026", hairStyle: "bald",
     masks: ["batCowl"], mask: "#1F2026", back: "cape", cape: "#1F2026", emblem: "bat", emblemColor: "#101014",
     belt: GOLD, boots: "#1F2026", gloves: "#1F2026",
   },
   {
-    id: "wonderWoman", label: "Wonder Woman", shirt: "#C3202F", pants: "#1F3FA8", shoes: "#C3202F", hair: "#15110F",
+    id: "wonderWoman", label: "Wonder Woman", team: "Justice League", shirt: "#C3202F", pants: "#1F3FA8", shoes: "#C3202F", hair: "#15110F",
     hairStyle: "long", sleeveless: true, masks: ["tiara"], emblem: "eagle", emblemColor: GOLD, accent: "#C3202F",
     belt: GOLD, boots: "#C3202F", cuffs: SILVER,
   },
   {
-    id: "flash", label: "The Flash", shirt: RED, pants: RED, shoes: YELLOW, hairStyle: "bald", masks: ["speedCowl"],
+    id: "flash", label: "The Flash", team: "Justice League", shirt: RED, pants: RED, shoes: YELLOW, hairStyle: "bald", masks: ["speedCowl"],
     mask: RED, emblem: "bolt", emblemColor: YELLOW, accent: WHITE, belt: YELLOW, boots: YELLOW, gloves: RED,
   },
   {
-    id: "greenLantern", label: "Green Lantern", shirt: GREEN, pants: BLACK, shoes: GREEN, masks: ["domino"],
+    id: "greenLantern", label: "Green Lantern", team: "Lantern Corps", shirt: GREEN, pants: BLACK, shoes: GREEN, masks: ["domino"],
     mask: GREEN, emblem: "lantern", emblemColor: BLACK, accent: WHITE, boots: GREEN, gloves: WHITE,
   },
   {
-    id: "aquaman", label: "Aquaman", shirt: "#E8892B", pants: "#2E8B57", shoes: "#2E8B57", hair: "#E2B544",
+    id: "aquaman", label: "Aquaman", team: "Justice League", shirt: "#E8892B", pants: "#2E8B57", shoes: "#2E8B57", hair: "#E2B544",
     hairStyle: "long", accessory: "fullBeard", beard: "#D9A441", scales: true, belt: GOLD, boots: "#2E8B57",
     gloves: "#2E8B57",
   },
   {
-    id: "cyborg", label: "Cyborg", shirt: "#A9B2BC", pants: "#A9B2BC", shoes: "#6E7782", skin: "#6B4A3A",
+    id: "cyborg", label: "Cyborg", team: "Justice League", shirt: "#A9B2BC", pants: "#A9B2BC", shoes: "#6E7782", skin: "#6B4A3A",
     hairStyle: "bald", masks: ["visor"], mask: "#C3CAD2", accent: "#E02424", emblem: "light", emblemColor: "#E02424",
     belt: "#6E7782", boots: "#7D8792", gloves: "#7D8792",
   },
   {
-    id: "martianManhunter", label: "Martian Manhunter", shirt: "#3E9B4F", pants: "#2B4FB0", shoes: "#2B4FB0",
+    id: "martianManhunter", label: "Martian Manhunter", team: "Justice League", shirt: "#3E9B4F", pants: "#2B4FB0", shoes: "#2B4FB0",
     skin: "#3E9B4F", eyes: "#E02424", hairStyle: "bald", sleeveless: true, back: "cape", cape: "#2B4FB0",
     emblem: "straps", emblemColor: "#D32F2F", belt: "#D32F2F", boots: "#2B4FB0",
   },
   {
-    id: "greenArrow", label: "Green Arrow", shirt: "#2F7D32", pants: "#1F5422", shoes: "#5A3A22", hair: "#D9A441",
+    id: "greenArrow", label: "Green Arrow", team: "Justice League", shirt: "#2F7D32", pants: "#1F5422", shoes: "#5A3A22", hair: "#D9A441",
     accessory: "beard", beard: "#D9A441", masks: ["hood", "domino"], mask: "#2F7D32", back: "quiver",
     emblem: "strap", emblemColor: "#5A3A22", accent: "#D32F2F", belt: "#5A3A22", boots: "#5A3A22", gloves: "#5A3A22",
   },
   {
-    id: "shazam", label: "Shazam", shirt: RED, pants: RED, shoes: YELLOW, hair: "#1C1C24", hairStyle: "short",
+    id: "shazam", label: "Shazam", team: "Justice League", shirt: RED, pants: RED, shoes: YELLOW, hair: "#1C1C24", hairStyle: "short",
     back: "cape", cape: "#F2EFE6", emblem: "bigBolt", emblemColor: YELLOW, belt: YELLOW, boots: YELLOW, cuffs: YELLOW,
   },
   {
-    id: "robin", label: "Robin", shirt: RED, pants: "#2F7D32", shoes: "#1F2026", hair: "#1C1C24", hairStyle: "short",
+    id: "robin", label: "Robin", team: "Bat Family", shirt: RED, pants: "#2F7D32", shoes: "#1F2026", hair: "#1C1C24", hairStyle: "short",
     masks: ["domino"], mask: BLACK, back: "cape", cape: YELLOW, emblem: "badge", emblemColor: YELLOW, belt: GOLD,
     gloves: "#2F7D32", boots: "#1F2026",
   },
   {
-    id: "nightwing", label: "Nightwing", shirt: BLACK, pants: BLACK, shoes: BLACK, hair: "#1C1C24", hairStyle: "short",
+    id: "nightwing", label: "Nightwing", team: "Bat Family", shirt: BLACK, pants: BLACK, shoes: BLACK, hair: "#1C1C24", hairStyle: "short",
     masks: ["domino"], mask: BLACK, emblem: "bird", emblemColor: "#2E7DE0", gloves: BLACK, boots: BLACK,
   },
   {
-    id: "supergirl", label: "Supergirl", shirt: BLUE, pants: RED, shoes: RED, hair: "#F0D27A", hairStyle: "long",
+    id: "supergirl", label: "Supergirl", team: "Super Family", shirt: BLUE, pants: RED, shoes: RED, hair: "#F0D27A", hairStyle: "long",
     back: "cape", cape: RED, emblem: "shield", emblemColor: RED, accent: YELLOW, belt: YELLOW, boots: RED,
   },
   {
-    id: "batgirl", label: "Batgirl", shirt: "#3F3550", pants: "#3F3550", shoes: YELLOW, hair: "#C8452D",
+    id: "batgirl", label: "Batgirl", team: "Bat Family", shirt: "#3F3550", pants: "#3F3550", shoes: YELLOW, hair: "#C8452D",
     hairStyle: "long", masks: ["batCowl"], mask: "#3F3550", back: "cape", cape: "#3F3550", emblem: "bat",
     emblemColor: YELLOW, belt: YELLOW, boots: YELLOW, gloves: YELLOW,
   },
   {
-    id: "hawkman", label: "Hawkman", shirt: "#000000", bareChest: true, pants: "#2F7D32", shoes: "#7A4A24",
+    id: "hawkman", label: "Hawkman", team: "Justice League", shirt: "#000000", bareChest: true, pants: "#2F7D32", shoes: "#7A4A24",
     hairStyle: "bald", sleeveless: true, masks: ["hawkHelmet"], mask: "#D9A93A", back: "wings", cape: "#9A7650",
     emblem: "straps", emblemColor: "#7A4A24", belt: "#7A4A24", boots: "#7A4A24",
   },
   {
-    id: "zatanna", label: "Zatanna", shirt: BLACK, pants: "#3A3A44", shoes: BLACK, hair: "#15110F", hairStyle: "long",
+    id: "zatanna", label: "Zatanna", team: "Justice League Dark", shirt: BLACK, pants: "#3A3A44", shoes: BLACK, hair: "#15110F", hairStyle: "long",
     masks: ["topHat"], mask: BLACK, emblem: "tux", emblemColor: "#C3202F", accent: WHITE, gloves: WHITE,
   },
   {
-    id: "raven", label: "Raven", shirt: BLACK, pants: BLACK, shoes: BLACK, skin: "#CFC6DA", hair: "#2A2050",
+    id: "raven", label: "Raven", team: "Teen Titans", shirt: BLACK, pants: BLACK, shoes: BLACK, skin: "#CFC6DA", hair: "#2A2050",
     hairStyle: "bob", masks: ["hood"], mask: "#2B2C6B", back: "cloak", cape: "#2B2C6B", gem: "#D32F2F",
     belt: "#C9A227",
   },
   {
-    id: "starfire", label: "Starfire", shirt: "#6A2C91", pants: "#6A2C91", shoes: "#6A2C91", skin: "#E8892B",
+    id: "starfire", label: "Starfire", team: "Teen Titans", shirt: "#6A2C91", pants: "#6A2C91", shoes: "#6A2C91", skin: "#E8892B",
     hair: "#C3202F", hairStyle: "long", eyes: "#3DDC84", sleeveless: true, emblem: "gem", emblemColor: "#3DDC84",
     boots: "#6A2C91", cuffs: SILVER,
   },
   {
-    id: "beastBoy", label: "Beast Boy", shirt: "#5B2C83", pants: "#5B2C83", shoes: BLACK, skin: "#6CC24A",
+    id: "beastBoy", label: "Beast Boy", team: "Teen Titans", shirt: "#5B2C83", pants: "#5B2C83", shoes: BLACK, skin: "#6CC24A",
     hair: "#4E9A2E", hairStyle: "spiky", eyes: "#2E7D32", emblem: "stripes", emblemColor: BLACK, gloves: BLACK,
     boots: BLACK,
   },
   {
-    id: "blueBeetle", label: "Blue Beetle", shirt: "#1E5FD1", pants: "#1E5FD1", shoes: BLACK, hairStyle: "bald",
+    id: "blueBeetle", label: "Blue Beetle", team: "Teen Titans", shirt: "#1E5FD1", pants: "#1E5FD1", shoes: BLACK, hairStyle: "bald",
     masks: ["fullCowl"], mask: "#1E5FD1", lens: YELLOW, emblem: "beetle", emblemColor: BLACK, boots: BLACK,
     gloves: BLACK,
   },

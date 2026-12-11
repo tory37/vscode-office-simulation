@@ -3,7 +3,7 @@
 
 import { Accessory, HairStyle, LOOK_PALETTES, lookWithRace, PixelGuyLook, pixelGuyLook } from "./pixelGuy";
 import { RACES, raceSpec, RaceId } from "./pixelRaces";
-import { HEROES, HeroId } from "./pixelHeroes";
+import { HERO_TEAMS, HEROES, HeroId, HeroTeam } from "./pixelHeroes";
 
 export const EYE_COLORS = ["#1A1A2E", "#3D8BFD", "#4CAF50", "#8D5524", "#7E57C2", "#E53935", "#F2C94C", "#9E9E9E"];
 export const MARK_COLORS = ["#FFFFFF", "#1A1A22", "#E8B931", "#C0392B", "#2E86AB", "#4CB944", "#7950F2", "#F06595"];
@@ -17,10 +17,16 @@ export const ACCESSORY_LABELS: Record<Accessory, string> = {
   none: "None", glasses: "Glasses", headphones: "Headphones", cap: "Cap", beard: "Beard", fullBeard: "Full beard",
 };
 
+// The maker's race list has one more: DC Hero, which puts a hero's costume on in place of a race. The look underneath
+// (race and all) is kept, so picking a race again takes the costume off and gives it back.
+export const DC_RACE = "dc";
+export type MakerRace = RaceId | typeof DC_RACE;
+
 export interface MakerOptions {
-  races: readonly { id: RaceId; label: string }[];
-  // The DC hero skins, None first.
-  heroes: readonly { id: HeroId | "none"; label: string }[];
+  // The races, DC Hero after Human.
+  races: readonly { id: MakerRace; label: string }[];
+  // The DC heroes by team, for the hero picker.
+  heroTeams: readonly { team: HeroTeam; heroes: readonly { id: HeroId; label: string }[] }[];
   skins: readonly string[];
   hairs: readonly string[];
   hairStyles: readonly HairStyle[];
@@ -44,8 +50,15 @@ export function makerOptions(look: PixelGuyLook): MakerOptions {
   const spec = raceSpec(look.race);
   const blocked = new Set<Accessory>(spec.blocks ?? []);
   return {
-    races: RACES.map((race) => ({ id: race.id, label: race.label })),
-    heroes: [{ id: "none", label: "None" }, ...HEROES.map((hero) => ({ id: hero.id, label: hero.label }))],
+    races: [
+      ...RACES.slice(0, 1).map((race) => ({ id: race.id, label: race.label })),
+      { id: DC_RACE, label: "DC Hero" },
+      ...RACES.slice(1).map((race) => ({ id: race.id, label: race.label })),
+    ],
+    heroTeams: HERO_TEAMS.map((team) => ({
+      team,
+      heroes: HEROES.filter((hero) => hero.team === team).map((hero) => ({ id: hero.id, label: hero.label })),
+    })).filter((group) => group.heroes.length > 0),
     skins: unique([spec.skins, look.race === undefined ? LOOK_PALETTES.skins : undefined]),
     hairs: unique([spec.hairs, LOOK_PALETTES.hairs]),
     hairStyles: spec.hairStyles ?? LOOK_PALETTES.hairStyles,
@@ -109,4 +122,22 @@ export function changeHero(look: PixelGuyLook, hero: HeroId | "none"): PixelGuyL
     next.hero = hero;
   }
   return next;
+}
+
+// The race the maker shows for a look: DC Hero while he wears one.
+export function makerRace(look: PixelGuyLook): MakerRace {
+  return look.hero !== undefined ? DC_RACE : (look.race ?? "human");
+}
+
+// A pick from the maker's race list. DC Hero puts on a hero (a random one, unless he wears one already); any other
+// race takes the costume off and switches to that race.
+export function pickMakerRace(look: PixelGuyLook, race: MakerRace, random: () => number): PixelGuyLook {
+  if (race === DC_RACE) {
+    return look.hero !== undefined ? look : changeHero(look, randomHero(random));
+  }
+  return changeRace(changeHero(look, "none"), race);
+}
+
+export function randomHero(random: () => number): HeroId {
+  return HEROES[Math.min(HEROES.length - 1, Math.floor(random() * HEROES.length))].id;
 }

@@ -3127,6 +3127,15 @@
     "beastBoy",
     "blueBeetle"
   ];
+  var HERO_TEAMS = [
+    "Justice League",
+    "Bat Family",
+    "Super Family",
+    "Teen Titans",
+    "Lantern Corps",
+    "Justice League Dark",
+    "More Heroes"
+  ];
   var RED = "#D21F26";
   var BLUE = "#2456C6";
   var YELLOW = "#F2C230";
@@ -3139,6 +3148,7 @@
     {
       id: "superman",
       label: "Superman",
+      team: "Justice League",
       shirt: BLUE,
       pants: BLUE,
       shoes: RED,
@@ -3156,6 +3166,7 @@
     {
       id: "batman",
       label: "Batman",
+      team: "Justice League",
       shirt: "#5E6470",
       pants: "#5E6470",
       shoes: "#1F2026",
@@ -3173,6 +3184,7 @@
     {
       id: "wonderWoman",
       label: "Wonder Woman",
+      team: "Justice League",
       shirt: "#C3202F",
       pants: "#1F3FA8",
       shoes: "#C3202F",
@@ -3190,6 +3202,7 @@
     {
       id: "flash",
       label: "The Flash",
+      team: "Justice League",
       shirt: RED,
       pants: RED,
       shoes: YELLOW,
@@ -3206,6 +3219,7 @@
     {
       id: "greenLantern",
       label: "Green Lantern",
+      team: "Lantern Corps",
       shirt: GREEN,
       pants: BLACK,
       shoes: GREEN,
@@ -3220,6 +3234,7 @@
     {
       id: "aquaman",
       label: "Aquaman",
+      team: "Justice League",
       shirt: "#E8892B",
       pants: "#2E8B57",
       shoes: "#2E8B57",
@@ -3235,6 +3250,7 @@
     {
       id: "cyborg",
       label: "Cyborg",
+      team: "Justice League",
       shirt: "#A9B2BC",
       pants: "#A9B2BC",
       shoes: "#6E7782",
@@ -3252,6 +3268,7 @@
     {
       id: "martianManhunter",
       label: "Martian Manhunter",
+      team: "Justice League",
       shirt: "#3E9B4F",
       pants: "#2B4FB0",
       shoes: "#2B4FB0",
@@ -3269,6 +3286,7 @@
     {
       id: "greenArrow",
       label: "Green Arrow",
+      team: "Justice League",
       shirt: "#2F7D32",
       pants: "#1F5422",
       shoes: "#5A3A22",
@@ -3288,6 +3306,7 @@
     {
       id: "shazam",
       label: "Shazam",
+      team: "Justice League",
       shirt: RED,
       pants: RED,
       shoes: YELLOW,
@@ -3304,6 +3323,7 @@
     {
       id: "robin",
       label: "Robin",
+      team: "Bat Family",
       shirt: RED,
       pants: "#2F7D32",
       shoes: "#1F2026",
@@ -3322,6 +3342,7 @@
     {
       id: "nightwing",
       label: "Nightwing",
+      team: "Bat Family",
       shirt: BLACK,
       pants: BLACK,
       shoes: BLACK,
@@ -3337,6 +3358,7 @@
     {
       id: "supergirl",
       label: "Supergirl",
+      team: "Super Family",
       shirt: BLUE,
       pants: RED,
       shoes: RED,
@@ -3353,6 +3375,7 @@
     {
       id: "batgirl",
       label: "Batgirl",
+      team: "Bat Family",
       shirt: "#3F3550",
       pants: "#3F3550",
       shoes: YELLOW,
@@ -3371,6 +3394,7 @@
     {
       id: "hawkman",
       label: "Hawkman",
+      team: "Justice League",
       shirt: "#000000",
       bareChest: true,
       pants: "#2F7D32",
@@ -3389,6 +3413,7 @@
     {
       id: "zatanna",
       label: "Zatanna",
+      team: "Justice League Dark",
       shirt: BLACK,
       pants: "#3A3A44",
       shoes: BLACK,
@@ -3404,6 +3429,7 @@
     {
       id: "raven",
       label: "Raven",
+      team: "Teen Titans",
       shirt: BLACK,
       pants: BLACK,
       shoes: BLACK,
@@ -3420,6 +3446,7 @@
     {
       id: "starfire",
       label: "Starfire",
+      team: "Teen Titans",
       shirt: "#6A2C91",
       pants: "#6A2C91",
       shoes: "#6A2C91",
@@ -3436,6 +3463,7 @@
     {
       id: "beastBoy",
       label: "Beast Boy",
+      team: "Teen Titans",
       shirt: "#5B2C83",
       pants: "#5B2C83",
       shoes: BLACK,
@@ -3451,6 +3479,7 @@
     {
       id: "blueBeetle",
       label: "Blue Beetle",
+      team: "Teen Titans",
       shirt: "#1E5FD1",
       pants: "#1E5FD1",
       shoes: BLACK,
@@ -12276,13 +12305,21 @@
     beard: "Beard",
     fullBeard: "Full beard"
   };
+  var DC_RACE = "dc";
   var unique = (lists) => [...new Set(lists.flatMap((list) => list ?? []))];
   function makerOptions(look) {
     const spec = raceSpec(look.race);
     const blocked = new Set(spec.blocks ?? []);
     return {
-      races: RACES.map((race) => ({ id: race.id, label: race.label })),
-      heroes: [{ id: "none", label: "None" }, ...HEROES.map((hero) => ({ id: hero.id, label: hero.label }))],
+      races: [
+        ...RACES.slice(0, 1).map((race) => ({ id: race.id, label: race.label })),
+        { id: DC_RACE, label: "DC Hero" },
+        ...RACES.slice(1).map((race) => ({ id: race.id, label: race.label }))
+      ],
+      heroTeams: HERO_TEAMS.map((team) => ({
+        team,
+        heroes: HEROES.filter((hero) => hero.team === team).map((hero) => ({ id: hero.id, label: hero.label }))
+      })).filter((group) => group.heroes.length > 0),
       skins: unique([spec.skins, look.race === void 0 ? LOOK_PALETTES.skins : void 0]),
       hairs: unique([spec.hairs, LOOK_PALETTES.hairs]),
       hairStyles: spec.hairStyles ?? LOOK_PALETTES.hairStyles,
@@ -12340,6 +12377,18 @@
     }
     return next;
   }
+  function makerRace(look) {
+    return look.hero !== void 0 ? DC_RACE : look.race ?? "human";
+  }
+  function pickMakerRace(look, race, random2) {
+    if (race === DC_RACE) {
+      return look.hero !== void 0 ? look : changeHero(look, randomHero(random2));
+    }
+    return changeRace(changeHero(look, "none"), race);
+  }
+  function randomHero(random2) {
+    return HEROES[Math.min(HEROES.length - 1, Math.floor(random2() * HEROES.length))].id;
+  }
 
   // src/officeView/maker.ts
   var open;
@@ -12372,7 +12421,7 @@
     const fields = element("div", "maker-fields");
     body.append(preview, fields);
     const actions = element("div", "maker-actions");
-    const randomize = button("Randomize", () => update(changeHero(randomLook(Math.random), look.hero ?? "none")));
+    const randomize = button("Randomize", () => update(changeHero(randomLook(Math.random), look.hero === void 0 ? "none" : randomHero(Math.random))));
     const cancel = button("Cancel", () => closeMaker(void 0));
     const save = button("Save", () => closeMaker(look));
     save.classList.add("primary");
@@ -12420,26 +12469,35 @@
     fields.replaceChildren();
     const race = document.createElement("select");
     race.className = "maker-select";
+    const current = makerRace(look);
     for (const option of options.races) {
       const item = document.createElement("option");
       item.value = option.id;
       item.textContent = option.label;
-      item.selected = option.id === (look.race ?? "human");
+      item.selected = option.id === current;
       race.append(item);
     }
-    race.addEventListener("change", () => update(changeRace(look, race.value)));
+    race.addEventListener("change", () => update(pickMakerRace(look, race.value, Math.random)));
     fields.append(section("Race", race));
-    const hero = document.createElement("select");
-    hero.className = "maker-select";
-    for (const option of options.heroes) {
-      const item = document.createElement("option");
-      item.value = option.id;
-      item.textContent = option.label;
-      item.selected = option.id === (look.hero ?? "none");
-      hero.append(item);
+    if (current === DC_RACE) {
+      for (const group of options.heroTeams) {
+        const grid = element("div", "maker-heroes");
+        for (const hero of group.heroes) {
+          const pick5 = button("", () => update(changeHero(look, hero.id)));
+          pick5.className = "maker-hero";
+          pick5.title = hero.label;
+          pick5.setAttribute("aria-label", hero.label);
+          pick5.setAttribute("aria-pressed", String(hero.id === look.hero));
+          const portrait = document.createElement("canvas");
+          portrait.className = "maker-hero-canvas";
+          drawStanding(portrait, changeHero(look, hero.id));
+          pick5.append(portrait, element("span", "maker-hero-name", hero.label));
+          grid.append(pick5);
+        }
+        fields.append(section(group.team, grid));
+      }
+      return;
     }
-    hero.addEventListener("change", () => update(changeHero(look, hero.value)));
-    fields.append(section("Hero", hero));
     fields.append(section("Skin", swatches(options.skins, look.skin, (skin) => set({ skin }))));
     fields.append(section(
       "Hair",
@@ -12510,6 +12568,18 @@
       if (color !== null) {
         context2.fillStyle = color;
         context2.fillRect(left + x * scale2, top + y * scale2, scale2, scale2);
+      }
+    }));
+  }
+  function drawStanding(canvas2, look) {
+    const scale2 = 2;
+    canvas2.width = FRAME_WIDTH * scale2;
+    canvas2.height = FRAME_HEIGHT * scale2;
+    const context2 = canvas2.getContext("2d");
+    pixelGuyFrame(look, "stand", "down", 0).forEach((row, y) => row.forEach((color, x) => {
+      if (color !== null) {
+        context2.fillStyle = color;
+        context2.fillRect(x * scale2, y * scale2, scale2, scale2);
       }
     }));
   }
@@ -15847,6 +15917,7 @@
   var originX = 0;
   var originY = 0;
   var hoveredId;
+  var keptLookIds = /* @__PURE__ */ new Set();
   var youKey;
   var youHovered = false;
   var sceneEvent;
@@ -16126,6 +16197,7 @@
       (agent) => typeof agent?.id === "string" && typeof agent.seed === "string" && (agent.status === "working" || agent.status === "idle" || agent.status === "asleep")
     );
     setCustomLooks(agents);
+    keptLookIds = new Set(agents.filter((agent) => agent.custom === true).map((agent) => agent.id));
     latestInputs = agents.map(({ id, seed, status, title }) => ({ id, seed, status, title: typeof title === "string" ? title : "" }));
     const nextYouStatus = data.youStatus === "busy" || data.youStatus === "idle" ? data.youStatus : "auto";
     if (width > 0 && height > 0) {
@@ -18523,6 +18595,18 @@
         return agent.goal?.kind === "sweep" ? "cleaning up" : "running scared";
     }
   }
+  function guyAt(clientX, clientY) {
+    const agent = agentAt(clientX, clientY);
+    if (agent?.you === true || agent === void 0 && isOverYou(clientX, clientY)) {
+      return "you";
+    }
+    const worker = agent !== void 0 && agent.visitor === void 0 && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0 && agent.heroic === void 0;
+    return worker ? agent.id : void 0;
+  }
+  canvas.addEventListener("contextmenu", (event) => {
+    const id = guyAt(event.clientX, event.clientY);
+    canvas.dataset.vscodeContext = JSON.stringify(id === void 0 ? { preventDefaultContextMenuItems: true } : { webviewSection: "officeGuy", officeGuy: id, officeGuyKept: keptLookIds.has(id), preventDefaultContextMenuItems: true });
+  }, true);
   canvas.addEventListener("mouseleave", () => {
     hoveredId = void 0;
     youHovered = false;

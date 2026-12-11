@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeHero, makerOptions } from "../../src/characterMaker";
+import { changeHero } from "../../src/characterMaker";
 import { assignHeroes, heroFromRoster, preferredHero, suitedUp } from "../../src/heroRoster";
 import { FRAME_HEIGHT, FRAME_WIDTH, pixelGuyFrame, pixelGuyLook, POSE_FRAMES, Pose, readLook, wornLook, yourLook } from "../../src/pixelGuy";
 import { HERO_IDS, HEROES, heroSpec, isHeroId } from "../../src/pixelHeroes";
@@ -68,12 +68,6 @@ describe("hero skins", () => {
     expect(readLook({ hero: "nope" }, base).hero).toBeUndefined();
     expect(readLook({ hero: null }, { ...base, hero: "flash" }).hero).toBeUndefined();
     expect(yourLook({ hero: "raven" }).hero).toBe("raven");
-  });
-
-  it("offers None and every hero in the maker", () => {
-    const options = makerOptions(pixelGuyLook("maker"));
-    expect(options.heroes[0].id).toBe("none");
-    expect(options.heroes).toHaveLength(HERO_IDS.length + 1);
   });
 });
 

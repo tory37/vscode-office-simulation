@@ -113,6 +113,9 @@
   .demo p { margin: 0; color: var(--muted); font-size: 14px; }
   .demo .office-frame { height: 260px; }
   .controls { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hero-teams { font-size: 0.9em; color: var(--muted); margin: 0 0 10px; }
+  .hero-teams p { margin: 2px 0; }
+  .hero-teams strong { color: var(--text); font-weight: 600; }
   .controls label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
   select { font: 14px var(--sans); color: var(--text); background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
   .log { font: 12px/1.5 var(--mono); color: var(--accent-2); min-height: 18px; }
@@ -398,10 +401,12 @@
 
       <div class="demo">
         <h3>DC heroes and All DC</h3>
-        <p>Any guy can wear one of 20 DC hero skins over his own look: Superman, Batman, Wonder Woman, The Flash, Green Lantern, Aquaman, Cyborg, Martian Manhunter, Green Arrow, Shazam, Robin, Nightwing, Supergirl, Batgirl, Hawkman, Zatanna, Raven, Starfire, Beast Boy, and Blue Beetle. All DC mode (<code>officeSim.allDC</code>, the shield in the title bar) suits up the whole room, each guy a different hero while they go round.</p>
+        <p>Any guy can wear one of <span id="heroes-count"></span> DC hero skins over his own look, picked under DC Hero in the character maker. All DC mode (<code>officeSim.allDC</code>, the shield in the title bar) suits up the whole room, each guy a different hero while they go round. While it's on, the shield shuffles everyone's heroes; a hero picked in the maker stays.</p>
+        <div id="heroes-list" class="hero-teams"></div>
         <div id="demo-heroes"></div>
         <div class="controls">
           <label><input type="checkbox" id="heroes-alldc" checked> All DC</label>
+          <button id="heroes-shuffle">Shuffle (the shield)</button>
           <label>Your hero <select id="heroes-you"></select></label>
           <button id="heroes-add">+ one</button>
         </div>
@@ -429,11 +434,11 @@
     <p><code>officeSim</code> runs everyone. A busy worker types at his desk. An idle one sits back, then goes to a prop, the couch, a walk, or a chat with another idle guy, and runs back when he's busy again. Asleep (a suspended session) is treated as idle: a nap at the desk is just one more idle thing, picked now and then for half a minute to a minute or so, and a few are napping when the view opens. Going between idle and asleep changes nothing he is doing; going busy wakes him and runs him back. A worker that goes away walks out the door. Desks are real objects: when one is missing, two maintenance guys fetch it from the door, carry it to its spot (the partner brings the chair), and build it, and the new guy waits beside the spot meanwhile. A desk with no worker gets taken apart and hauled out. While desks are still waiting, another maintenance guy comes in every moment or so, up to six, so a batch of new or ended sessions gets one job each. When the room grows or shrinks, desks already standing stay, and the crew still brings in or hauls out the rest.</p>
     <p>Empty desk spots get activities (<code>officeActivities</code>). How many depends on the free spots and <code>officeSim.activities</code>, so a big room with few guys gets a lot of them and a full room gets none. Every so often the crew carries one in over his head (a little picture of the thing itself) and sets it down, nothing else showing at its spot meanwhile, or takes one that has stood its time back out. How long that is comes from <code>officeSim.activitySwaps</code>: never (they stay until a guy needs the spot), rare (6 to 12 minutes), normal (2 to 5), or often (under 2, with the crew in and out all the time). An activity goes on one desk spot or a pair of them. A machine like pinball stands on the desk tile, with its player on the seat tile below. A mat or a chair lies on the seat tile. A table spans two desk tiles, with a player at each end. New guys get spots without activities first. When a guy needs a spot that has one, the crew takes it out before his desk comes in. An idle guy picks an activity like he picks the cooler. Solo ones he uses alone. At a turns one, a buddy waits beside him and they swap every ten seconds or so. A versus game needs two, so he brings someone, and the winner and loser each say so at the end. When the room changes shape, activities stay put if their spot is still free, and move if it isn't.</p>
     <p>Looks come from a seed. <code>pixelGuy</code> hashes it into skin, hair, clothes, and an accessory, and a separate hash stream picks one of 36 races from <code>pixelRaces</code>, so re-rolling the race keeps his clothes. Each guy is drawn into outlined 12×18 frames per pose and facing, and cached.</p>
-    <p>A look's <code>hero</code> puts on a DC hero's costume from <code>pixelHeroes</code> as he's drawn: the suit's colors (and, for a few, skin and hair), then a cowl, domino mask, hood, tiara, or top hat, a chest emblem, belt, briefs, boots, gloves or bracers, and a cape, cloak, wings, or quiver. A guy of another race is human under the suit. The look underneath is kept, so taking it off gives him back. In All DC mode the extension deals heroes (<code>heroRoster</code>): your guy first, then the workers in order, each keeping his last hero, a guy whose look already wears one holding it, and the rest getting their seed's own pick or the next one free, so nobody doubles up until all 20 are taken. Visitors suit up too; the crew, performers, invaders, and hosts keep their outfits.</p>
+    <p>A look's <code>hero</code> puts on a DC hero's costume from <code>pixelHeroes</code> as he's drawn: the suit's colors (and, for a few, skin and hair), then a cowl, domino mask, hood, tiara, or top hat, a chest emblem, belt, briefs, boots, gloves or bracers, and a cape, cloak, wings, or quiver. A guy of another race is human under the suit. The look underneath is kept, so taking it off gives him back. In All DC mode the extension deals heroes (<code>heroRoster</code>): your guy first, then the workers in order, each keeping his last hero, a guy whose look already wears one holding it, and the rest getting their seed's own pick or the next one free, so nobody doubles up until all are taken. The shield, pressed while All DC is on, deals again (<code>shuffleHeroes</code>): everyone who isn't holding a hero gets one nobody else in the room has, and not the one he had. Visitors suit up too; the crew, performers, invaders, and hosts keep their outfits.</p>
 
     <h3>Your guy</h3>
     <p>You get the station in the middle with two monitors. Between events you take breaks: wander, chat, or go look over a busy guy's shoulder. <code>officeYou</code> scripts each moment of an ERROR, HACK, or DEFENSE event (your pose, line, main monitor, and shake), and the room's one-word reactions. A tint message recolors your second monitor's graph with a sweep.</p>
-    <p>The Office view's title bar has its buttons in this order: Trigger Event, Stop, Quiet, Day / Night, Change Weather, Switch Scene, Chatter, All DC, Customize Your Guy, and Settings. All DC (the shield) turns <code>officeSim.allDC</code> on and off. Stop ends whatever's playing: the show goes home, an invasion snaps back (everyone up, the mess gone), a gathering breaks up (the desks slide back), visitors say bye, and a scene event ends. Quiet (<code>officeSim.quiet</code>, the bell) keeps shows, visitors, invasions, hero events, gatherings, and scene events from coming on their own, in the Office only (a host's own views keep theirs), while Trigger Event still starts any of them. Day / Night makes it night when it's day, or day when it's night, for ten minutes, in every open Office at once; press it again for the clock. Change Weather sets <code>officeSim.weather</code>: the forecast, off, or one kind to keep. Settings opens Settings on <code>officeSim</code>. Trigger Event (<code>officeTriggers</code>) starts anything the Office can play, from one list: the scene events, the invasions, the hero events, the shows, the gatherings, and a visitor from any department, or Surprise Me for any of them. A keybinding can pass an id like <code>"invasion:zombies"</code>. A scene event picked there goes to the host when one has taken over events (<code>onDidRequestEvent</code>), so Overseer plays it in its own views at the same moment.</p>
+    <p>The Office view's title bar has its buttons in this order: Trigger Event, Stop, Quiet, Day / Night, Change Weather, Switch Scene, Chatter, All DC, Customize Your Guy, and Settings. All DC (the shield) turns <code>officeSim.allDC</code> on. While it's on, the shield shuffles everyone's heroes (<em>Office: All DC: Shuffle Everyone's Heroes</em>), and the button beside it (a slashed circle) turns All DC off. Stop ends whatever's playing: the show goes home, an invasion snaps back (everyone up, the mess gone), a gathering breaks up (the desks slide back), visitors say bye, and a scene event ends. Quiet (<code>officeSim.quiet</code>, the bell) keeps shows, visitors, invasions, hero events, gatherings, and scene events from coming on their own, in the Office only (a host's own views keep theirs), while Trigger Event still starts any of them. Day / Night makes it night when it's day, or day when it's night, for ten minutes, in every open Office at once; press it again for the clock. Change Weather sets <code>officeSim.weather</code>: the forecast, off, or one kind to keep. Settings opens Settings on <code>officeSim</code>. Trigger Event (<code>officeTriggers</code>) starts anything the Office can play, from one list: the scene events, the invasions, the hero events, the shows, the gatherings, and a visitor from any department, or Surprise Me for any of them. A keybinding can pass an id like <code>"invasion:zombies"</code>. A scene event picked there goes to the host when one has taken over events (<code>onDidRequestEvent</code>), so Overseer plays it in its own views at the same moment.</p>
     <p>On its own, the Office plays an event every few minutes (<code>officeSim.events</code>) and moves the tint every 20 to 40 seconds. An extension that plays events or sets the tint itself takes over, so Overseer's views and the Office play the same event at the same moment.</p>
 
     <h3>Visitors and shows</h3>
@@ -550,6 +555,7 @@ if (api?.apiVersion === 1) {
       <tr><td><code>onDidStartGathering</code>, <code>onDidEndGathering</code></td><td>A group gathering starts, or ends with the desks back in place, with its kind.</td></tr>
       <tr><td><code>onDidFinishEvent</code></td><td>A scene event finishes playing, with its kind.</td></tr>
       <tr><td><code>onDidRequestEvent</code></td><td>Someone asked for a scene event in the Office (its Trigger Event button) after your extension took over events. Play it with <code>playEvent</code> and anywhere else you show events, so they play together. Until something listens, a request plays in the Office alone.</td></tr>
+      <tr><td><code>onDidRequestCustomize</code></td><td>Someone right-clicked one of your agents in an Office and picked Customize This Guy: his agent id. Open the maker on his look with <code>editLook</code>, keep what comes back the way you keep his look, and send it in <code>setAgents</code>. Until something listens, the Office opens the maker itself and keeps the look over yours.</td></tr>
       <tr><td><code>onDidChangeYourLook</code></td><td>Your guy's look changes, from the maker or the setting.</td></tr>
       <tr><td><code>onDidChangeLooks</code></td><td>The looks seeds give changed: All DC mode went on or off, or a guy was dealt his hero. Redraw portraits.</td></tr>
       <tr><td><code>onDidOpenView</code></td><td>An Office view starts, yours or its own.</td></tr>
@@ -563,8 +569,9 @@ if (api?.apiVersion === 1) {
 <section id="maker">
   <div class="wrap prose">
     <h2>Character maker</h2>
-    <p class="lead">Design a guy: race, a DC hero skin to wear over it all, skin, hair, eyes, a beard or glasses or a cap, clothes, and the race's own marks, with a preview that turns and walks through his poses. A race only offers what fits it: no cap over horns, no beard on a beak.</p>
+    <p class="lead">Design a guy: race, skin, hair, eyes, a beard or glasses or a cap, clothes, and the race's own marks, with a preview that turns and walks through his poses. A race only offers what fits it: no cap over horns, no beard on a beak. Pick <strong>DC Hero</strong> as his race and the rest turns into a hero picker, every hero by team (Justice League, Bat Family, Super Family, Teen Titans, Lantern Corps, Justice League Dark, and more), each shown on him. The look underneath is kept: pick a race again and he's back.</p>
     <p>In VS Code it opens the first time the Office does, then from <em>Office: Customize Your Guy…</em> or by clicking your guy, and saves to <code>officeSim.yourLook</code>. Hosts open it with <code>editLook</code>: Overseer uses it for <em>Customize Guy</em> on a session.</p>
+    <p>Right-click any guy in the Office for <em>Customize This Guy…</em>. Your guy saves to <code>officeSim.yourLook</code> as ever. A host's worker goes to the host once it listens (<code>onDidRequestCustomize</code>): Overseer opens the maker and saves the look with his session, so his sidebar portrait changes too. Anyone else, like the Claude Code bridge's workers, the Office keeps itself (in its global state, by worker), and <em>Reset This Guy's Look</em> on the same menu gives him his own back. With All DC on, the menu also has the shuffle.</p>
   </div>
   <div class="wrap">
     <div class="maker-demo">
@@ -956,6 +963,18 @@ npx serve docs      # or any static server, then open the page</code></pre>
   const heroRoom = new OfficeDemo(document.getElementById("demo-heroes"), { allDC: true, visitors: "off", agents: workers(["working", "idle", "working", "idle", "idle", "working"]) });
   heroRoom.set({});
   document.getElementById("heroes-alldc").addEventListener("change", (event) => heroRoom.set({ allDC: event.target.checked }));
+  document.getElementById("heroes-shuffle").addEventListener("click", () => {
+    heroRoom.shuffleHeroes();
+    document.getElementById("heroes-alldc").checked = true;
+  });
+  document.getElementById("heroes-count").textContent = String(SITE.heroes.length);
+  document.getElementById("heroes-list").replaceChildren(...SITE.heroTeams.map((team) => {
+    const line = document.createElement("p");
+    const name = document.createElement("strong");
+    name.textContent = `${team}: `;
+    line.append(name, SITE.heroes.filter((hero) => hero.team === team).map((hero) => hero.label).join(", "));
+    return line;
+  }));
   const heroYou = document.getElementById("heroes-you");
   options(heroYou, [{ id: "", label: "dealt (All DC) or none" }, ...SITE.heroes], "");
   heroYou.addEventListener("change", () => {

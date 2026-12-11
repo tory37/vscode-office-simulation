@@ -10,6 +10,7 @@ import type { OfficeHeroEventKind, OfficeShowKind, OfficeSimulationApi, OfficeVi
 import { VISITOR_KINDS } from "../../src/officeVisitors";
 import { pixelGuyLook } from "../../src/pixelGuy";
 import { RACES } from "../../src/pixelRaces";
+import { guyFromContext, GuyLooks } from "../../src/guyLooks";
 import { YourGuy } from "../../src/yourGuy";
 import { fake, FakeWebviewView, Uri } from "../fakes/vscode";
 
@@ -20,6 +21,11 @@ function memento(): vscode.Memento {
     get: <T>(key: string, fallback?: T) => (values.has(key) ? (values.get(key) as T) : fallback),
     update: async (key: string, value: unknown) => void values.set(key, value),
   } as vscode.Memento;
+}
+
+function guyAndLooks(office: OfficePanelProvider, state = memento()): [YourGuy, GuyLooks] {
+  const yourGuy = new YourGuy(office, state);
+  return [yourGuy, new GuyLooks(office, yourGuy, state)];
 }
 
 describe("agentsFromHost", () => {
@@ -83,7 +89,7 @@ describe("the API", () => {
   beforeEach(() => {
     fake.reset();
     office = new OfficePanelProvider({ extensionUri: Uri.file("/ext") as unknown as vscode.Uri });
-    api = createOfficeApi(office, new OfficeDirector(office), new YourGuy(office, memento()));
+    api = createOfficeApi(office, new OfficeDirector(office), ...guyAndLooks(office));
     view = new FakeWebviewView();
     office.resolveWebviewView(view as unknown as vscode.WebviewView);
     view.send({ type: "ready" });
@@ -129,7 +135,7 @@ describe("the API", () => {
     vi.useFakeTimers();
     try {
       const own = new OfficePanelProvider({ extensionUri: Uri.file("/ext") as unknown as vscode.Uri });
-      const hostApi = createOfficeApi(own, new OfficeDirector(own), new YourGuy(own, memento()));
+      const hostApi = createOfficeApi(own, new OfficeDirector(own), ...guyAndLooks(own));
       const hosted = new FakeWebviewView();
       own.resolveWebviewView(hosted as unknown as vscode.WebviewView);
       hosted.send({ type: "ready" });
@@ -147,7 +153,7 @@ describe("the API", () => {
   it("plays a requested event in the Office until a host listens, then hands it to the host", () => {
     const own = new OfficePanelProvider({ extensionUri: Uri.file("/ext") as unknown as vscode.Uri });
     const director = new OfficeDirector(own);
-    const hostApi = createOfficeApi(own, director, new YourGuy(own, memento()));
+    const hostApi = createOfficeApi(own, director, ...guyAndLooks(own));
     const room = new FakeWebviewView();
     own.resolveWebviewView(room as unknown as vscode.WebviewView);
     room.send({ type: "ready" });
@@ -288,6 +294,64 @@ describe("the API", () => {
     fake.setSetting("officeSim.allDC", false);
     expect(view.last("office")).toMatchObject({ allDC: false, heroes: null });
     expect(api.lookFromSeed("a").hero).toBeUndefined();
+  });
+
+  it("turns All DC on with the shield, then shuffles everyone but a guy whose look has a hero", () => {
+    api.setAgents([{ id: "a", status: "busy" }, { id: "b", status: "idle" }, { id: "c", status: "idle", look: { ...pixelGuyLook("c"), hero: "batman" } }]);
+    office.shuffleHeroes();
+    expect(api.allDC()).toBe(true);
+    const before = view.last("office")?.heroes as Record<string, string>;
+    let changes = 0;
+    api.onDidChangeLooks(() => changes++);
+    office.shuffleHeroes(() => 0.5);
+    const after = view.last("office")?.heroes as Record<string, string>;
+    expect(changes).toBe(1);
+    expect(after.c).toBe("batman");
+    for (const seed of ["you", "a", "b"]) {
+      expect(after[seed]).not.toBe(before[seed]);
+    }
+    expect(new Set(Object.values(after)).size).toBe(4);
+    // The next update keeps the shuffled heroes.
+    api.setMainGuy("busy");
+    expect(view.last("office")?.heroes).toEqual(after);
+    fake.setSetting("officeSim.allDC", false);
+  });
+
+  it("customizes a guy from his right-click: the Office keeps his look until a host listens, and resets it", async () => {
+    const own = new OfficePanelProvider({ extensionUri: Uri.file("/ext") as unknown as vscode.Uri });
+    const ownView = new FakeWebviewView();
+    own.resolveWebviewView(ownView as unknown as vscode.WebviewView);
+    ownView.send({ type: "ready" });
+    const state = memento();
+    const [yourGuy, looks] = guyAndLooks(own, state);
+    const hostApi = createOfficeApi(own, new OfficeDirector(own), yourGuy, looks);
+    hostApi.setAgents([{ id: "a", status: "idle", title: "Fix it" }]);
+    const editing = looks.customize("a");
+    await vi.waitFor(() => expect(ownView.last("maker")).toBeDefined());
+    const maker = ownView.last("maker") as { requestId: string; title: string; look: { hero?: string } };
+    expect(maker.title).toBe("Customize Fix it");
+    ownView.send({ type: "makerDone", requestId: maker.requestId, look: { ...maker.look, hero: "flash" } });
+    await editing;
+    const agent = (ownView.last("office")?.agents as { id: string; look?: { hero?: string }; custom?: boolean }[])[0];
+    expect(agent).toMatchObject({ id: "a", custom: true, look: { hero: "flash" } });
+    expect(Object.keys(state.get<Record<string, unknown>>("officeSim.guyLooks") ?? {})).toEqual(["a"]);
+    // Kept over the host's look, and across a restart.
+    hostApi.setAgents([{ id: "a", status: "busy" }]);
+    expect((ownView.last("office")?.agents as { look?: { hero?: string } }[])[0].look?.hero).toBe("flash");
+    const again = new GuyLooks(own, yourGuy, state);
+    expect(own.agentById("a")?.look?.hero).toBe("flash");
+    await again.reset("a");
+    expect((ownView.last("office")?.agents as { custom?: boolean }[])[0].custom).toBeUndefined();
+    // Once the host listens, it gets the request instead.
+    const asked: string[] = [];
+    hostApi.onDidRequestCustomize((id) => asked.push(id));
+    const posted = ownView.posted.length;
+    await looks.customize("a");
+    await looks.customize("nobody");
+    expect(asked).toEqual(["a"]);
+    expect(ownView.posted.slice(posted).some((message) => message.type === "maker")).toBe(false);
+    expect(guyFromContext({ webview: "officeSim.office", officeGuy: "a" })).toBe("a");
+    expect(guyFromContext(undefined)).toBeUndefined();
   });
 
   it("draws a hero's portrait and reads a hero in a look", () => {

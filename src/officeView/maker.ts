@@ -2,10 +2,8 @@
 // through his poses. The extension opens it with a "maker" message and gets the look back in "makerDone" (or null
 // when cancelled). Styles are in maker.css; nothing here sets a style attribute, so the webview's CSP holds.
 
-import { ACCESSORY_LABELS, changeHero, changeRace, HAIR_STYLE_LABELS, makerOptions, randomLook } from "../characterMaker";
+import { ACCESSORY_LABELS, changeHero, DC_RACE, HAIR_STYLE_LABELS, makerOptions, makerRace, MakerRace, pickMakerRace, randomHero, randomLook } from "../characterMaker";
 import { Accessory, Facing, FRAME_HEIGHT, FRAME_WIDTH, PixelGuyLook, pixelGuyFrame, Pose } from "../pixelGuy";
-import { RaceId } from "../pixelRaces";
-import { HeroId } from "../pixelHeroes";
 
 export interface MakerRequest {
   look: PixelGuyLook;
@@ -56,7 +54,9 @@ export function openMaker(request: MakerRequest, done: (look: PixelGuyLook | und
   const fields = element("div", "maker-fields");
   body.append(preview, fields);
   const actions = element("div", "maker-actions");
-  const randomize = button("Randomize", () => update(changeHero(randomLook(Math.random), look.hero ?? "none")));
+  // A DC hero gets a random hero (over a random look); anyone else a random look.
+  const randomize = button("Randomize", () =>
+    update(changeHero(randomLook(Math.random), look.hero === undefined ? "none" : randomHero(Math.random))));
   const cancel = button("Cancel", () => closeMaker(undefined));
   const save = button("Save", () => closeMaker(look));
   save.classList.add("primary");
@@ -110,28 +110,37 @@ function renderFields(fields: HTMLElement, look: PixelGuyLook, update: (look: Pi
 
   const race = document.createElement("select");
   race.className = "maker-select";
+  const current = makerRace(look);
   for (const option of options.races) {
     const item = document.createElement("option");
     item.value = option.id;
     item.textContent = option.label;
-    item.selected = option.id === (look.race ?? "human");
+    item.selected = option.id === current;
     race.append(item);
   }
-  race.addEventListener("change", () => update(changeRace(look, race.value as RaceId)));
+  race.addEventListener("change", () => update(pickMakerRace(look, race.value as MakerRace, Math.random)));
   fields.append(section("Race", race));
 
-  // A hero's costume goes over everything below; the look underneath is kept for when it comes off.
-  const hero = document.createElement("select");
-  hero.className = "maker-select";
-  for (const option of options.heroes) {
-    const item = document.createElement("option");
-    item.value = option.id;
-    item.textContent = option.label;
-    item.selected = option.id === (look.hero ?? "none");
-    hero.append(item);
+  if (current === DC_RACE) {
+    // The hero picker in place of the rest: his costume covers it, and the look underneath comes back with a race.
+    for (const group of options.heroTeams) {
+      const grid = element("div", "maker-heroes");
+      for (const hero of group.heroes) {
+        const pick = button("", () => update(changeHero(look, hero.id)));
+        pick.className = "maker-hero";
+        pick.title = hero.label;
+        pick.setAttribute("aria-label", hero.label);
+        pick.setAttribute("aria-pressed", String(hero.id === look.hero));
+        const portrait = document.createElement("canvas");
+        portrait.className = "maker-hero-canvas";
+        drawStanding(portrait, changeHero(look, hero.id));
+        pick.append(portrait, element("span", "maker-hero-name", hero.label));
+        grid.append(pick);
+      }
+      fields.append(section(group.team, grid));
+    }
+    return;
   }
-  hero.addEventListener("change", () => update(changeHero(look, hero.value as HeroId | "none")));
-  fields.append(section("Hero", hero));
 
   fields.append(section("Skin", swatches(options.skins, look.skin, (skin) => set({ skin }))));
   fields.append(section("Hair", chips(options.hairStyles, look.hairStyle, (id) => HAIR_STYLE_LABELS[id], (hairStyle) => set({ hairStyle })),
@@ -201,6 +210,20 @@ function drawPreview(canvas: HTMLCanvasElement, look: PixelGuyLook, seconds: num
     if (color !== null) {
       context.fillStyle = color;
       context.fillRect(left + x * scale, top + y * scale, scale, scale);
+    }
+  }));
+}
+
+// A guy standing, facing you, two canvas pixels to his pixel.
+function drawStanding(canvas: HTMLCanvasElement, look: PixelGuyLook): void {
+  const scale = 2;
+  canvas.width = FRAME_WIDTH * scale;
+  canvas.height = FRAME_HEIGHT * scale;
+  const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+  pixelGuyFrame(look, "stand", "down", 0).forEach((row, y) => row.forEach((color, x) => {
+    if (color !== null) {
+      context.fillStyle = color;
+      context.fillRect(x * scale, y * scale, scale, scale);
     }
   }));
 }

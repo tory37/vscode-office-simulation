@@ -15,7 +15,7 @@ import { HERO_EVENT_KINDS, HERO_EVENTS, heroEventFrequency, HeroEventKindId, isH
 import { SkyOverride, skyNow, skyToggle } from "./officeDaylight";
 import { PixelGuyLook, readLook, yourLook } from "./pixelGuy";
 import { WEATHER, WEATHER_KINDS, WeatherSetting, weatherSetting } from "./officeWeather";
-import { assignHeroes, heroFromRoster } from "./heroRoster";
+import { assignHeroes, heroFromRoster, shuffleHeroes } from "./heroRoster";
 import type { HeroId } from "./pixelHeroes";
 
 export const OFFICE_PANEL_VIEW_ID = "officeSim.office";
@@ -23,7 +23,8 @@ export const OFFICE_PANEL_VIEW_ID = "officeSim.office";
 const HOSTED_CONTEXT = "officeSim.hosted";
 
 // An agent as the webview takes it: a custom look, when there is one, replaces the look from the seed.
-export type OfficeAgentInput = AgentInput & { look?: PixelGuyLook };
+// `custom`: the look is one the Office keeps for him (GuyLooks), so his context menu offers a reset.
+export type OfficeAgentInput = AgentInput & { look?: PixelGuyLook; custom?: boolean };
 const SCENE_SETTING = "officeSim.scene";
 const YOU_SETTING = "officeSim.you";
 const YOUR_LOOK_SETTING = "officeSim.yourLook";
@@ -108,6 +109,9 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   private makerRequest: { id: string; webview: vscode.Webview; initial: PixelGuyLook; resolve: (look: PixelGuyLook | undefined) => void } | undefined;
   // All DC mode's heroes by seed ("you" for your guy), kept while the mode is on so nobody changes costume.
   private heroes = new Map<string, HeroId>();
+  // Set by the shield while All DC is on: the next deal is a shuffle with it.
+  private shuffleRandom: (() => number) | undefined;
+  private customLooks = new Map<string, PixelGuyLook>();
   private readonly looksEmitter = new vscode.EventEmitter<void>();
   // The looks seeds give changed: All DC went on or off, or a guy got his hero.
   readonly onDidChangeLooks = this.looksEmitter.event;
@@ -290,18 +294,53 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     this.postAll();
   }
 
+  // An agent in the room by id, with the look the Office keeps for him over his own.
+  agentById(id: string): OfficeAgentInput | undefined {
+    return this.roomAgents().find((agent) => agent.id === id);
+  }
+
+  // The looks the Office keeps for agents (GuyLooks), by id, over the looks they come with.
+  setCustomLooks(looks: ReadonlyMap<string, PixelGuyLook>): void {
+    this.customLooks = new Map(looks);
+    this.postAll();
+  }
+
+  private roomAgents(): OfficeAgentInput[] {
+    return this.agents.map((agent) => {
+      const look = this.customLooks.get(agent.id);
+      return look === undefined ? agent : { ...agent, look, custom: true };
+    });
+  }
+
   // A seed's hero in All DC mode, or undefined while it's off. A seed not in the room yet gets one and keeps it.
   heroFor(seed: string): HeroId | undefined {
     return allDCOn() ? heroFromRoster(this.heroes, seed) : undefined;
+  }
+
+  // The shield: turns All DC mode on, or while it's on, deals everyone in the room a new hero (a hero picked in the
+  // character maker stays).
+  shuffleHeroes(random: () => number = Math.random): void {
+    if (!allDCOn()) {
+      void vscode.workspace.getConfiguration().update(ALL_DC_SETTING, true, vscode.ConfigurationTarget.Global);
+      return;
+    }
+    this.shuffleRandom = random;
+    this.postAll();
+    if (this.shuffleRandom !== undefined) {
+      // No view open to deal for: deal now, so the next one opens on the new heroes.
+      this.roster(this.yourLookNow());
+    }
   }
 
   // Deals the room's heroes: your guy first, then the agents in order. Fires onDidChangeLooks when anyone's changed.
   private roster(you: PixelGuyLook | null): Record<string, HeroId> {
     const entries = [
       ...(you === null ? [] : [{ seed: "you", hero: you.hero }]),
-      ...this.agents.map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
+      ...this.roomAgents().map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
     ];
-    const next = assignHeroes(this.heroes, entries);
+    const random = this.shuffleRandom;
+    this.shuffleRandom = undefined;
+    const next = random === undefined ? assignHeroes(this.heroes, entries) : shuffleHeroes(this.heroes, entries, random);
     const changed = entries.some((entry) => this.heroes.get(entry.seed) !== next.get(entry.seed));
     this.heroes = next;
     if (changed) {
@@ -410,11 +449,11 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     youStatus: YouStatus;
   } {
     const configuration = vscode.workspace.getConfiguration();
-    const you = configuration.get<boolean>(YOU_SETTING, true) ? yourLook(configuration.get<unknown>(YOUR_LOOK_SETTING)) : null;
+    const you = this.yourLookNow();
     return {
       type: "office",
       scene: currentScene(),
-      agents: this.agents,
+      agents: this.roomAgents(),
       you,
       critters: configuration.get<boolean>(CRITTERS_SETTING, true),
       fliers: configuration.get<boolean>(FLIERS_SETTING, true),
@@ -438,6 +477,12 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       focusedId: this.focusedId ?? null,
       youStatus: this.youStatus,
     };
+  }
+
+  // Your guy's look, or null with officeSim.you off.
+  private yourLookNow(): PixelGuyLook | null {
+    const configuration = vscode.workspace.getConfiguration();
+    return configuration.get<boolean>(YOU_SETTING, true) ? yourLook(configuration.get<unknown>(YOUR_LOOK_SETTING)) : null;
   }
 }
 
@@ -478,6 +523,7 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
       void vscode.window.setStatusBarMessage(sky === undefined ? "Office: back to the clock" : `Office: ${sky} for ten minutes`, 3000);
     }),
     vscode.commands.registerCommand("officeSim.allDCOn", () => vscode.workspace.getConfiguration().update(ALL_DC_SETTING, true, vscode.ConfigurationTarget.Global)),
+    vscode.commands.registerCommand("officeSim.shuffleHeroes", () => office.shuffleHeroes()),
     vscode.commands.registerCommand("officeSim.allDCOff", () => vscode.workspace.getConfiguration().update(ALL_DC_SETTING, false, vscode.ConfigurationTarget.Global)),
     vscode.commands.registerCommand("officeSim.quietOn", () => vscode.workspace.getConfiguration().update(QUIET_SETTING, true, vscode.ConfigurationTarget.Global)),
     vscode.commands.registerCommand("officeSim.quietOff", () => vscode.workspace.getConfiguration().update(QUIET_SETTING, false, vscode.ConfigurationTarget.Global)),

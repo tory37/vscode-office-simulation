@@ -59,6 +59,54 @@ export function assignHeroes(previous: ReadonlyMap<string, HeroId>, entries: rea
   return result;
 }
 
+// The shield pressed again: a new deal. Fixed heroes are held; everyone else in the room gets a hero nobody else in
+// the room has, and not the one he had while there are enough to go round. Guys who left keep theirs, as above.
+export function shuffleHeroes(
+  previous: ReadonlyMap<string, HeroId>,
+  entries: readonly RosterEntry[],
+  random: () => number,
+): Map<string, HeroId> {
+  const result = new Map<string, HeroId>();
+  for (const entry of entries) {
+    if (entry.hero !== undefined && !result.has(entry.seed)) {
+      result.set(entry.seed, entry.hero);
+    }
+  }
+  const pool = HERO_IDS.filter((hero) => ![...result.values()].includes(hero));
+  for (let index = pool.length - 1; index > 0; index--) {
+    const other = Math.min(index, Math.floor(random() * (index + 1)));
+    [pool[index], pool[other]] = [pool[other], pool[index]];
+  }
+  for (const { seed } of entries) {
+    if (result.has(seed)) {
+      continue;
+    }
+    const last = previous.get(seed);
+    let at = pool.findIndex((hero) => hero !== last);
+    if (at < 0) {
+      at = pool.length > 0 ? 0 : -1;
+    }
+    let hero: HeroId;
+    if (at >= 0) {
+      hero = pool.splice(at, 1)[0];
+    } else {
+      // More guys than heroes: any hero but his last.
+      const others = HERO_IDS.filter((candidate) => candidate !== last);
+      hero = others[Math.min(others.length - 1, Math.floor(random() * others.length))];
+    }
+    result.set(seed, hero);
+  }
+  for (const [seed, hero] of previous) {
+    if (result.size >= KEPT) {
+      break;
+    }
+    if (!result.has(seed)) {
+      result.set(seed, hero);
+    }
+  }
+  return result;
+}
+
 // A seed's hero in a roster, adding it when it's new (a portrait asked before the guy came in).
 export function heroFromRoster(roster: Map<string, HeroId>, seed: string): HeroId {
   const known = roster.get(seed);
