@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bubbleAlpha, bubbleLimit, bubbleLook, bubbleStyle, ChatLine, chatterStyle, layoutChatter, LOG_KEEP, pushChatLog, showsChatLog, talkFactor, talkFrequency, visibleChatLog } from "../../src/officeChatter";
+import { bubbleAlpha, bubbleLimit, bubbleLook, bubbleSize, bubbleStyle, ChatLine, chatterStyle, layoutChatter, LOG_KEEP, pushChatLog, showsChatLog, talkFactor, talkFrequency, visibleChatLog } from "../../src/officeChatter";
 
 const line = (id: string, since: number, priority: ChatLine["priority"] = "normal", until = since + 4): ChatLine => ({ id, text: id, since, until, priority });
 
@@ -109,6 +109,24 @@ describe("showsChatLog", () => {
     expect(showsChatLog("tidy", false)).toBe(false);
     expect(showsChatLog("quiet", true)).toBe(false);
     expect(showsChatLog("bubbles", true)).toBe(false);
+  });
+});
+
+describe("bubble size", () => {
+  it("is a percent from 50 to 150 in steps of 5, 100 by default", () => {
+    expect(bubbleSize(undefined)).toBe(100);
+    expect(bubbleSize("big")).toBe(100);
+    expect(bubbleSize(72)).toBe(70);
+    expect(bubbleSize(10)).toBe(50);
+    expect(bubbleSize(400)).toBe(150);
+  });
+
+  it("scales the text, and fits more bubbles in tidy as they shrink", () => {
+    expect(bubbleStyle("soft", false, 50)).toEqual({ font: 3.5, fill: 0.7 });
+    expect(bubbleStyle("faint", true, 150)).toEqual({ font: 9, fill: 1 });
+    expect(bubbleLimit(16, 50)).toBeGreaterThan(bubbleLimit(16));
+    expect(bubbleLimit(16, 150)).toBeLessThan(bubbleLimit(16));
+    expect(bubbleLimit(4, 150)).toBe(2);
   });
 });
 

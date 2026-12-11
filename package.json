@@ -483,6 +483,14 @@
           "default": "soft",
           "markdownDescription": "How the Office's speech bubbles look. The text stays solid, and hovering a guy makes his bubble solid. **Office: Chatter…** sets it from the Office view."
         },
+        "officeSim.bubbleSize": {
+          "type": "number",
+          "default": 100,
+          "minimum": 50,
+          "maximum": 150,
+          "multipleOf": 5,
+          "markdownDescription": "How big the Office's speech bubbles and their text are, as a percent of the usual size (50 to 150, in steps of 5). Smaller bubbles cover less of the room, and in the tidy chatter style more of them fit at once. **Office: Chatter…** sets it from the Office view."
+        },
         "officeSim.performances": {
           "type": "string",
           "enum": [

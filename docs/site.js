@@ -37,6 +37,7 @@
       activities: "some",
       activitySwaps: "normal",
       bubbleLook: "soft",
+      bubbleSize: 100,
       races: true,
       allDC: false,
       heroes: null,

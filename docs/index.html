@@ -257,6 +257,7 @@
         <fieldset><legend>Chatter</legend>
           <select id="sim-chatter" aria-label="Chatter style"></select>
           <select id="sim-bubbles" aria-label="Bubble look"></select>
+          <label>size <input type="range" id="sim-bubble-size" min="50" max="150" step="5" value="100"> <span id="sim-bubble-size-value">100%</span></label>
           <label>talk <select id="sim-talk"></select></label>
         </fieldset>
       </div>
@@ -369,11 +370,12 @@
 
       <div class="demo">
         <h3>Chatter</h3>
-        <p>How lines show: every line in a bubble, a few bubbles and the rest as pips, a chat log above the room, or pips only. Bubbles can be solid, soft, or faint. Hover a guy to read his line.</p>
+        <p>How lines show: every line in a bubble, a few bubbles and the rest as pips, a chat log above the room, or pips only. Bubbles can be solid, soft, or faint, and any size from half to one and a half times the usual (<code>officeSim.bubbleSize</code>, a percent; smaller ones cover less of the room, and tidy fits more of them at once). Hover a guy to read his line.</p>
         <div id="demo-chatter"></div>
         <div class="controls">
           <label>Style <select id="chatter-style"></select></label>
           <label>Bubbles <select id="bubble-look"></select></label>
+          <label>Size <input type="range" id="bubble-size" min="50" max="150" step="5" value="100"> <span id="bubble-size-value">100%</span></label>
           <label>Talk <select id="talk"></select></label>
         </div>
       </div>
@@ -475,7 +477,7 @@
     <p><code>officeWeather</code> is the weather, worked out from the time itself so every view agrees without talking to each other. Real time is cut into 90-minute slots, and a hash of the slot and the scene's climate picks a system for each, weighted by the climate (temperate, coastal, polar, arid, or airless for the moon) and how cold the season is where you probably are. A system is a run of kinds with relative lengths, like cloudy, overcast, rain, thunderstorm, rain, cloudy. Neighbors of the same kind join up, and each change fades over four minutes. Each kind is a set of levels (cloud cover, gloom, rain, snow, hail, fog, wind and its direction, sand, heat, lightning), so a fade blends them, and the view draws from the levels, not the kind. Lightning strikes are hashed from 1.5-second ticks, so a flash and its bolt land at the same moment everywhere, with the thunder a little after. The ground is the last two hours played forward: puddles dry over about forty minutes, and snow builds, then melts in rain, heat, or a mild season. <code>weatherLight</code> turns the scene's light into the light under the weather: clouds grey the sky and hide the stars, dark clouds dim the room as much as the scene sees the sky, sand and heat warm it, and a strike lights it up, or dips the server room's lights. The view draws clouds, the bolt, and rainbows in the back row's sky, the weather in the office and library windows, and rain, snow, hail, fog, sand, shimmer, and leaves over outdoor rooms, under the light map so night dims them.</p>
 
     <h3>Talking</h3>
-    <p><code>officePhrases</code> holds what they say: small talk and scene lines, exchanges the other guy answers, mutters while typing, and musings while idle. <code>officeChatter</code> decides what shows: in tidy, a few bubbles at once by room width, ranked so your lines and visitors go first, and a shown bubble keeps its slot until its line ends. Lines that must be seen always get a bubble. Bubbles are lifted out of each other's way, so they never overlap.</p>
+    <p><code>officePhrases</code> holds what they say: small talk and scene lines, exchanges the other guy answers, mutters while typing, and musings while idle. <code>officeChatter</code> decides what shows: in tidy, a few bubbles at once by room width (more when <code>officeSim.bubbleSize</code> makes them smaller), ranked so your lines and visitors go first, and a shown bubble keeps its slot until its line ends. Lines that must be seen always get a bubble. Bubbles are lifted out of each other's way, so they never overlap.</p>
   </div>
 </section>
 
@@ -759,6 +761,11 @@ npx serve docs      # or any static server, then open the page</code></pre>
   simToggle("sim-fliers", "fliers");
   simSelect("sim-chatter", SITE.chatterStyles, "tidy", "chatter");
   simSelect("sim-bubbles", SITE.bubbleLooks, "soft", "bubbleLook");
+  const simBubbleSize = document.getElementById("sim-bubble-size");
+  simBubbleSize.addEventListener("input", () => {
+    document.getElementById("sim-bubble-size-value").textContent = `${simBubbleSize.value}%`;
+    sim.set({ bubbleSize: Number(simBubbleSize.value) });
+  });
   simSelect("sim-talk", SITE.talkFrequencies, "normal", "talk");
   simSelect("sim-show-frequency", SITE.performanceFrequencies, "rare", "performances");
   simSelect("sim-invasion-frequency", SITE.invasionFrequencies, "rare", "invasions");
@@ -945,6 +952,11 @@ npx serve docs      # or any static server, then open the page</code></pre>
   const bubbleLook = document.getElementById("bubble-look");
   options(bubbleLook, SITE.bubbleLooks, "soft");
   bubbleLook.addEventListener("change", () => chatter.set({ bubbleLook: bubbleLook.value }));
+  const bubbleSizeInput = document.getElementById("bubble-size");
+  bubbleSizeInput.addEventListener("input", () => {
+    document.getElementById("bubble-size-value").textContent = `${bubbleSizeInput.value}%`;
+    chatter.set({ bubbleSize: Number(bubbleSizeInput.value) });
+  });
   const talk = document.getElementById("talk");
   options(talk, SITE.talkFrequencies, "often");
   talk.addEventListener("change", () => chatter.set({ talk: talk.value }));
