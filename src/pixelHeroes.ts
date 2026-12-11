@@ -292,19 +292,19 @@ export const HEROES: readonly HeroSpec[] = [
     gear: "#F2D36B", boots: "#C3202F",
   },
   {
-    id: "atrocitus", label: "Atrocitus (Red Lantern)", team: "Lantern Corps", shirt: BLACK, pants: "#7A1418",
-    shoes: "#7A1418", skin: "#A8262A", eyes: YELLOW, hairStyle: "bald", emblem: "lantern", emblemColor: BLACK,
-    accent: "#FF3B30", belt: "#C8202A", boots: BLACK, ring: "#FF5A4A", bulky: true,
+    id: "atrocitus", label: "Atrocitus (Red Lantern)", team: "Lantern Corps", shirt: "#E0342C", pants: BLACK,
+    shoes: "#E0342C", skin: "#9A2226", eyes: YELLOW, hairStyle: "bald", emblem: "lantern", emblemColor: BLACK,
+    accent: WHITE, boots: "#E0342C", gloves: BLACK, ring: "#FF5A4A", bulky: true,
   },
   {
-    id: "larfleeze", label: "Larfleeze (Orange Lantern)", team: "Lantern Corps", shirt: BLACK, pants: BLACK,
-    shoes: "#E07A28", skin: "#E8842E", eyes: "#FFF2B0", hairStyle: "bald", head: ["bigEars"], detail: "#A8501C",
-    emblem: "lantern", emblemColor: BLACK, accent: "#FF9A2A", boots: "#E07A28", ring: "#FFB04A",
+    id: "larfleeze", label: "Larfleeze (Orange Lantern)", team: "Lantern Corps", shirt: "#F28C28", pants: BLACK,
+    shoes: "#F28C28", skin: "#C8682A", eyes: "#FFF2B0", hairStyle: "bald", head: ["bigEars"], detail: "#8A4018",
+    emblem: "lantern", emblemColor: BLACK, accent: WHITE, boots: "#F28C28", gloves: BLACK, ring: "#FFB04A",
   },
   {
-    id: "sinestro", label: "Sinestro (Yellow Lantern)", team: "Lantern Corps", shirt: BLACK, pants: BLACK,
-    shoes: YELLOW, skin: "#C2357E", hair: "#121214", hairStyle: "short", head: ["widowsPeak", "mustache"],
-    emblem: "lantern", emblemColor: BLACK, accent: "#FFE03A", boots: YELLOW, gloves: BLACK, ring: "#FFF07A",
+    id: "sinestro", label: "Sinestro (Yellow Lantern)", team: "Lantern Corps", shirt: "#F5D02E", pants: BLACK,
+    shoes: "#F5D02E", skin: "#C2357E", hair: "#121214", hairStyle: "short", head: ["widowsPeak", "mustache"],
+    emblem: "lantern", emblemColor: BLACK, accent: WHITE, boots: "#F5D02E", gloves: BLACK, ring: "#FFF07A",
   },
   {
     id: "saintWalker", label: "Saint Walker (Blue Lantern)", team: "Lantern Corps", shirt: "#F4F4F8", pants: "#F4F4F8",
