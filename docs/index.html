@@ -233,6 +233,8 @@
           <select id="sim-hero-event" aria-label="Hero event"></select>
           <button id="sim-start-hero-event">start</button>
           <label>on their own <select id="sim-hero-event-frequency"></select></label>
+          <button id="sim-brawl">brawl</button>
+          <label>brawls <select id="sim-brawl-frequency"></select></label>
         </fieldset>
         <fieldset><legend>Gatherings</legend>
           <select id="sim-gathering" aria-label="Gathering"></select>
@@ -411,6 +413,18 @@
           <button id="heroes-add">+ one</button>
         </div>
       </div>
+
+      <div class="demo">
+        <h3>Hero brawls</h3>
+        <p>Put enough heroes in one room and they'll get into it. Now and then two to six of the free ones square off right there on the floor: not an event, just something that happens, and the more heroes in the room the more often (<code>officeSim.brawls</code> is about every 15, 6, or 2½ minutes with two heroes for rare, normal, and often; with four it's three times as often). Each fights with his own power: Superman's heat vision, a ring's construct flying down its beam in each corps' color, batarangs, Green Arrow's boxing-glove arrow, Wonder Woman's lasso, the Canary Cry, Plastic Man's arm across the room, Swamp Thing's vines out of the floor, Zatanna's backwards spells, Steel's hammer and its shockwave, Deathstroke's katana, the Flash's flurry. Every blow pops a comic word, some knock a guy flat seeing stars for a moment, and up he gets. A napping hero wakes up swinging; busy ones keep working (and tell them to take it outside); the guys nearby turn to watch and call it. When it's over, whoever landed the most strikes a pose and the rest dust off and grumble, and everyone goes back to what he was doing. Stop breaks one up, and so does a show, a gathering, or an invasion. Hero Brawl under Heroes in Trigger Event starts one now.</p>
+        <div id="demo-brawls"></div>
+        <div class="controls">
+          <button id="brawl-now">Brawl now</button>
+          <label>How often <select id="brawl-frequency"></select></label>
+          <button id="brawl-add">+ hero</button>
+        </div>
+        <div id="brawl-powers" class="hero-teams"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -438,7 +452,7 @@
 
     <h3>Your guy</h3>
     <p>You get the station in the middle with two monitors. Between events you take breaks: wander, chat, or go look over a busy guy's shoulder. <code>officeYou</code> scripts each moment of an ERROR, HACK, or DEFENSE event (your pose, line, main monitor, and shake), and the room's one-word reactions. A tint message recolors your second monitor's graph with a sweep.</p>
-    <p>The Office view's title bar has its buttons in this order: Trigger Event, Stop, Quiet, Day / Night, Change Weather, Switch Scene, Chatter, All DC, Customize Your Guy, and Settings. All DC (the shield) turns <code>officeSim.allDC</code> on. While it's on, the shield shuffles everyone else's heroes, never yours (<em>Office: All DC: Shuffle Everyone's Heroes</em>), and the button beside it (a slashed circle) turns All DC off. Stop ends whatever's playing: the show goes home, an invasion snaps back (everyone up, the mess gone), a gathering breaks up (the desks slide back), visitors say bye, and a scene event ends. Quiet (<code>officeSim.quiet</code>, the bell) keeps shows, visitors, invasions, hero events, gatherings, and scene events from coming on their own, in the Office only (a host's own views keep theirs), while Trigger Event still starts any of them. Day / Night makes it night when it's day, or day when it's night, for ten minutes, in every open Office at once; press it again for the clock. Change Weather sets <code>officeSim.weather</code>: the forecast, off, or one kind to keep. Settings opens Settings on <code>officeSim</code>. Trigger Event (<code>officeTriggers</code>) starts anything the Office can play, from one list: the scene events, the invasions, the hero events, the shows, the gatherings, and a visitor from any department, or Surprise Me for any of them. A keybinding can pass an id like <code>"invasion:zombies"</code>. A scene event picked there goes to the host when one has taken over events (<code>onDidRequestEvent</code>), so Overseer plays it in its own views at the same moment.</p>
+    <p>The Office view's title bar has its buttons in this order: Trigger Event, Stop, Quiet, Day / Night, Change Weather, Switch Scene, Chatter, All DC, Customize Your Guy, and Settings. All DC (the shield) turns <code>officeSim.allDC</code> on. While it's on, the shield shuffles everyone else's heroes, never yours (<em>Office: All DC: Shuffle Everyone's Heroes</em>), and the button beside it (a slashed circle) turns All DC off. Stop ends whatever's playing: the show goes home, an invasion snaps back (everyone up, the mess gone), a gathering breaks up (the desks slide back), a hero brawl breaks up, visitors say bye, and a scene event ends. Quiet (<code>officeSim.quiet</code>, the bell) keeps shows, visitors, invasions, hero events, gatherings, and scene events from coming on their own, in the Office only (a host's own views keep theirs), while Trigger Event still starts any of them. Day / Night makes it night when it's day, or day when it's night, for ten minutes, in every open Office at once; press it again for the clock. Change Weather sets <code>officeSim.weather</code>: the forecast, off, or one kind to keep. Settings opens Settings on <code>officeSim</code>. Trigger Event (<code>officeTriggers</code>) starts anything the Office can play, from one list: the scene events, the invasions, the hero events, the shows, the gatherings, and a visitor from any department, or Surprise Me for any of them. A keybinding can pass an id like <code>"invasion:zombies"</code>. A scene event picked there goes to the host when one has taken over events (<code>onDidRequestEvent</code>), so Overseer plays it in its own views at the same moment.</p>
     <p>On its own, the Office plays an event every few minutes (<code>officeSim.events</code>) and moves the tint every 20 to 40 seconds. An extension that plays events or sets the tint itself takes over, so Overseer's views and the Office play the same event at the same moment.</p>
 
     <h3>Visitors and shows</h3>
@@ -452,6 +466,9 @@
 
     <h3>Hero events</h3>
     <p><code>officeHeroics</code> holds the five superhero events: the villains (which invasion's moves they use, their names, outfits, and lines), the signal on the wall and its color, the team that answers, and what the heroes call out. A hero event is an invasion with a rescue: the villains come in on their base invasion's moves (the Joker's gang loots like raiders, Parademons throw fireballs like demons) with their own lines, tint, and zap color. A few seconds into the attack, the heroes land in a burst of light, mid-fight. Each hunts the nearest villain nobody else is on, closes in, and punches; the ones with a blast (Superman, Supergirl, Green Lantern, Cyborg, Starfire, Raven) hit from a few tiles off. A hit villain struggles, then goes down seeing stars. Once every villain is down the retreat starts at once: the villains go their base kind's way, the heroes strike a pose, and the guys come to, thanking whoever saved them. Then the heroes take off in a streak of light, and the aftermath runs as usual. Hero events share the room with invasions, one at a time, and fire their own start and end events.</p>
+
+    <h3>Hero brawls</h3>
+    <p><code>officeBrawls</code> gives every hero a power: what it's called, how it looks on its way (a punch, a flurry, a slam with a shockwave, a laser, a bolt, a fireball, a ring's beam with a construct on the end, something thrown, an arrow, rings of sound or water, a lasso, a stretched arm, vines, a spell, a slash), its color, how far off he can use it, whether he flies, how fast he closes in, the words that pop off it, and what he calls out. It also holds how long a blow takes and how often each kind knocks a guy flat, the gap between brawls for how many heroes are in the room, and <code>planBrawl</code>, which picks two to six of the free heroes (more when there are more) and pairs them off, the odd one out jumping on someone. The webview knows who's wearing a hero (All DC's roster, or a look's own), schedules a brawl, and hands the plan to the sim's <code>startBrawl</code>. In the sim each fighter goes after his foe (the nearest one still standing once his is down), closes to his power's reach, and lets fly: his foe reels until it lands, then goes down for a couple of seconds or shakes it off. The webview draws each power from his hands to his foe, a slam's shockwave on the floor, and the words. When time's up, whoever landed the most poses and everyone goes back to what he was doing; a fighter whose session gets busy, or you when an event calls you back, drops out and the rest carry on.</p>
 
     <h3>The world</h3>
     <p><code>officeCritters</code> sends a troupe along a clear row from one edge to the other; <code>officeFliers</code> sends a lone flier, a V, a line, or a swarm overhead. Some keep day or night hours, some glow, trail sparks, or cast a shadow. <code>officeDaylight</code> works out the sun's elevation from your clock and a guessed latitude, the moon's real phase, and per scene the sky, stars, and room tint. The webview multiplies the room by a light map that keeps open sky bright and adds pools of light around screens, lamps, and fires.</p>
@@ -753,6 +770,8 @@ npx serve docs      # or any static server, then open the page</code></pre>
   simSelect("sim-hero-event-frequency", SITE.heroEventFrequencies, "rare", "heroEvents");
   const simHeroEvent = simSelect("sim-hero-event", [{ id: "random", label: "Surprise me" }, ...SITE.heroEvents], "random");
   document.getElementById("sim-start-hero-event").addEventListener("click", () => simApi.startHeroEvent(simHeroEvent.value));
+  simSelect("sim-brawl-frequency", SITE.brawlFrequencies, "normal", "brawls");
+  document.getElementById("sim-brawl").addEventListener("click", () => sim.post({ type: "brawl" }));
   simSelect("sim-gathering-frequency", SITE.gatheringFrequencies, "rare", "gatherings");
   const simGathering = simSelect("sim-gathering", [{ id: "random", label: "Surprise me" }, ...SITE.gatherings], "random");
   document.getElementById("sim-start-gathering").addEventListener("click", () => simApi.startGathering(simGathering.value));
@@ -986,6 +1005,24 @@ npx serve docs      # or any static server, then open the page</code></pre>
     heroRoom.set({ agents: [...heroRoom.state.agents, worker(Math.random() < 0.5 ? "working" : "idle", heroRoom.state.agents.length)] });
   });
 
+
+  // Hero brawls.
+  const brawlRoom = new OfficeDemo(document.getElementById("demo-brawls"), { allDC: true, brawls: "often", visitors: "off", agents: workers(["idle", "idle", "working", "idle", "asleep", "idle"]) });
+  brawlRoom.set({});
+  document.getElementById("brawl-now").addEventListener("click", () => brawlRoom.post({ type: "brawl" }));
+  const brawlFrequency = document.getElementById("brawl-frequency");
+  options(brawlFrequency, SITE.brawlFrequencies, "often");
+  brawlFrequency.addEventListener("change", () => brawlRoom.set({ brawls: brawlFrequency.value }));
+  document.getElementById("brawl-add").addEventListener("click", () => {
+    brawlRoom.set({ agents: [...brawlRoom.state.agents, worker("idle", brawlRoom.state.agents.length)] });
+  });
+  document.getElementById("brawl-powers").replaceChildren(...SITE.heroTeams.map((team) => {
+    const line = document.createElement("p");
+    const name = document.createElement("strong");
+    name.textContent = `${team}: `;
+    line.append(name, SITE.heroes.filter((hero) => hero.team === team).map((hero) => `${hero.label} (${hero.power})`).join(", "));
+    return line;
+  }));
 
   // API playground.
   const playground = new OfficeDemo(document.getElementById("demo-api"), { agents: [], visitors: "off", performances: "off", critters: false, fliers: false });

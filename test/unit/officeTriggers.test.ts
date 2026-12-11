@@ -10,7 +10,7 @@ import { SCENE_EVENT_KINDS } from "../../src/sceneEventSchedule";
 
 describe("officeTriggers", () => {
   it("lists every scene event, invasion, hero event, show, gathering, and visitor once, in group order", () => {
-    expect(TRIGGER_ITEMS).toHaveLength(SCENE_EVENT_KINDS.length + INVASION_KINDS.length + HERO_EVENT_KINDS.length + PERFORMANCE_KINDS.length + GATHERING_KINDS.length + VISITOR_KINDS.length);
+    expect(TRIGGER_ITEMS).toHaveLength(SCENE_EVENT_KINDS.length + INVASION_KINDS.length + HERO_EVENT_KINDS.length + PERFORMANCE_KINDS.length + GATHERING_KINDS.length + VISITOR_KINDS.length + 1);
     expect(new Set(TRIGGER_ITEMS.map((item) => item.id)).size).toBe(TRIGGER_ITEMS.length);
     const groups = TRIGGER_ITEMS.map((item) => item.group).filter((group, index, all) => all.indexOf(group) === index);
     expect(groups).toEqual(TRIGGER_GROUPS);
@@ -25,6 +25,7 @@ describe("officeTriggers", () => {
     expect(parseTrigger("show:dj")).toEqual({ kind: "show", show: "dj" });
     expect(parseTrigger("gathering:yoga")).toEqual({ kind: "gathering", gathering: "yoga" });
     expect(parseTrigger("visitor:ceo")).toEqual({ kind: "visitor", department: "ceo" });
+    expect(parseTrigger("brawl")).toEqual({ kind: "brawl" });
     for (const bad of ["invasion:goblins", "gathering:rave", "show", "zombies", 3, undefined]) {
       expect(parseTrigger(bad)).toBeUndefined();
     }

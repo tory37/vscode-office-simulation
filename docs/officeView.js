@@ -1677,9 +1677,9 @@
     }
     return pickPhrase(CHAT_LINES, random2);
   }
-  var EXCHANGE_ANSWERS = new Map(CHAT_EXCHANGES.map(([line, answer]) => [line, answer]));
-  function exchangeAnswer(line) {
-    return EXCHANGE_ANSWERS.get(line);
+  var EXCHANGE_ANSWERS = new Map(CHAT_EXCHANGES.map(([line2, answer]) => [line2, answer]));
+  function exchangeAnswer(line2) {
+    return EXCHANGE_ANSWERS.get(line2);
   }
   function pickExchange(random2) {
     return CHAT_EXCHANGES[Math.min(CHAT_EXCHANGES.length - 1, Math.floor(random2() * CHAT_EXCHANGES.length))][0];
@@ -5114,6 +5114,180 @@
     ], "emblem");
   }
 
+  // src/officeBrawls.ts
+  var BRAWL_FREQUENCIES = ["off", "rare", "normal", "often"];
+  function brawlFrequency(value) {
+    return BRAWL_FREQUENCIES.includes(value) ? value : "normal";
+  }
+  var MELEE = 1.1;
+  var RUN = 5.6;
+  function power(move2, style, color, words, cries, options = {}) {
+    const ranged = style !== "punch" && style !== "flurry" && style !== "slam" && style !== "sword";
+    return { move: move2, style, color, reach: options.reach ?? (ranged ? 3 : MELEE), flies: options.flies === true, speed: options.speed ?? RUN, words, cries };
+  }
+  var RING_WORDS = ["FWOOSH!", "KRANG!", "WHAMM!", "SHOOM!"];
+  var HERO_POWERS = {
+    superman: power("heat vision", "laser", "#FF3030", ["ZARK!", "SIZZLE!", "POW!"], ["Up, up, and\u2014POW!", "Easy now.", "I'm holding back."], { flies: true }),
+    batman: power("batarang", "thrown", "#2A2C33", ["THWACK!", "KRAK!", "BAM!"], ["I'm Batman.", "Always be prepared.", "Predictable."], { reach: 3.5 }),
+    wonderWoman: power("Lasso of Truth", "lasso", "#F2C230", ["YOINK!", "THWIP!", "WHAM!"], ["For Themyscira!", "Great Hera!", "Tell the truth!"]),
+    flash: power("super-speed flurry", "flurry", "#FFD21F", ["ZIP!", "ZAP!", "ZOOM!", "WHOOSH!"], ["Fastest man alive!", "Too slow!", "Blink and you miss it."], { speed: 11 }),
+    greenLantern: power("ring construct", "ring", "#3DDC84", RING_WORDS, ["In brightest day!", "Ring, give me a hammer!", "Will power!"], { flies: true }),
+    aquaman: power("tidal wave", "sonic", "#3FA7D6", ["SPLOOSH!", "KER-SPLASH!", "GLUB!"], ["For Atlantis!", "Outrageous!", "Feel the tide!"]),
+    cyborg: power("sonic cannon", "laser", "#9FE6FF", ["BZZT!", "VWOOM!", "KZZT!"], ["Booyah!", "Locked on.", "Running the numbers\u2026"], { reach: 3.2 }),
+    martianManhunter: power("phase-through punch", "punch", "#3E9B4F", ["WHUMP!", "THOOM!", "POW!"], ["I read your next move.", "Hello, Megan.", "Oreo break after this."], { flies: true }),
+    greenArrow: power("boxing-glove arrow", "arrow", "#2F7D32", ["THWOK!", "BOINK!", "FWIP!"], ["Bullseye!", "Trick arrow!", "Should've ducked."], { reach: 3.6 }),
+    shazam: power("lightning", "bolt", "#FFE14A", ["KRA-KOOM!", "ZAKK!", "SHAZAM!"], ["SHAZAM!", "Holy moley!", "Wisdom of Solomon!"], { flies: true }),
+    robin: power("birdarang", "thrown", "#C3202F", ["THWACK!", "BIFF!", "ZONK!"], ["Holy haymaker!", "Bird's the word!", "Batman taught me that."], { reach: 3.2 }),
+    nightwing: power("escrima sticks", "flurry", "#2A6BD1", ["KRAK!", "WHAP!", "TAK!"], ["Nice and easy.", "Acrobatics, baby!", "Flip!"], { speed: 7 }),
+    supergirl: power("heat vision", "laser", "#FF3030", ["ZARK!", "SIZZLE!", "WHAM!"], ["For Krypton!", "Try to keep up!", "Up we go!"], { flies: true }),
+    batgirl: power("batarang", "thrown", "#F2C230", ["WHAP!", "BAM!", "THWACK!"], ["Oracle's watching.", "Gotcha!", "Burnside rules!"], { reach: 3.2 }),
+    hawkman: power("Nth metal mace", "slam", "#C9A24A", ["KRUNCH!", "THOOM!", "WHAMM!"], ["Thanagar strikes!", "Taste the mace!", "AAARGH!"], { flies: true }),
+    zatanna: power("backwards spell", "magic", "#C08BFF", ["!WOP", "!MAB", "!KCAW"], ["!ti hctaB", "!pots", "Abracadabra!"], { reach: 3.2 }),
+    raven: power("dark magic", "bolt", "#B04BFF", ["AZARATH!", "THOOM!", "SHHH!"], ["Azarath Metrion Zinthos!", "I'm not in the mood.", "Leave me alone."], { flies: true }),
+    starfire: power("starbolts", "fireball", "#7CF06A", ["FWOOM!", "BLAZZ!", "ZOOM!"], ["Glorious battle!", "Do you yield?", "X'hal!"], { flies: true }),
+    beastBoy: power("gorilla punch", "slam", "#6CC24A", ["GROAR!", "THUD!", "OOK!"], ["Dude!", "Gorilla time!", "Whoa, did you see that?"]),
+    blueBeetle: power("scarab cannon", "laser", "#3FA7FF", ["VZZT!", "KZOOM!", "BZOW!"], ["Khaji Da, help!", "Arm cannon!", "Ay, dios m\xEDo!"], { flies: true }),
+    hawkgirl: power("mace", "slam", "#E8C04A", ["KRUNCH!", "WHAM!", "THOOM!"], ["Thanagarian justice!", "Hit 'em hard!", "My turn!"], { flies: true }),
+    blackCanary: power("Canary Cry", "sonic", "#E9F4FF", ["SKREEE!", "WHAAA!", "SKRONK!"], ["Cover your ears!", "Pretty bird, huh?", "AAAAAAH!"]),
+    atom: power("shrinking flurry", "flurry", "#2A5BD0", ["TINY POW!", "PING!", "BIP!"], ["Size isn't everything!", "Down to the atom!", "Up here\u2014no, down here!"], { speed: 7 }),
+    firestorm: power("nuclear fire", "fireball", "#FF9A1F", ["FWOOM!", "KA-BLAM!", "SIZZLE!"], ["Flame on\u2014wait, wrong guy.", "Nuclear man!", "Professor, now?"], { flies: true }),
+    vixen: power("animal spirit", "slam", "#F0841E", ["RAWR!", "SNARL!", "WHAM!"], ["Strength of the elephant!", "Speed of the cheetah!", "Tantu Totem!"]),
+    huntress: power("crossbow bolt", "arrow", "#8A3FD1", ["THWIP!", "THUNK!", "FWIP!"], ["Nobody's helpless.", "Fair warning.", "Bullseye."], { reach: 3.4 }),
+    batwoman: power("batarang", "thrown", "#C8202A", ["THWACK!", "WHAP!", "KRAK!"], ["Gotham's mine too.", "Bat-time.", "Lights out."], { reach: 3.2 }),
+    redHood: power("rubber bullets", "thrown", "#F2C230", ["BLAM!", "BANG!", "PWING!"], ["Relax, they're rubber.", "Hey, Bruce.", "Not pulling punches."], { reach: 3.6 }),
+    superboy: power("tactile telekinesis", "slam", "#C3202F", ["WHAMM!", "KRAKA!", "THOOM!"], ["I'm not a kid!", "Conner, not Superboy.", "Watch this!"], { flies: true }),
+    powerGirl: power("super-strength", "slam", "#2456C6", ["WHAMM!", "POW!", "KA-POW!"], ["Don't make me hit you.", "Eyes up here.", "Kara, two."], { flies: true }),
+    steel: power("sledgehammer", "slam", "#B8C2CC", ["KLANG!", "BONG!", "THOOM!"], ["Hammer time.", "Engineering!", "Built to last."], { flies: true }),
+    kidFlash: power("super-speed flurry", "flurry", "#FFD21F", ["ZIP!", "ZOOM!", "WHOOSH!"], ["Crash and burn!", "Gotta go fast!", "Whelmed!"], { speed: 10 }),
+    wonderGirl: power("lasso", "lasso", "#F2C230", ["YOINK!", "WHAM!", "THWIP!"], ["Daughter of Zeus!", "Lasso up!", "My turn!"], { flies: true }),
+    atrocitus: power("rage plasma", "fireball", "#E0342C", ["RAAGH!", "SPLURT!", "FWOOM!"], ["With blood and rage!", "RAAAGH!", "Burn!"], { flies: true }),
+    larfleeze: power("orange construct", "ring", "#F28C28", ["MINE!", "GRAB!", "WHAMM!"], ["MINE!", "That's mine too!", "I want it!"], { flies: true }),
+    sinestro: power("fear construct", "ring", "#F5D02E", RING_WORDS, ["Fear me!", "In blackest day\u2026", "Pathetic."], { flies: true }),
+    saintWalker: power("hope construct", "ring", "#4FA8FF", RING_WORDS, ["All will be well.", "Have hope!", "Peace, friend."], { flies: true }),
+    indigoOne: power("compassion construct", "ring", "#6A4FD8", RING_WORDS, ["Nok!", "Tor lorek san\u2026", "Feel it."], { flies: true }),
+    starSapphire: power("love construct", "ring", "#FF6FB8", ["SMOOCH!", "WHAMM!", "SHOOM!"], ["For love!", "My heart's in it!", "Love conquers all!"], { flies: true }),
+    blackHand: power("black ring", "ring", "#8A8F99", ["RISE!", "WHUMP!", "SHOOM!"], ["Rise.", "Everybody dies.", "Death is peace."], { flies: true }),
+    whiteLantern: power("white light construct", "ring", "#F4F4FF", ["FWOOSH!", "SHINE!", "WHAMM!"], ["All the colors!", "Got a new trick.", "Watch the art!"], { flies: true }),
+    mogo: power("gravity", "ring", "#4FA84A", ["MOGO!", "THOOM!", "KRUNCH!"], ["Mogo doesn't socialize.", "Mogo is here.", "\u2026"], { flies: true, speed: 3 }),
+    constantine: power("hellfire spell", "magic", "#FF8A3A", ["FWOOM!", "BLIMEY!", "POOF!"], ["Bloody hell.", "Got a light?", "Hold my cigarette."], { reach: 3.2 }),
+    swampThing: power("vines", "vines", "#4A9A2C", ["SPLORCH!", "THWUMP!", "SKRITCH!"], ["The Green speaks.", "Rooted.", "Grow."], { reach: 3.2, speed: 3.6 }),
+    doctorFate: power("ankh blast", "magic", "#F2C230", ["NABU!", "FWOOM!", "SHAZOOM!"], ["Nabu wills it.", "Fate decides.", "By the Helmet!"], { flies: true, reach: 3.2 }),
+    boosterGold: power("power gauntlets", "laser", "#F2C230", ["PEW!", "ZORT!", "BZAP!"], ["Sponsored by\u2014POW!", "Skeets, tell 'em!", "From the future!"], { flies: true }),
+    plasticMan: power("stretch punch", "stretch", "#E8282B", ["BOING!", "SPROING!", "SPLAT!"], ["Stretch!", "Boing boing!", "Is this thing on?"], { reach: 3.6 }),
+    blackLightning: power("lightning", "bolt", "#7FD7FF", ["KZZZT!", "ZAKK!", "BZZT!"], ["Lights out.", "Feel the power!", "Class dismissed."], { reach: 3.2 }),
+    static: power("static shock", "bolt", "#5BD0FF", ["BZZT!", "ZAP!", "KRAKLE!"], ["Static shock!", "Sparkies!", "Bang-ah!"], { flies: true }),
+    misterMiracle: power("Mother Box blast", "laser", "#7FE7FF", ["VWOOM!", "PING!", "ZWAP!"], ["Ta-da!", "No trap holds me!", "Escape artist!"]),
+    bigBarda: power("mega rod", "slam", "#F2C230", ["KRAKA-BOOM!", "THOOM!", "WHAMM!"], ["Out of my way!", "Furies, attack!", "Scott, watch this."]),
+    captainAtom: power("quantum blast", "laser", "#E0E8FF", ["ZOOM!", "KZOW!", "FWASH!"], ["Quantum field!", "Stand back!", "Captain's orders."], { flies: true }),
+    stargirl: power("Cosmic Staff", "bolt", "#9FD0FF", ["ZING!", "TWINKLE!", "ZAPP!"], ["Cosmic Staff!", "Whoa, it worked!", "JSA, baby!"], { flies: true }),
+    metamorpho: power("elemental fist", "slam", "#C08A4A", ["KRUMBLE!", "SPLASH!", "THOOM!"], ["Iron fist!", "Element Man!", "Rock and roll!"]),
+    deathstroke: power("katana", "sword", "#D8DCE4", ["SHING!", "SLASH!", "KLANG!"], ["I'm the best there is.", "Contract's a contract.", "Too slow."])
+  };
+  function heroPower(hero) {
+    return HERO_POWERS[hero];
+  }
+  function heroName(hero) {
+    const label2 = heroSpec(hero)?.label ?? hero;
+    return label2.replace(/\s*\(.*\)$/, "").replace(/^The /, "");
+  }
+  function strikeSeconds(style) {
+    switch (style) {
+      case "punch":
+      case "sword":
+        return 0.55;
+      case "flurry":
+        return 0.45;
+      case "slam":
+        return 0.7;
+      default:
+        return 0.8;
+    }
+  }
+  function knockdownChance(style) {
+    return style === "slam" ? 0.45 : style === "punch" || style === "sword" ? 0.3 : 0.22;
+  }
+  var CHALLENGE_LINES = [
+    "Bring it, {foe}!",
+    "{foe}! You and me!",
+    "Not today, {foe}.",
+    "Let's settle this, {foe}.",
+    "Sparring time!",
+    "Outside? No. Here.",
+    "You took my parking spot, {foe}.",
+    "That was MY yogurt, {foe}.",
+    "Who's stronger? Let's find out.",
+    "I've been waiting for this."
+  ];
+  var TAUNT_LINES = [
+    "Is that all you've got, {foe}?",
+    "Missed me!",
+    "Ha!",
+    "You call that a punch?",
+    "Ow! Okay, okay.",
+    "Getting tired, {foe}?",
+    "Watch the monitors!",
+    "Not the coffee machine!",
+    "My turn!",
+    "Hold still!"
+  ];
+  var WOKEN_LINES = ["Huh? Oh, it's ON.", "Who woke me?!", "Five more min\u2014FIGHT?", "I was resting my eyes!"];
+  var UP_LINES = ["I'm good!", "Lucky shot.", "Ow.", "That tickled.", "Is it over?", "Still standing\u2026 now."];
+  var WIN_LINES = ["Undefeated!", "Good spar.", "Who's next?", "Still got it.", "Same time tomorrow?", "Too easy."];
+  var LOSE_LINES = ["I let you win.", "Rematch.", "My cape got caught.", "Best two out of three?", "I wasn't ready.", "Okay, okay. Good one."];
+  var DRAW_LINES = ["Call it a draw?", "Truce.", "Back to work, I guess.", "Lunch?", "We'll finish this later."];
+  var CROWD_LINES = [
+    "FIGHT! FIGHT! FIGHT!",
+    "My money's on {hero}!",
+    "Not again\u2026",
+    "Who's paying for that wall?",
+    "Someone get HR.",
+    "They do this every week.",
+    "Ooh!",
+    "That's gotta hurt.",
+    "Go {hero}!",
+    "Mind the plants!",
+    "Is this a team-building thing?",
+    "Popcorn, anyone?"
+  ];
+  var WORKER_LINES = ["Some of us are WORKING.", "Take it outside!", "Keep it down!", "Can you not?", "Headphones on.", "Ugh, heroes."];
+  function fillLine(line2, names) {
+    return line2.replace("{foe}", names.foe ?? "pal").replace("{hero}", names.hero ?? "the cape");
+  }
+  var BRAWL_MINUTES = {
+    rare: { minutes: 15, floor: 120 },
+    normal: { minutes: 6, floor: 45 },
+    often: { minutes: 2.5, floor: 25 }
+  };
+  function brawlGap(random2, frequency, heroes, first = false) {
+    if (frequency === "off" || heroes < 2) {
+      return Number.POSITIVE_INFINITY;
+    }
+    const { minutes, floor } = BRAWL_MINUTES[frequency];
+    const mean = minutes * 60 / (heroes - 1);
+    const gap = Math.max(floor, mean * (0.6 + random2() * 0.8));
+    return first ? gap / 2 : gap;
+  }
+  var MAX_BRAWLERS = 6;
+  function planBrawl(random2, candidates) {
+    if (candidates.length < 2) {
+      return void 0;
+    }
+    const pool = [...candidates];
+    for (let index = pool.length - 1; index > 0; index--) {
+      const swap = Math.floor(random2() * (index + 1)) % (index + 1);
+      [pool[index], pool[swap]] = [pool[swap], pool[index]];
+    }
+    const most = Math.min(MAX_BRAWLERS, pool.length);
+    const size = Math.min(most, 2 + Math.floor(random2() * (most - 1)));
+    const chosen = pool.slice(0, size);
+    const fighters = chosen.map((fighter, index) => {
+      const partner = index ^ 1;
+      const foe = partner < chosen.length ? chosen[partner] : chosen[Math.floor(random2() * (chosen.length - 1)) % (chosen.length - 1)];
+      return { id: fighter.id, hero: fighter.hero, foeId: foe.id };
+    });
+    return { fighters, length: 10 + size * 2 + random2() * 6 };
+  }
+
   // src/pixelRaces.ts
   var RACE_IDS = [
     "human",
@@ -8267,11 +8441,11 @@
       setMode(state2, agent, "loiter", between(random2, 0.5, 1.5));
       return;
     }
-    const line = visit.lines[visit.spoken];
+    const line2 = visit.lines[visit.spoken];
     visit.spoken += 1;
     visit.remarks += 1;
-    const seconds = lineSeconds(line);
-    say(state2, agent, line, seconds);
+    const seconds = lineSeconds(line2);
+    say(state2, agent, line2, seconds);
     agent.nextBubbleAt = state2.time + seconds + 0.9;
   }
   function stepHangout(state2, agent, random2) {
@@ -8283,9 +8457,9 @@
     if (agent.bubble !== void 0 || agent.mode === "chat" || agent.mode === "wait") {
       return;
     }
-    const line = visit.smallTalk[Math.floor(random2() * visit.smallTalk.length)];
+    const line2 = visit.smallTalk[Math.floor(random2() * visit.smallTalk.length)];
     visit.remarks += 1;
-    say(state2, agent, line, lineSeconds(line));
+    say(state2, agent, line2, lineSeconds(line2));
   }
   function sendVisitorsHome(state2) {
     for (const agent of visitorAgents(state2)) {
@@ -8301,8 +8475,8 @@
     }
     leave(state2, agent);
   }
-  function lineSeconds(line) {
-    return Math.min(4.5, 2.2 + line.length * 0.05);
+  function lineSeconds(line2) {
+    return Math.min(4.5, 2.2 + line2.length * 0.05);
   }
   function callYouBack(state2, random2) {
     const agent = youAgent(state2);
@@ -8313,6 +8487,7 @@
     if (isAtStation(agent)) {
       return;
     }
+    quitBrawl(state2, agent, random2);
     endChat(state2, agent);
     agent.watch = void 0;
     agent.status = "working";
@@ -8340,7 +8515,7 @@
     }
     if (state2.youStatus === "idle" && agent.status === "idle") {
       agent.nextBreakAt = state2.time + between(random2, 20, 40);
-      if (agent.goal?.kind !== "show" && agent.goal?.kind !== "activity" && agent.goal?.kind !== "gather") {
+      if (agent.goal?.kind !== "show" && agent.goal?.kind !== "activity" && agent.goal?.kind !== "gather" && agent.brawler === void 0) {
         pickIdleActivity(state2, agent, random2);
       }
       return;
@@ -8357,7 +8532,7 @@
       }
       return;
     }
-    if (agent.goal?.kind === "show" && state2.show !== void 0 || agent.goal?.kind === "gather" && state2.gathering !== void 0) {
+    if (agent.goal?.kind === "show" && state2.show !== void 0 || agent.goal?.kind === "gather" && state2.gathering !== void 0 || agent.brawler !== void 0) {
       agent.nextBreakAt = state2.time + 5;
       return;
     }
@@ -8488,6 +8663,9 @@
     if (invasion !== void 0) {
       [...invasion.debris, ...invasion.hits, ...invasion.puffs].forEach(move2);
     }
+    if (state2.brawl !== void 0) {
+      [...state2.brawl.hits, ...state2.brawl.slams].forEach(move2);
+    }
   }
   function stepOffice(state2, seconds, random2) {
     const dt = Math.max(0, Math.min(seconds, 0.25));
@@ -8498,6 +8676,7 @@
     stepShow(state2, random2);
     stepGathering(state2, random2);
     stepInvasion(state2, random2);
+    stepBrawl(state2, random2);
     for (const agent of [...state2.agents]) {
       if (agent.bubble !== void 0 && state2.time >= agent.bubble.until) {
         agent.bubble = void 0;
@@ -8532,9 +8711,9 @@
       if (agent.mode === "chat" && state2.time >= agent.nextBubbleAt && talkOf(state2) > 0) {
         const speaker = visited !== void 0 && visited.bubble === void 0 && random2() < 0.45 ? visited : agent;
         const listener = speaker === agent ? visited ?? chatPartnerOf(state2, agent) : agent;
-        const line = chatLine(state2, speaker, listener, random2);
-        say(state2, speaker, line, line.length > 4 ? lineSeconds(line) : between(random2, 1, 1.8));
-        agent.nextBubbleAt = state2.time + (between(random2, 1.6, 3.4) + (line.length > 4 ? 1.2 : 0)) * Math.max(1, 1 / Math.sqrt(talkOf(state2)));
+        const line2 = chatLine(state2, speaker, listener, random2);
+        say(state2, speaker, line2, line2.length > 4 ? lineSeconds(line2) : between(random2, 1, 1.8));
+        agent.nextBubbleAt = state2.time + (between(random2, 1.6, 3.4) + (line2.length > 4 ? 1.2 : 0)) * Math.max(1, 1 / Math.sqrt(talkOf(state2)));
       }
       if (agent.goal?.kind === "waitDesk" && agent.mode === "wait") {
         if (hasDesk(state2, agent)) {
@@ -8583,7 +8762,7 @@
   function reactToCritter(state2, at, lines, reacted, random2) {
     const watchers = [];
     for (const agent of state2.agents) {
-      if (reacted.has(agent.id) || agent.status === "working" || agent.mode === "sleep" || agent.leaving || agent.bubble !== void 0 || inInvasion(agent)) {
+      if (reacted.has(agent.id) || agent.status === "working" || agent.mode === "sleep" || agent.leaving || agent.bubble !== void 0 || inInvasion(agent) || agent.brawler !== void 0) {
         continue;
       }
       const dx = at.x - agent.x;
@@ -8607,7 +8786,7 @@
     if (lines.length === 0) {
       return [];
     }
-    const free = state2.agents.filter((agent) => agent.status !== "working" && agent.mode !== "sleep" && !agent.leaving && agent.bubble === void 0 && agent.crew === void 0 && agent.performer === void 0 && !inInvasion(agent));
+    const free = state2.agents.filter((agent) => agent.status !== "working" && agent.mode !== "sleep" && !agent.leaving && agent.bubble === void 0 && agent.crew === void 0 && agent.performer === void 0 && !inInvasion(agent) && agent.brawler === void 0);
     const speakers = [];
     while (speakers.length < count && free.length > 0) {
       const [agent] = free.splice(Math.floor(random2() * free.length) % free.length, 1);
@@ -8634,6 +8813,9 @@
     const invaded = invasionPose(agent, time, phase);
     if (invaded !== void 0) {
       return invaded;
+    }
+    if (agent.brawler !== void 0) {
+      return brawlPose(agent, agent.brawler, time, phase);
     }
     if (agent.path.length === 0 && agent.mode === "perform" && agent.performer !== void 0) {
       return performerPose(agent, agent.performer, time);
@@ -8761,6 +8943,7 @@
     if (agent.status !== "working" && previous !== "working" || agent.scare !== void 0) {
       return;
     }
+    quitBrawl(state2, agent, random2);
     endChat(state2, agent);
     if (agent.mode === "sleep") {
       say(state2, agent, pickPhrase(WAKE_TO_WORK_LINES, random2), 1.6);
@@ -8796,6 +8979,10 @@
     }
     if (inInvasion(agent)) {
       invasionDecide(state2, agent, random2);
+      return;
+    }
+    if (agent.brawler !== void 0) {
+      brawlDecide(state2, agent, random2);
       return;
     }
     if (agent.performer !== void 0) {
@@ -8891,7 +9078,7 @@
     options[options.length - 1].run();
   }
   function canChat(agent) {
-    return !agent.leaving && agent.status !== "working" && agent.mode !== "sleep" && agent.performer === void 0 && !inInvasion(agent) && agent.goal?.kind !== "chat" && agent.goal?.kind !== "show" && agent.goal?.kind !== "activity" && agent.goal?.kind !== "gather" && agent.crew === void 0 && agent.gatherHost !== true && agent.mode !== "chat" && agent.mode !== "wait" && agent.mode !== "watch" && agent.mode !== "gather";
+    return !agent.leaving && agent.status !== "working" && agent.mode !== "sleep" && agent.performer === void 0 && !inInvasion(agent) && agent.brawler === void 0 && agent.goal?.kind !== "chat" && agent.goal?.kind !== "show" && agent.goal?.kind !== "activity" && agent.goal?.kind !== "gather" && agent.crew === void 0 && agent.gatherHost !== true && agent.mode !== "chat" && agent.mode !== "wait" && agent.mode !== "watch" && agent.mode !== "gather";
   }
   function startChat(state2, agent, partner, random2) {
     const pairs = openFloorTiles(state2.layout).filter(
@@ -8921,6 +9108,7 @@
       agent.speed = void 0;
     }
     agent.strike = void 0;
+    agent.brawler = void 0;
     agent.leaving = true;
     agent.deskIndex = void 0;
     const path = findPath(state2.layout, here(agent), state2.layout.door);
@@ -8986,6 +9174,13 @@
     agent.running = false;
     if (goal?.kind !== "door" && inInvasion(agent)) {
       invasionArrive(state2, agent, random2);
+      return;
+    }
+    if (goal?.kind !== "door" && agent.brawler !== void 0) {
+      agent.goal = void 0;
+      agent.target = void 0;
+      setMode(state2, agent, "alert", FOREVER);
+      agent.brawler.repathAt = Math.min(agent.brawler.repathAt, state2.time);
       return;
     }
     switch (goal?.kind) {
@@ -9168,12 +9363,12 @@
     if (speaker.visitor === void 0 && listener?.visitor !== void 0 && random2() < 0.6) {
       return visitorReaction(personalityOf(speaker.seed), listener.visitor.boss, false, random2) ?? chatPhrase(state2.layout.scene, random2);
     }
-    const line = random2() < 0.12 ? pickExchange(random2) : chatPhrase(state2.layout.scene, random2);
-    const answer = exchangeAnswer(line);
+    const line2 = random2() < 0.12 ? pickExchange(random2) : chatPhrase(state2.layout.scene, random2);
+    const answer = exchangeAnswer(line2);
     if (answer !== void 0 && listener !== void 0 && listener.visitor === void 0) {
       listener.reply = { text: answer, until: state2.time + 8 };
     }
-    return line;
+    return line2;
   }
   function removeAgent(state2, agent) {
     endChat(state2, agent);
@@ -9943,6 +10138,7 @@
     if (stage === void 0) {
       return false;
     }
+    endBrawl(state2, random2);
     const performers = input.performers.slice(0, stage.spots.length);
     const ids = [];
     performers.forEach((performer, index) => {
@@ -10153,12 +10349,12 @@
       endShow(state2, random2);
     }
   }
-  function sayShowLine(state2, show, lead, line, random2) {
-    say(state2, lead, line.text, Math.min(show.lineGap * 0.8, lineSeconds(line.text) + 0.5));
-    if (line.cue === void 0) {
+  function sayShowLine(state2, show, lead, line2, random2) {
+    say(state2, lead, line2.text, Math.min(show.lineGap * 0.8, lineSeconds(line2.text) + 0.5));
+    if (line2.cue === void 0) {
       return;
     }
-    show.lastCue = { cue: line.cue, at: state2.time };
+    show.lastCue = { cue: line2.cue, at: state2.time };
     for (const agent of state2.agents) {
       if (agent.mode !== "watch" || agent.goal?.kind !== "show") {
         continue;
@@ -10166,9 +10362,9 @@
       const personality = personalityOf(agent.seed);
       const speaks = random2() < 0.65;
       agent.react = {
-        text: speaks ? audienceLine(show.kind, line.cue, personality, agent.groggy === true, random2, agent.snack) : "",
+        text: speaks ? audienceLine(show.kind, line2.cue, personality, agent.groggy === true, random2, agent.snack) : "",
         at: state2.time + between(random2, 0.4, 1.3),
-        cheer: line.cue !== "gasp" && (line.cue !== "laugh" || random2() < 0.4)
+        cheer: line2.cue !== "gasp" && (line2.cue !== "laugh" || random2() < 0.4)
       };
     }
   }
@@ -10265,6 +10461,7 @@
     }
     endShow(state2, random2);
     endGathering(state2, random2);
+    endBrawl(state2, random2);
     state2.invasion = {
       kind: input.kind,
       phase: "warning",
@@ -11300,6 +11497,318 @@
     }
     return { pose: agent.bubble === void 0 ? "stand" : "talk", facing: agent.facing, frame: agent.bubble === void 0 ? 0 : Math.floor(time * 5), seated: false, ...hover };
   }
+  function canBrawl(agent) {
+    return !agent.leaving && agent.status !== "working" && agent.visitor === void 0 && agent.crew === void 0 && agent.performer === void 0 && agent.gatherHost !== true && !inInvasion(agent) && agent.brawler === void 0 && agent.goal?.kind !== "activity" && agent.goal?.kind !== "show" && agent.goal?.kind !== "gather" && agent.goal?.kind !== "waitDesk" && agent.mode !== "watch" && agent.mode !== "gather";
+  }
+  function brawlers(state2) {
+    return state2.agents.filter((agent) => agent.brawler !== void 0);
+  }
+  function startBrawl(state2, input, random2) {
+    if (state2.brawl !== void 0 || state2.invasion !== void 0 || state2.show !== void 0 || state2.gathering !== void 0) {
+      return false;
+    }
+    const fighters = input.fighters.flatMap((fighter) => {
+      const agent = state2.agents.find((candidate) => candidate.id === fighter.id);
+      return agent !== void 0 && canBrawl(agent) && !input.fighters.slice(0, input.fighters.indexOf(fighter)).some((other) => other.id === fighter.id) ? [{ ...fighter, agent }] : [];
+    });
+    if (fighters.length < 2) {
+      return false;
+    }
+    const ids = fighters.map((fighter) => fighter.agent.id);
+    state2.brawl = {
+      startedAt: state2.time,
+      endsAt: state2.time + Math.max(4, input.length),
+      wrapUntil: void 0,
+      fighterIds: ids,
+      hits: [],
+      zaps: [],
+      slams: [],
+      nextCrowdAt: state2.time + between(random2, 1, 2)
+    };
+    fighters.forEach(({ agent, hero, foeId }, index) => {
+      endChat(state2, agent);
+      agent.watch = void 0;
+      const foe = fighters.find((other) => other.agent.id === foeId && other.agent !== agent) ?? fighters[(index + 1) % fighters.length];
+      agent.brawler = { hero, foeId: foe.agent.id, repathAt: state2.time + between(random2, 0.5, 1.1), nextLineAt: state2.time + between(random2, 3, 6), landed: 0 };
+      agent.goal = void 0;
+      agent.target = void 0;
+      agent.speed = heroPower(hero).speed;
+      agent.facing = facingToward(agent, foe.agent);
+      const napping = agent.mode === "sleep";
+      setMode(state2, agent, "alert", FOREVER);
+      if (napping) {
+        say(state2, agent, pickPhrase(WOKEN_LINES, random2), 1.6);
+      } else if (random2() < talkChance(state2, index < 2 ? 0.95 : 0.5)) {
+        say(state2, agent, fillLine(pickPhrase(CHALLENGE_LINES, random2), { foe: heroName(foe.hero) }), 1.8);
+      }
+    });
+    return true;
+  }
+  function endBrawl(state2, random2) {
+    if (state2.brawl === void 0) {
+      return;
+    }
+    state2.brawl = void 0;
+    for (const agent of brawlers(state2)) {
+      agent.strike = void 0;
+      agent.brawler = void 0;
+      agent.speed = void 0;
+      agent.goal = void 0;
+      agent.target = void 0;
+      setMode(state2, agent, "loiter", between(random2, 0.3, 1.2));
+    }
+  }
+  function quitBrawl(state2, agent, random2) {
+    if (agent.brawler === void 0) {
+      return;
+    }
+    dropStrike(state2, agent);
+    agent.brawler = void 0;
+    agent.speed = void 0;
+    agent.goal = void 0;
+    agent.target = void 0;
+    agent.path = [];
+    agent.mode = "loiter";
+    if (state2.brawl !== void 0) {
+      state2.brawl.zaps = state2.brawl.zaps.filter((zap) => zap.toId !== agent.id && zap.fromId !== agent.id);
+    }
+    if (random2() < talkChance(state2, 0.5)) {
+      say(state2, agent, "Hold that thought.", 1.4);
+    }
+  }
+  function dropStrike(state2, agent) {
+    const targetId = agent.strike?.targetId;
+    agent.strike = void 0;
+    state2.brawl?.zaps.splice(0, state2.brawl.zaps.length, ...state2.brawl.zaps.filter((zap) => zap.fromId !== agent.id));
+    const target = state2.agents.find((other) => other.id === targetId);
+    if (target?.mode === "struggle" && !state2.agents.some((other) => other !== agent && other.strike?.targetId === target.id && other.mode === "attack")) {
+      target.modeUntil = state2.time;
+    }
+  }
+  function stepBrawl(state2, random2) {
+    const brawl = state2.brawl;
+    if (brawl === void 0) {
+      return;
+    }
+    brawl.hits = brawl.hits.filter((hit) => state2.time - hit.at < 1.4);
+    brawl.zaps = brawl.zaps.filter((zap) => state2.time < zap.until);
+    brawl.slams = brawl.slams.filter((slam) => state2.time - slam.at < 0.8);
+    const fighters = brawlers(state2);
+    if (brawl.wrapUntil !== void 0) {
+      if (state2.time >= brawl.wrapUntil) {
+        endBrawl(state2, random2);
+      }
+      return;
+    }
+    if (fighters.length < 2 || state2.time >= brawl.endsAt) {
+      wrapUpBrawl(state2, brawl, fighters, random2);
+      return;
+    }
+    for (const agent of fighters) {
+      fight(state2, agent, agent.brawler, random2);
+    }
+    if (state2.time >= brawl.nextCrowdAt) {
+      brawl.nextCrowdAt = state2.time + between(random2, 2.5, 4.5);
+      cheerBrawl(state2, fighters, random2);
+    }
+  }
+  var OUT_OF_IT = /* @__PURE__ */ new Set(["attack", "struggle", "down", "pose", "dust"]);
+  function fight(state2, agent, brawler, random2) {
+    if (OUT_OF_IT.has(agent.mode)) {
+      return;
+    }
+    const power2 = heroPower(brawler.hero);
+    const foe = brawlFoe(state2, agent, brawler);
+    if (state2.time >= brawler.nextLineAt) {
+      brawler.nextLineAt = state2.time + between(random2, 5, 9);
+      if (agent.bubble === void 0 && random2() < talkChance(state2, 0.55)) {
+        const foeName = foe?.brawler === void 0 ? void 0 : heroName(foe.brawler.hero);
+        say(state2, agent, random2() < 0.55 ? pickPhrase(power2.cries, random2) : fillLine(pickPhrase(TAUNT_LINES, random2), { foe: foeName }), 1.6);
+      }
+    }
+    if (state2.time < brawler.repathAt || foe === void 0) {
+      return;
+    }
+    brawler.repathAt = state2.time + 0.3;
+    if (Math.hypot(foe.x - agent.x, foe.y - agent.y) <= power2.reach) {
+      brawlStrike(state2, agent, brawler, foe);
+      return;
+    }
+    const tile = here(foe);
+    if (agent.goal?.kind === "brawl" && agent.goal.foeId === foe.id && agent.target !== void 0 && samePoint(agent.target, tile) && agent.path.length > 0) {
+      return;
+    }
+    goTo(state2, agent, tile, { kind: "brawl", foeId: foe.id }, true, random2);
+  }
+  function brawlFoe(state2, agent, brawler) {
+    const standing = (other) => other !== agent && other.brawler !== void 0 && other.mode !== "down";
+    const picked = state2.agents.find((other) => other.id === brawler.foeId);
+    if (picked !== void 0 && standing(picked)) {
+      return picked;
+    }
+    let best;
+    for (const other of state2.agents) {
+      if (!standing(other)) {
+        continue;
+      }
+      const distance = Math.hypot(other.x - agent.x, other.y - agent.y);
+      if (best === void 0 || distance < best.distance) {
+        best = { agent: other, distance };
+      }
+    }
+    if (best !== void 0) {
+      brawler.foeId = best.agent.id;
+    }
+    return best?.agent;
+  }
+  function brawlStrike(state2, agent, brawler, foe) {
+    const power2 = heroPower(brawler.hero);
+    const seconds = strikeSeconds(power2.style);
+    agent.facing = facingToward(agent, foe);
+    foe.facing = facingToward(foe, agent);
+    agent.goal = void 0;
+    agent.target = void 0;
+    agent.strike = { targetId: foe.id, at: here(foe), feeding: false };
+    setMode(state2, agent, "attack", seconds);
+    brawler.repathAt = state2.time + seconds + 0.5 + (agent.id.length * 0.37 + state2.time) % 1 * 0.7;
+    dropStrike(state2, foe);
+    foe.goal = void 0;
+    foe.target = void 0;
+    setMode(state2, foe, "struggle", FOREVER);
+    const brawl = state2.brawl;
+    if (brawl !== void 0 && power2.style !== "punch" && power2.style !== "flurry") {
+      brawl.zaps.push({ fromId: agent.id, toId: foe.id, at: state2.time, until: state2.time + seconds, style: power2.style, color: power2.color });
+    }
+  }
+  function landBrawlBlow(state2, agent, brawler, random2) {
+    const targetId = agent.strike?.targetId;
+    agent.strike = void 0;
+    const foe = state2.agents.find((other) => other.id === targetId);
+    const brawl = state2.brawl;
+    if (foe?.brawler === void 0 || foe.leaving || brawl === void 0) {
+      return;
+    }
+    const power2 = heroPower(brawler.hero);
+    brawler.landed += 1;
+    const blows = power2.style === "flurry" ? 3 : 1;
+    for (let blow = 0; blow < blows; blow++) {
+      brawl.hits.push({ x: foe.x + (blow === 0 ? 0 : (random2() - 0.5) * 1.2), y: foe.y - blow * 0.3, at: state2.time + blow * 0.14, word: pickPhrase(power2.words, random2) });
+    }
+    if (power2.style === "slam") {
+      brawl.slams.push({ x: foe.x, y: foe.y, at: state2.time, color: power2.color });
+    }
+    if (foe.mode !== "struggle") {
+      return;
+    }
+    if (random2() < knockdownChance(power2.style)) {
+      foe.path = [];
+      foe.facing = "down";
+      setMode(state2, foe, "down", between(random2, 1.6, 2.8));
+    } else {
+      setMode(state2, foe, "struggle", 0.35);
+    }
+  }
+  function brawlDecide(state2, agent, random2) {
+    const brawler = agent.brawler;
+    if (state2.brawl === void 0) {
+      agent.brawler = void 0;
+      agent.speed = void 0;
+      setMode(state2, agent, "loiter", 0.3);
+      return;
+    }
+    if (agent.mode === "attack" && agent.strike !== void 0) {
+      landBrawlBlow(state2, agent, brawler, random2);
+    } else if (agent.mode === "down") {
+      if (agent.bubble === void 0 && random2() < talkChance(state2, 0.5)) {
+        say(state2, agent, pickPhrase(UP_LINES, random2), 1.4);
+      }
+      brawler.repathAt = state2.time + between(random2, 0.3, 0.8);
+    } else if (agent.mode === "struggle") {
+      brawler.repathAt = Math.max(brawler.repathAt, state2.time + between(random2, 0.15, 0.5));
+    }
+    setMode(state2, agent, "alert", FOREVER);
+  }
+  function wrapUpBrawl(state2, brawl, fighters, random2) {
+    brawl.wrapUntil = state2.time + 3.2;
+    brawl.zaps = [];
+    const best = Math.max(0, ...fighters.map((agent) => agent.brawler?.landed ?? 0));
+    const winners = fighters.filter((agent) => (agent.brawler?.landed ?? 0) === best);
+    const winner = best > 0 && winners.length === 1 && fighters.length >= 2 ? winners[0] : void 0;
+    for (const agent of fighters) {
+      agent.strike = void 0;
+      agent.goal = void 0;
+      agent.target = void 0;
+      if (agent.mode === "down") {
+        continue;
+      }
+      agent.facing = "down";
+      if (agent === winner) {
+        setMode(state2, agent, "pose", FOREVER);
+        if (random2() < talkChance(state2, 0.9)) {
+          say(state2, agent, pickPhrase(WIN_LINES, random2), 2);
+        }
+        continue;
+      }
+      setMode(state2, agent, winner === void 0 ? "alert" : "dust", winner === void 0 ? FOREVER : between(random2, 1, 1.8));
+      if (random2() < talkChance(state2, winner === void 0 ? 0.6 : 0.5)) {
+        say(state2, agent, pickPhrase(winner === void 0 ? DRAW_LINES : LOSE_LINES, random2), 1.8);
+      }
+    }
+  }
+  function cheerBrawl(state2, fighters, random2) {
+    if (fighters.length === 0) {
+      return;
+    }
+    const middle = {
+      x: fighters.reduce((sum, agent) => sum + agent.x, 0) / fighters.length,
+      y: fighters.reduce((sum, agent) => sum + agent.y, 0) / fighters.length
+    };
+    const names = fighters.flatMap((agent) => agent.brawler === void 0 ? [] : [heroName(agent.brawler.hero)]);
+    const near = state2.agents.filter((agent) => agent.brawler === void 0 && !agent.leaving && agent.crew === void 0 && agent.performer === void 0 && !inInvasion(agent) && agent.bubble === void 0 && agent.mode !== "sleep" && agent.path.length === 0 && Math.hypot(agent.x - middle.x, agent.y - middle.y) < 7);
+    for (let count = 0; count < 2 && near.length > 0; count++) {
+      const [agent] = near.splice(Math.floor(random2() * near.length) % near.length, 1);
+      if (random2() > talkChance(state2, 0.7)) {
+        continue;
+      }
+      if (agent.status === "working") {
+        if (random2() < 0.35) {
+          say(state2, agent, pickPhrase(WORKER_LINES, random2), 1.6);
+        }
+        continue;
+      }
+      say(state2, agent, fillLine(pickPhrase(CROWD_LINES, random2), { hero: names[Math.floor(random2() * names.length) % names.length] }), 1.6);
+      if (!SEATED_MODES.has(agent.mode) && agent.mode !== "play") {
+        agent.watch = { facing: facingToward(agent, middle), until: state2.time + between(random2, 2, 3.5) };
+      }
+    }
+  }
+  function brawlPose(agent, brawler, time, phase) {
+    const power2 = heroPower(brawler.hero);
+    const lift = power2.flies ? -Math.round(3 + Math.sin(time * 3 + phase * 6)) : 0;
+    const hover = power2.flies ? { offset: { x: 0, y: lift } } : {};
+    const facing = agent.facing;
+    switch (agent.mode) {
+      case "attack": {
+        const close = power2.style === "punch" || power2.style === "flurry" || power2.style === "slam" || power2.style === "sword";
+        const jitter = power2.style === "flurry" ? Math.floor(time * 30) % 3 - 1 : 0;
+        return { pose: close ? "punch" : "reach", facing, frame: Math.floor(time * (power2.style === "flurry" ? 18 : 8)), seated: false, offset: { x: jitter, y: lift } };
+      }
+      case "struggle":
+        return { pose: "panic", facing, frame: Math.floor(time * 10), seated: false, offset: { x: Math.floor(time * 16) % 2, y: lift } };
+      case "down":
+        return { pose: "down", facing: "down", frame: 0, seated: false, lying: true };
+      case "pose":
+        return { pose: "cheer", facing: "down", frame: Math.floor(time * 3 + phase * 2), seated: false, ...hover };
+      case "dust":
+        return { pose: "build", facing: "down", frame: Math.floor(time * 6), seated: false };
+      default:
+        break;
+    }
+    if (agent.path.length > 0) {
+      return power2.flies ? { pose: "stretch", facing, frame: 0, seated: false, ...hover } : { pose: "walk", facing, frame: Math.floor(time * (power2.speed >= 9 ? 24 : 12)), seated: false };
+    }
+    return { pose: agent.bubble === void 0 ? "stand" : "talk", facing, frame: agent.bubble === void 0 ? 0 : Math.floor(time * 5), seated: false, ...hover };
+  }
   var GATHER_CALL_SECONDS = 1.6;
   var DESK_SLIDE_SECONDS = 1.6;
   function startGathering(state2, input, random2) {
@@ -11307,6 +11816,7 @@
     if (state2.gathering !== void 0 || state2.show !== void 0 || state2.invasion !== void 0) {
       return false;
     }
+    endBrawl(state2, random2);
     const free = state2.agents.filter((agent) => canGather(agent));
     if (free.length < spec.minGuys) {
       return false;
@@ -11675,34 +12185,34 @@
   function participants(state2, gathering) {
     return state2.agents.filter((agent) => !agent.leaving && agent.goal?.kind === "gather" && agent.id !== gathering.hostId);
   }
-  function sayGatherLine(state2, gathering, line, random2) {
-    const seconds = Math.min(Math.max(2, gathering.lineGap * 0.85), lineSeconds(line.text) + 0.5);
+  function sayGatherLine(state2, gathering, line2, random2) {
+    const seconds = Math.min(Math.max(2, gathering.lineGap * 0.85), lineSeconds(line2.text) + 0.5);
     const crowd = participants(state2, gathering).filter((agent) => agent.id !== gathering.leadId && agent.id !== gathering.otherId);
-    if (line.by === "crowd") {
+    if (line2.by === "crowd") {
       const voices = [...crowd].sort(() => random2() - 0.5);
       voices.forEach((agent, index) => {
-        const text = index === 0 ? line.text : index < 3 ? random2() < 0.5 ? "\u266A" : "\u266A\u266A" : "";
-        agent.react = { text, at: state2.time + between(random2, 0, 0.5), cheer: line.cue === "cheer" };
+        const text = index === 0 ? line2.text : index < 3 ? random2() < 0.5 ? "\u266A" : "\u266A\u266A" : "";
+        agent.react = { text, at: state2.time + between(random2, 0, 0.5), cheer: line2.cue === "cheer" };
       });
     } else {
-      const speaker = state2.agents.find((agent) => agent.id === (line.by === "other" ? gathering.otherId : gathering.leadId));
+      const speaker = state2.agents.find((agent) => agent.id === (line2.by === "other" ? gathering.otherId : gathering.leadId));
       if (speaker !== void 0) {
-        say(state2, speaker, line.text, seconds);
+        say(state2, speaker, line2.text, seconds);
       }
     }
-    if (line.pose !== void 0) {
-      gathering.pose = line.pose;
+    if (line2.pose !== void 0) {
+      gathering.pose = line2.pose;
     }
-    if (line.act !== void 0) {
-      gathering.acts[line.act] = state2.time;
-      if (line.act === "serve") {
+    if (line2.act !== void 0) {
+      gathering.acts[line2.act] = state2.time;
+      if (line2.act === "serve") {
         for (const agent of participants(state2, gathering)) {
           agent.snack = "cake";
         }
       }
     }
-    if (line.cue !== void 0 && line.by !== "crowd") {
-      cueCrowd(state2, gathering, crowd, line.cue, random2);
+    if (line2.cue !== void 0 && line2.by !== "crowd") {
+      cueCrowd(state2, gathering, crowd, line2.cue, random2);
     }
   }
   function cueCrowd(state2, gathering, crowd, cue, random2) {
@@ -11887,6 +12397,771 @@
       default:
         return { pose: talking ? "talk" : "stand", facing: agent.facing, frame: Math.floor(time * 5), seated: false };
     }
+  }
+
+  // src/officeView/invasions.ts
+  var TILE = 16;
+  var FRAME = 12;
+  function painter(kit2, box, mirror) {
+    return (x, y, w, h, color) => kit2.rect(mirror ? box.left + FRAME - x - w : box.left + x, box.top + y, w, h, color);
+  }
+  function variantLook(look, variant) {
+    const tinted = (color, amount) => ({
+      ...look,
+      skin: mixHex(look.skin, color, amount),
+      hair: mixHex(look.hair, color, amount),
+      shirt: mixHex(look.shirt, color, amount),
+      pants: mixHex(look.pants, color, amount)
+    });
+    switch (variant) {
+      case "zombie":
+        return lookWithRace(look, "zombie");
+      case "wolf":
+        return lookWithRace(look, "wolffolk");
+      case "pale":
+        return { ...look, skin: mixHex(look.skin, "#F2EEF8", 0.65) };
+      case "wrapped":
+        return { ...tinted("#E6DCBF", 0.85), accessory: "none" };
+      case "slimed":
+        return tinted("#6EDC5A", 0.5);
+      case "sooty":
+        return tinted("#2A2420", 0.5);
+    }
+  }
+  function specOf2(invasion) {
+    return invasion.rescue?.spec ?? INVASIONS[invasion.kind];
+  }
+  function tintLevel(invasion, time) {
+    const age = time - invasion.phaseStartedAt;
+    switch (invasion.phase) {
+      case "warning":
+        return Math.min(1, age / WARNING_SECONDS) * (Math.floor(time * 9) % 3 === 0 ? 0.3 : 1);
+      case "attack":
+        return Math.floor(time * 5) % 9 === 0 ? 0.7 : 1;
+      case "retreat":
+        return Math.max(0, 1 - age / 3);
+      default:
+        return 0;
+    }
+  }
+  function drawInvasionTint(kit2, invasion, width2, height2, time) {
+    if (invasion === void 0) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const level = tintLevel(invasion, time);
+    if (level > 0) {
+      const dark = specOf2(invasion).dark ?? 0;
+      if (dark > 0) {
+        context2.globalAlpha = dark * level;
+        kit2.rect(0, 0, width2, height2, "#0A0614");
+      }
+      context2.globalAlpha = 0.16 * level;
+      kit2.rect(0, 0, width2, height2, specOf2(invasion).tint);
+      context2.globalAlpha = 1;
+    }
+    drawSignal(kit2, invasion, width2, time);
+    if (specOf2(invasion).sunrise === true && invasion.phase === "retreat") {
+      const age = time - invasion.phaseStartedAt;
+      context2.globalAlpha = 0.45 * Math.max(0, 1 - age / 1.6);
+      kit2.rect(0, 0, width2, height2, "#FFD27A");
+      context2.globalAlpha = 1;
+    }
+  }
+  function drawSignal(kit2, invasion, width2, time) {
+    const rescue = invasion.rescue;
+    if (rescue === void 0 || invasion.phase === "aftermath") {
+      return;
+    }
+    const event = HERO_EVENTS[rescue.kind];
+    const shown = rescue.arrivedAt === void 0 ? Math.min(1, (time - invasion.startedAt) / 1.5) : Math.max(0, 1 - (time - rescue.arrivedAt) / 1.2);
+    if (shown <= 0) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const x = Math.round(width2 * 0.72);
+    const y = 18;
+    const flicker = Math.floor(time * 7) % 11 === 0 ? 0.6 : 1;
+    context2.globalAlpha = 0.12 * shown * flicker;
+    context2.fillStyle = event.signalColor;
+    context2.beginPath();
+    context2.moveTo(x - 12, y);
+    context2.lineTo(x + 12, y);
+    context2.lineTo(x + 30, y + 160);
+    context2.lineTo(x + 18, y + 160);
+    context2.closePath();
+    context2.fill();
+    context2.globalAlpha = 0.55 * shown * flicker;
+    context2.beginPath();
+    context2.ellipse(x, y, 13, 9, 0, 0, Math.PI * 2);
+    context2.fill();
+    kit2.glow(x, y, 18, event.signalColor, 0.5 * shown);
+    context2.globalAlpha = shown * flicker;
+    drawSignalMark(kit2, event.signal, x, y, event.signal === "bat" ? "#14121A" : "#FFFFFF");
+    context2.globalAlpha = 1;
+  }
+  function drawSignalMark(kit2, signal, x, y, color) {
+    const rows = {
+      bat: [
+        "#.....#.#.....#",
+        "##....###....##",
+        "###.#######.###",
+        "###############",
+        ".#############.",
+        "..####...####..",
+        "...##.....##..."
+      ],
+      lantern: [
+        "....#####....",
+        "..##.....##..",
+        ".#.........#.",
+        "#############",
+        ".#.........#.",
+        "..##.....##..",
+        "....#####....",
+        "..#########.."
+      ],
+      bolt: [
+        "......###",
+        ".....###.",
+        "....###..",
+        "...######",
+        "....###..",
+        "...###...",
+        "..###....",
+        ".##......"
+      ],
+      star: [
+        "....#....",
+        "...###...",
+        "#########",
+        ".#######.",
+        "..#####..",
+        ".###.###.",
+        "##.....##"
+      ],
+      titans: [
+        "#########",
+        "#########",
+        "...###...",
+        "...###...",
+        "...###...",
+        "...###...",
+        "...###..."
+      ]
+    };
+    const mark = rows[signal];
+    const left = Math.round(x - mark[0].length / 2);
+    const top = Math.round(y - mark.length / 2);
+    mark.forEach((row, rowIndex) => {
+      for (let column = 0; column < row.length; column++) {
+        if (row[column] === "#") {
+          kit2.rect(left + column, top + rowIndex, 1, 1, color);
+        }
+      }
+    });
+  }
+  function drawInvasionBanner(kit2, invasion, width2, time) {
+    if (invasion === void 0) {
+      return;
+    }
+    const arrivedAt = invasion.rescue?.arrivedAt;
+    if (invasion.rescue !== void 0 && arrivedAt !== void 0 && time - arrivedAt < 2.5) {
+      drawHeroBanner(kit2, HERO_EVENTS[invasion.rescue.kind].label, HERO_EVENTS[invasion.rescue.kind].signalColor, width2, time - arrivedAt);
+      return;
+    }
+    const age = time - invasion.startedAt;
+    if (age > WARNING_SECONDS + 2.5 || age < WARNING_SECONDS && Math.floor(age * 4) % 2 === 1) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const text = specOf2(invasion).banner;
+    context2.font = "bold 9px monospace";
+    const textWidth = context2.measureText(text).width;
+    const top = 3;
+    context2.globalAlpha = 0.6;
+    kit2.rect(Math.floor((width2 - textWidth) / 2) - 6, top, Math.ceil(textWidth) + 12, 12, "#120A0A");
+    context2.globalAlpha = 1;
+    for (let index = 0; index < 4; index++) {
+      const color = index % 2 === 0 ? "#F5C542" : "#1A1A1A";
+      kit2.rect(Math.floor((width2 - textWidth) / 2) - 6 + index, top, 1, 12, color);
+      kit2.rect(Math.floor((width2 + textWidth) / 2) + 2 + index, top, 1, 12, color);
+    }
+    context2.textBaseline = "top";
+    context2.fillStyle = Math.floor(time * 6) % 2 === 0 ? "#FF4B3B" : "#FFE14A";
+    context2.fillText(text, Math.round((width2 - textWidth) / 2), top + 2);
+  }
+  function drawHeroBanner(kit2, label2, color, width2, age) {
+    const { context: context2 } = kit2;
+    const text = `${label2.toUpperCase()}!`;
+    context2.font = "bold 9px monospace";
+    const textWidth = context2.measureText(text).width;
+    const top = Math.round(3 - Math.max(0, 1 - age / 0.25) * 14);
+    const left = Math.floor((width2 - textWidth) / 2) - 7;
+    context2.globalAlpha = age > 2.1 ? Math.max(0, 1 - (age - 2.1) / 0.4) : 1;
+    kit2.rect(left - 1, top - 1, Math.ceil(textWidth) + 16, 14, "#F5C542");
+    kit2.rect(left, top, Math.ceil(textWidth) + 14, 12, "#10183A");
+    kit2.rect(left + 2, top + 1, 2, 2, color);
+    kit2.rect(left + Math.ceil(textWidth) + 10, top + 1, 2, 2, color);
+    context2.textBaseline = "top";
+    context2.fillStyle = Math.floor(age * 8) % 4 === 0 ? "#FFFFFF" : "#FFE14A";
+    context2.fillText(text, Math.round((width2 - textWidth) / 2), top + 2);
+    context2.globalAlpha = 1;
+  }
+  function drawInvasionEffects(kit2, invasion, agents, boxOf, time) {
+    if (invasion === void 0) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    for (const agent of agents) {
+      if (agent.mode === "float") {
+        drawBeam(kit2, agent.x * TILE + TILE / 2, agent.y * TILE + TILE - 1, time, 0.3);
+      }
+    }
+    const spec = specOf2(invasion);
+    for (const puff of invasion.puffs) {
+      const age = time - puff.at;
+      const x = puff.x * TILE + TILE / 2;
+      const y = puff.y * TILE + TILE - 2;
+      if (puff.hero === true) {
+        drawHeroBurst(kit2, x, y, age, puff.exit);
+        continue;
+      }
+      const way = puff.exit ? spec.exit : spec.entry;
+      if (way === "beam") {
+        if (age < 1.3) {
+          drawBeam(kit2, x, y, time, 0.65 * Math.sin(Math.PI * age / 1.3));
+        }
+      } else if (way !== "door") {
+        drawSmoke(kit2, x, y - 6, age, spec.puff ?? ["#6B4A8A", "#3A2A4A"]);
+        if (way === "bats") {
+          drawBats(kit2, x, y - 8, age, puff.x + puff.y);
+        }
+      }
+    }
+    for (const zap of invasion.zaps) {
+      const from = agents.find((agent) => agent.id === zap.fromId);
+      const to = agents.find((agent) => agent.id === zap.toId);
+      const fromBox = from === void 0 ? void 0 : boxOf(from);
+      const toBox = to === void 0 ? void 0 : boxOf(to);
+      if (from !== void 0 && fromBox !== void 0 && toBox !== void 0) {
+        drawZap(kit2, fromBox, from.facing, toBox, time, zap.until, zap.style ?? spec.zapStyle ?? "bolt", zap.color ?? spec.zapColor ?? "#B4FF5A", spec.strikeSeconds);
+      }
+    }
+    context2.textBaseline = "middle";
+    for (const hit of invasion.hits) {
+      drawWord(kit2, hit.word, hit.x * TILE + TILE / 2, hit.y * TILE - 2, time - hit.at, spec.wordColor);
+    }
+  }
+  function drawHeroBurst(kit2, x, y, age, leaving) {
+    if (age < 0 || age > 1) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const fade = 1 - age;
+    if (leaving) {
+      context2.globalAlpha = 0.5 * fade;
+      kit2.rect(x - 2, 0, 4, y, "#FFF3B0");
+    }
+    const spread = 3 + age * 14;
+    context2.globalAlpha = fade;
+    for (let index = 0; index < 8; index++) {
+      const angle = index / 8 * Math.PI * 2;
+      const color = index % 2 === 0 ? "#FFE14A" : "#FFFFFF";
+      kit2.rect(Math.round(x + Math.cos(angle) * spread) - 1, Math.round(y - 4 + Math.sin(angle) * spread * 0.55), 2, 1, color);
+    }
+    context2.globalAlpha = 1;
+    kit2.glow(x, y - 4, 10, "#FFE14A", 0.6 * fade);
+  }
+  function drawBeam(kit2, x, floorY, time, alpha) {
+    if (alpha <= 0) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    context2.globalAlpha = alpha * 0.55;
+    kit2.rect(x - 6, 0, 12, floorY, "#9DFFB0");
+    context2.globalAlpha = alpha;
+    kit2.rect(x - 7, 0, 1, floorY, "#E8FFE8");
+    kit2.rect(x + 6, 0, 1, floorY, "#E8FFE8");
+    for (let ring = 0; ring < 3; ring++) {
+      const y = floorY - ((time * 22 + ring * (floorY / 3)) % floorY || 0);
+      kit2.rect(x - 5, Math.round(y), 10, 1, "#FFFFFF");
+    }
+    context2.globalAlpha = 1;
+    kit2.glow(x, floorY, 10, "#9DFFB0", alpha * 0.5);
+  }
+  function drawSmoke(kit2, x, y, age, colors) {
+    if (age > 1.2) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const spread = 3 + age * 9;
+    context2.globalAlpha = Math.max(0, 0.8 * (1 - age / 1.2));
+    for (let index = 0; index < 6; index++) {
+      const angle = index * 1.05 + age;
+      const size = Math.max(2, Math.round(5 - age * 3));
+      kit2.rect(Math.round(x + Math.cos(angle) * spread - size / 2), Math.round(y + Math.sin(angle) * spread * 0.6 - size / 2), size, size, colors[index % 2]);
+    }
+    context2.globalAlpha = 1;
+  }
+  function drawBats(kit2, x, y, age, seed) {
+    if (age > 2.8) {
+      return;
+    }
+    for (let index = 0; index < 3; index++) {
+      const direction = index === 1 ? 0.3 : index === 0 ? -1 : 1;
+      const batX = Math.round(x + direction * age * (26 + index * 6) + Math.sin(age * 9 + index + seed) * 2);
+      const batY = Math.round(y - age * (22 + index * 5));
+      const up = Math.floor(age * 12 + index) % 2 === 0;
+      kit2.rect(batX - 1, batY, 3, 2, "#1A1420");
+      kit2.rect(batX - 3, batY + (up ? -1 : 1), 2, 1, "#1A1420");
+      kit2.rect(batX + 2, batY + (up ? -1 : 1), 2, 1, "#1A1420");
+      kit2.rect(batX, batY, 1, 1, "#E04050");
+    }
+  }
+  function drawZap(kit2, from, facing, to, time, until, style, color, length) {
+    const { context: context2 } = kit2;
+    const startX = from.left + (facing === "left" ? 0 : facing === "right" ? FRAME : FRAME / 2);
+    const startY = from.top + 8;
+    const endX = to.left + FRAME / 2;
+    const endY = to.top + 7;
+    if (style === "laser") {
+      context2.strokeStyle = Math.floor(time * 24) % 2 === 0 ? color : "#FFE0E0";
+      context2.lineWidth = 1;
+      context2.beginPath();
+      context2.moveTo(startX, startY);
+      context2.lineTo(endX, endY);
+      context2.stroke();
+      kit2.glow(endX, endY, 6, color, 0.7);
+      kit2.glow(startX, startY, 3, color, 0.6);
+      return;
+    }
+    if (style === "fireball") {
+      const t = Math.max(0, Math.min(1, (length - (until - time)) / (length * 0.7)));
+      const x = Math.round(startX + (endX - startX) * t);
+      const y = Math.round(startY + (endY - startY) * t - Math.sin(Math.PI * t) * 4);
+      for (let trail = 1; trail <= 3; trail++) {
+        const back = Math.max(0, t - trail * 0.08);
+        context2.globalAlpha = 0.6 - trail * 0.15;
+        kit2.rect(Math.round(startX + (endX - startX) * back) - 1, Math.round(startY + (endY - startY) * back - Math.sin(Math.PI * back) * 4) - 1, 2, 2, trail === 1 ? color : "#7A1A10");
+      }
+      context2.globalAlpha = 1;
+      kit2.rect(x - 2, y - 2, 4, 4, color);
+      kit2.rect(x - 1, y - 1, 2, 2, "#FFE48A");
+      kit2.glow(x, y, t >= 1 ? 10 : 6, color, 0.7);
+      return;
+    }
+    context2.strokeStyle = Math.floor(time * 20) % 2 === 0 ? color : "#F0FFE0";
+    context2.lineWidth = 1;
+    context2.beginPath();
+    context2.moveTo(startX, startY);
+    for (let step = 1; step < 4; step++) {
+      const t = step / 4;
+      context2.lineTo(startX + (endX - startX) * t + Math.sin(time * 40 + step) * 1.5, startY + (endY - startY) * t + Math.cos(time * 37 + step) * 2);
+    }
+    context2.lineTo(endX, endY);
+    context2.stroke();
+    kit2.glow(endX, endY, 7, color, 0.6);
+    kit2.glow(startX, startY, 4, color, 0.5);
+  }
+  function drawWord(kit2, word, x, y, age, color) {
+    if (age < 0 || age > 1.4) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const size = age < 0.12 ? 10 : 8;
+    context2.font = `bold ${size}px monospace`;
+    const width2 = context2.measureText(word).width;
+    const left = Math.round(x - width2 / 2);
+    const top = Math.round(y - age * 10);
+    context2.globalAlpha = age > 0.9 ? Math.max(0, 1 - (age - 0.9) / 0.5) : 1;
+    context2.fillStyle = "#1A1A1A";
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      context2.fillText(word, left + dx, top + dy);
+    }
+    context2.fillStyle = color;
+    context2.fillText(word, left, top);
+    context2.globalAlpha = 1;
+  }
+  function drawDizzy(kit2, headX, headY, time) {
+    for (let index = 0; index < 3; index++) {
+      const angle = time * 4 + index * 2.1;
+      const x = Math.round(headX + Math.cos(angle) * 5);
+      const y = Math.round(headY - 4 + Math.sin(angle) * 1.5);
+      const color = index === 1 ? "#FFFFFF" : "#FFE14A";
+      kit2.rect(x, y, 1, 1, color);
+      if (Math.floor(time * 6 + index) % 2 === 0) {
+        kit2.rect(x - 1, y, 3, 1, color);
+        kit2.rect(x, y - 1, 1, 3, color);
+      }
+    }
+  }
+  function drawDust(kit2, box, time) {
+    const { context: context2 } = kit2;
+    context2.globalAlpha = 0.6;
+    for (let index = 0; index < 4; index++) {
+      const age = (time * 1.6 + index * 0.25) % 1;
+      const x = box.left + 2 + (index * 5 + Math.floor(time)) % 9;
+      kit2.rect(x, Math.round(box.top + 14 - age * 6), 1, 1, "#C9C2B0");
+    }
+    context2.globalAlpha = 1;
+  }
+  var DEBRIS_ART = {
+    papers: { rows: ["ww...", "wgw.w", ".wwwg", "...ww"], colors: { w: "#F4F1E8", g: "#B9B3A3" } },
+    mug: { rows: ["..cc..", "cccccc", "w.cc.r", ".w..r."], colors: { c: "#6B4226", w: "#F2EEE6", r: "#C0392B" } },
+    goo: { rows: [".gggg.", "gglggg", ".ggg.g"], colors: { g: "#6EDC5A", l: "#C6F7AA" } },
+    scorch: { rows: ["..kk..", ".kddk.", "kkdkkk", ".kkk.."], colors: { k: "#2A2622", d: "#4A3A30" } },
+    cans: { rows: ["rr.", "rr.", "..s", ".ss"], colors: { r: "#C0392B", s: "#B8B8B8" } },
+    cobweb: { rows: ["w.w.w", ".www.", "wwwww", ".www.", "w.w.w"], colors: { w: "#E8E8F0" } },
+    plant: { rows: ["..gg.", ".ggg.", "g.g..", "bbsss"], colors: { g: "#4CB944", b: "#B5651D", s: "#5A3A22" } },
+    bolts: { rows: ["s..d.", ".ss..", "...sd", "d.s.."], colors: { s: "#B8BEC4", d: "#6E767E" } },
+    ecto: { rows: [".eee.", "eelee", ".ee.e"], colors: { e: "#9FE8E0", l: "#E8FFFC" } },
+    fur: { rows: ["b.b..", ".bbb.", "..b.b"], colors: { b: "#7A5A3A" } },
+    sand: { rows: ["..yy..", ".yyyy.", "yyoyyy"], colors: { y: "#E2C27A", o: "#C9A45A" } }
+  };
+  function drawDebris(kit2, piece) {
+    const art = DEBRIS_ART[piece.kind];
+    const width2 = art.rows[0].length;
+    const left = Math.round(piece.x * TILE + TILE / 2 + piece.ox - width2 / 2);
+    const top = Math.round(piece.y * TILE + 10 + piece.oy);
+    const { context: context2 } = kit2;
+    if (piece.kind === "scorch" || piece.kind === "cobweb" || piece.kind === "ecto") {
+      context2.globalAlpha = 0.7;
+    }
+    art.rows.forEach((row, y) => [...row].forEach((cell, x) => {
+      const color = art.colors[cell];
+      if (color !== void 0) {
+        kit2.rect(left + x, top + y, 1, 1, color);
+      }
+    }));
+    context2.globalAlpha = 1;
+  }
+  function drawInvaderGear(kit2, agent, box, facing, frame, layer) {
+    const kind = agent.invader?.kind;
+    if (kind === void 0) {
+      return;
+    }
+    const side = facing === "left" || facing === "right";
+    const paint2 = painter(kit2, box, facing === "left");
+    if (kind === "vampires") {
+      const cape = "#141018";
+      const lining = "#8E1B2B";
+      const moving = agent.path.length > 0;
+      if (facing === "up" && layer === "front") {
+        paint2(2, 7, 8, 9, cape);
+        paint2(1, 6, 1, 3, lining);
+        paint2(10, 6, 1, 3, lining);
+      } else if (facing !== "up" && layer === "behind") {
+        if (side) {
+          paint2(moving ? 0 : 1, 7, moving ? 4 : 3, moving ? 8 : 9, cape);
+          paint2(moving ? 0 : 1, 14, moving ? 3 : 2, 1, lining);
+        } else {
+          paint2(1, 7, 10, 9, cape);
+          paint2(1, 5, 1, 3, lining);
+          paint2(10, 5, 1, 3, lining);
+        }
+      }
+      return;
+    }
+    if (layer !== "front") {
+      return;
+    }
+    if (kind === "aliens") {
+      if (side) {
+        paint2(9, 7, 3, 2, "#8A9BA8");
+        paint2(12, 7, 1, 1, "#7CFF6B");
+      } else if (facing === "down") {
+        paint2(7, 9, 2, 2, "#8A9BA8");
+        paint2(7, 10, 1, 1, "#7CFF6B");
+      }
+      return;
+    }
+    if (kind === "demons") {
+      const iron = "#3A3A40";
+      const throwing = agent.mode === "attack";
+      if (side) {
+        paint2(throwing ? 9 : 10, throwing ? 8 : 2, 1, throwing ? 1 : 12, iron);
+        if (throwing) {
+          paint2(9, 8, 4, 1, iron);
+          paint2(13, 7, 1, 1, iron);
+          paint2(13, 9, 1, 1, iron);
+        } else {
+          paint2(9, 0, 3, 1, iron);
+          paint2(9, -1, 1, 1, iron);
+          paint2(11, -1, 1, 1, iron);
+          paint2(10, -2, 1, 2, iron);
+        }
+      } else if (facing === "down") {
+        paint2(10, 2, 1, 12, iron);
+        paint2(9, 0, 3, 1, iron);
+        paint2(9, -1, 1, 1, iron);
+        paint2(11, -1, 1, 1, iron);
+      }
+      return;
+    }
+    if (kind === "mummies") {
+      const seam = "#B8AC88";
+      if (facing !== "up") {
+        paint2(3, 2, 6, 1, seam);
+      }
+      paint2(3, 9, 6, 1, seam);
+      paint2(3, 12, 6, 1, seam);
+      if (agent.path.length > 0 && side) {
+        const wave = frame % 2;
+        paint2(0, 11 + wave, 2, 1, "#D8CDA8");
+        paint2(-2, 12 - wave, 2, 1, "#CFC3A0");
+      }
+      return;
+    }
+    if (kind === "slimes") {
+      const drip = Math.floor(frame / 2) % 4;
+      paint2(3, 12 + drip, 1, 1, "#6EDC5A");
+      paint2(8, 14 - drip / 2, 1, 1, "#9AF07A");
+      return;
+    }
+    if (kind === "raiders") {
+      if (agent.invader?.loot === true && agent.path.length > 0) {
+        drawLoot(kit2, box, agent.id);
+        return;
+      }
+      if (agent.mode === "attack") {
+        const wood = "#8B5A2B";
+        const swung = frame % 2 === 0;
+        if (side) {
+          if (swung) {
+            paint2(9, 7, 5, 2, wood);
+          } else {
+            paint2(7, 1, 2, 6, wood);
+          }
+        } else {
+          paint2(swung ? 2 : 8, 0, 2, 6, wood);
+        }
+      }
+    }
+  }
+  function drawLoot(kit2, box, id) {
+    const which = [...id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 3;
+    const left = box.left + 2;
+    const top = box.top - 6;
+    if (which === 0) {
+      kit2.rect(left, top, 8, 6, "#2E2E36");
+      kit2.rect(left + 1, top + 1, 6, 4, "#7FB8D8");
+      kit2.rect(left + 3, top + 6, 2, 1, "#2E2E36");
+    } else if (which === 1) {
+      kit2.rect(left + 2, top, 4, 1, "#2E2E36");
+      kit2.rect(left + 1, top + 1, 6, 5, "#D8E2E8");
+      kit2.rect(left + 2, top + 3, 4, 3, "#6B4226");
+      kit2.rect(left + 7, top + 2, 1, 3, "#2E2E36");
+    } else {
+      kit2.rect(left + 1, top - 1, 2, 3, "#4CB944");
+      kit2.rect(left + 4, top - 2, 2, 4, "#5DBB46");
+      kit2.rect(left + 2, top + 2, 4, 4, "#B5651D");
+    }
+  }
+  function drawBroom(kit2, box, facing, frame) {
+    const shift = frame % 2 === 0 ? -1 : 1;
+    const handle = "#A0703A";
+    const bristles = "#D9A441";
+    if (facing === "left" || facing === "right") {
+      const paint2 = painter(kit2, box, facing === "left");
+      paint2(8, 7, 1, 2, handle);
+      paint2(9, 9, 1, 2, handle);
+      paint2(10, 11, 1, 3, handle);
+      paint2(9 + shift, 14, 4, 2, bristles);
+      return;
+    }
+    kit2.rect(box.left + 9, box.top + 7, 1, 8, handle);
+    kit2.rect(box.left + 7 + shift, box.top + 15, 5, 2, bristles);
+  }
+
+  // src/officeView/brawls.ts
+  var TILE2 = 16;
+  var FRAME2 = 12;
+  var WORD_COLOR = "#FFE14A";
+  function drawBrawlEffects(kit2, brawl, agents, boxOf, time) {
+    if (brawl === void 0) {
+      return;
+    }
+    for (const slam of brawl.slams) {
+      drawSlam(kit2, slam.x * TILE2 + TILE2 / 2, slam.y * TILE2 + TILE2 - 2, time - slam.at, slam.color);
+    }
+    for (const zap of brawl.zaps) {
+      const from = agents.find((agent) => agent.id === zap.fromId);
+      const to = agents.find((agent) => agent.id === zap.toId);
+      const fromBox = from === void 0 ? void 0 : boxOf(from);
+      const toBox = to === void 0 ? void 0 : boxOf(to);
+      if (from !== void 0 && fromBox !== void 0 && toBox !== void 0) {
+        drawPower(kit2, zap, fromBox, from.facing, toBox, time);
+      }
+    }
+    kit2.context.textBaseline = "middle";
+    for (const hit of brawl.hits) {
+      drawWord(kit2, hit.word, hit.x * TILE2 + TILE2 / 2, hit.y * TILE2 - 2, time - hit.at, WORD_COLOR);
+    }
+  }
+  function drawPower(kit2, zap, from, facing, to, time) {
+    const length = Math.max(0.01, zap.until - zap.at);
+    const t = Math.max(0, Math.min(1, (time - zap.at) / length));
+    const start = { x: from.left + (facing === "left" ? 0 : facing === "right" ? FRAME2 : FRAME2 / 2), y: from.top + 8 };
+    const end = { x: to.left + FRAME2 / 2, y: to.top + 7 };
+    const at = (part) => ({ x: Math.round(start.x + (end.x - start.x) * part), y: Math.round(start.y + (end.y - start.y) * part) });
+    const { context: context2 } = kit2;
+    switch (zap.style) {
+      case "laser":
+      case "bolt":
+      case "fireball":
+        drawZap(kit2, from, facing, to, time, zap.until, zap.style, zap.color, length);
+        return;
+      case "ring": {
+        const fist = at(Math.min(1, t * 1.4));
+        context2.globalAlpha = 0.7;
+        line(kit2, start, fist, zap.color, 1);
+        context2.globalAlpha = 1;
+        kit2.rect(fist.x - 3, fist.y - 3, 6, 5, zap.color);
+        kit2.rect(fist.x - 3, fist.y - 3, 6, 1, "#FFFFFF");
+        kit2.rect(fist.x - 1, fist.y - 2, 1, 3, "#FFFFFF");
+        kit2.rect(fist.x + 1, fist.y - 2, 1, 3, "#FFFFFF");
+        kit2.glow(fist.x, fist.y, 9, zap.color, 0.7);
+        kit2.glow(start.x, start.y, 3, zap.color, 0.6);
+        return;
+      }
+      case "thrown": {
+        const point = at(t);
+        point.y -= Math.round(Math.sin(Math.PI * t) * 4);
+        const spin = Math.floor(time * 24) % 2 === 0;
+        kit2.rect(point.x - (spin ? 3 : 1), point.y - (spin ? 1 : 2), spin ? 6 : 2, spin ? 2 : 4, "#FFFFFF");
+        kit2.rect(point.x - (spin ? 2 : 0), point.y - (spin ? 0 : 1), spin ? 4 : 1, spin ? 1 : 2, zap.color);
+        return;
+      }
+      case "arrow": {
+        const tip = at(Math.min(1, t * 1.3));
+        const back = at(Math.max(0, Math.min(1, t * 1.3) - 0.18));
+        line(kit2, back, tip, "#D8C9A0", 1);
+        kit2.rect(back.x - 1, back.y - 1, 2, 2, zap.color);
+        kit2.rect(tip.x - 1, tip.y - 1, 3, 3, zap.color);
+        return;
+      }
+      case "sonic":
+        context2.lineWidth = 1;
+        for (let ring = 0; ring < 3; ring++) {
+          const part = t * 1.3 - ring * 0.18;
+          if (part < 0 || part > 1) {
+            continue;
+          }
+          const point = at(part);
+          context2.globalAlpha = 0.9 - part * 0.5;
+          context2.strokeStyle = zap.color;
+          context2.beginPath();
+          context2.ellipse(point.x, point.y, 2 + part * 3, 3 + part * 4, 0, 0, Math.PI * 2);
+          context2.stroke();
+        }
+        context2.globalAlpha = 1;
+        return;
+      case "lasso": {
+        const reach = Math.min(1, t * 2);
+        context2.strokeStyle = zap.color;
+        context2.lineWidth = 1;
+        context2.beginPath();
+        context2.moveTo(start.x, start.y);
+        for (let step = 1; step <= 6; step++) {
+          const point = at(reach * step / 6);
+          context2.lineTo(point.x, point.y + Math.sin(time * 12 + step) * (reach < 1 ? 1.5 : 0.5));
+        }
+        context2.stroke();
+        if (reach >= 1) {
+          context2.beginPath();
+          context2.ellipse(end.x, end.y + 2, 5, 2, 0, 0, Math.PI * 2);
+          context2.stroke();
+          kit2.glow(end.x, end.y + 2, 6, zap.color, 0.5);
+        }
+        return;
+      }
+      case "stretch": {
+        const tip = at(Math.min(1, t * 1.8));
+        line(kit2, start, tip, zap.color, 2);
+        kit2.rect(tip.x - 2, tip.y - 2, 4, 4, "#F4F4F8");
+        return;
+      }
+      case "vines": {
+        const floorFrom = { x: from.left + FRAME2 / 2, y: from.top + 17 };
+        const floorTo = { x: end.x, y: to.top + 17 };
+        const creep = Math.min(1, t * 2);
+        line(kit2, floorFrom, { x: Math.round(floorFrom.x + (floorTo.x - floorFrom.x) * creep), y: Math.round(floorFrom.y + (floorTo.y - floorFrom.y) * creep) }, "#2E5A1A", 1);
+        if (creep >= 1) {
+          const height2 = Math.round((t - 0.5) * 2 * 14);
+          for (const dx of [-5, 0, 5]) {
+            for (let y = 0; y < height2; y++) {
+              const x = floorTo.x + dx + Math.round(Math.sin(y * 0.7 + dx) * 1.2);
+              kit2.rect(x, floorTo.y - y, 1, 1, y % 4 === 2 ? "#7FD04A" : zap.color);
+            }
+          }
+        }
+        return;
+      }
+      case "magic": {
+        for (let spark = 0; spark < 6; spark++) {
+          const part = Math.max(0, t - spark * 0.07);
+          const point = at(part);
+          kit2.rect(point.x + Math.round(Math.sin(time * 30 + spark) * 2), point.y + Math.round(Math.cos(time * 27 + spark) * 2), 1, 1, spark % 2 === 0 ? zap.color : "#FFFFFF");
+        }
+        if (t > 0.6) {
+          context2.globalAlpha = Math.min(1, (t - 0.6) * 4);
+          context2.strokeStyle = zap.color;
+          context2.lineWidth = 1;
+          context2.beginPath();
+          context2.ellipse(end.x, to.top + 16, 7, 3, 0, 0, Math.PI * 2);
+          context2.stroke();
+          for (let rune = 0; rune < 6; rune++) {
+            const angle = time * 3 + rune / 6 * Math.PI * 2;
+            kit2.rect(Math.round(end.x + Math.cos(angle) * 7), Math.round(to.top + 16 + Math.sin(angle) * 3), 1, 1, "#FFFFFF");
+          }
+          context2.globalAlpha = 1;
+          kit2.glow(end.x, end.y, 8, zap.color, 0.5);
+        }
+        return;
+      }
+      case "sword": {
+        context2.strokeStyle = "#FFFFFF";
+        context2.lineWidth = 1;
+        context2.globalAlpha = 1 - t * 0.6;
+        context2.beginPath();
+        const sweep = -Math.PI * 0.8 + t * Math.PI * 0.9;
+        context2.arc(end.x, end.y, 6, sweep - 1, sweep);
+        context2.stroke();
+        context2.globalAlpha = 1;
+        kit2.glow(end.x, end.y, 5, zap.color, 0.5);
+        return;
+      }
+      default:
+        return;
+    }
+  }
+  function line(kit2, from, to, color, width2) {
+    const { context: context2 } = kit2;
+    context2.strokeStyle = color;
+    context2.lineWidth = width2;
+    context2.beginPath();
+    context2.moveTo(from.x, from.y);
+    context2.lineTo(to.x, to.y);
+    context2.stroke();
+  }
+  function drawSlam(kit2, x, y, age, color) {
+    if (age < 0 || age > 0.8) {
+      return;
+    }
+    const { context: context2 } = kit2;
+    const fade = 1 - age / 0.8;
+    context2.globalAlpha = fade;
+    context2.strokeStyle = color;
+    context2.lineWidth = 1;
+    context2.beginPath();
+    context2.ellipse(x, y, 3 + age * 22, 1 + age * 7, 0, 0, Math.PI * 2);
+    context2.stroke();
+    for (let puff = 0; puff < 6; puff++) {
+      const angle = puff / 6 * Math.PI * 2;
+      kit2.rect(Math.round(x + Math.cos(angle) * (4 + age * 14)), Math.round(y - 2 + Math.sin(angle) * (1 + age * 4) - age * 6), 2, 1, "#CFC6B0");
+    }
+    context2.globalAlpha = 1;
   }
 
   // src/sceneEventSchedule.ts
@@ -12106,7 +13381,7 @@
   }
   function hackReaction({ age, variant }, time) {
     const reaction = base(time);
-    const [line, answer] = HACK_PHRASES[(variant % HACK_PHRASES.length + HACK_PHRASES.length) % HACK_PHRASES.length];
+    const [line2, answer] = HACK_PHRASES[(variant % HACK_PHRASES.length + HACK_PHRASES.length) % HACK_PHRASES.length];
     if (age >= EVENT_SECONDS.hack) {
       return { ...reaction, pose: "sit", frame: 0, bubble: pickLine(HACK_AFTER, variant), screen: "granted" };
     }
@@ -12117,7 +13392,7 @@
       return { ...reaction, frame: typing(time, 16), bubble: age >= 1.4 ? pickLine(HACK_IN, variant) : void 0, screen: "matrix" };
     }
     const cheering = Math.floor(age / 0.3) % 2 === 0;
-    return { ...reaction, pose: cheering ? "stretch" : "stand", facing: "down", frame: 0, seated: false, hop: cheering ? 2 : 0, bubble: age < 4 ? line : answer, screen: "granted" };
+    return { ...reaction, pose: cheering ? "stretch" : "stand", facing: "down", frame: 0, seated: false, hop: cheering ? 2 : 0, bubble: age < 4 ? line2 : answer, screen: "granted" };
   }
   function defenseReaction({ age, variant }, time) {
     const reaction = base(time);
@@ -12176,22 +13451,22 @@
     const full = /* @__PURE__ */ new Set();
     const pips = /* @__PURE__ */ new Set();
     if (style === "bubbles") {
-      lines.forEach((line) => full.add(line.id));
+      lines.forEach((line2) => full.add(line2.id));
       return { full, pips };
     }
-    const always = (line) => line.priority === "must" || line.id === hoveredId2;
-    lines.filter(always).forEach((line) => full.add(line.id));
+    const always = (line2) => line2.priority === "must" || line2.id === hoveredId2;
+    lines.filter(always).forEach((line2) => full.add(line2.id));
     if (style === "tidy") {
-      lines.filter((line) => !full.has(line.id) && shown.has(line.id)).forEach((line) => full.add(line.id));
-      const waiting = lines.filter((line) => !full.has(line.id) && !logged.has(line.id) && line.until - time >= PROMOTE_SECONDS).sort((first, second) => RANK[second.priority] - RANK[first.priority] || first.since - second.since);
-      for (const line of waiting) {
+      lines.filter((line2) => !full.has(line2.id) && shown.has(line2.id)).forEach((line2) => full.add(line2.id));
+      const waiting = lines.filter((line2) => !full.has(line2.id) && !logged.has(line2.id) && line2.until - time >= PROMOTE_SECONDS).sort((first, second) => RANK[second.priority] - RANK[first.priority] || first.since - second.since);
+      for (const line2 of waiting) {
         if (full.size >= limit) {
           break;
         }
-        full.add(line.id);
+        full.add(line2.id);
       }
     }
-    lines.filter((line) => !full.has(line.id)).forEach((line) => pips.add(line.id));
+    lines.filter((line2) => !full.has(line2.id)).forEach((line2) => pips.add(line2.id));
     return { full, pips };
   }
   function showsChatLog(style, roomAbove) {
@@ -12421,8 +13696,8 @@
   }
 
   // src/officeView/activities.ts
-  var TILE = 16;
-  var FRAME = 12;
+  var TILE3 = 16;
+  var FRAME3 = 12;
   function activityLight(kind) {
     const color = ACTIVITIES[kind].glow;
     if (color === void 0) {
@@ -12432,9 +13707,9 @@
   }
   function drawActivity(kit2, kind, fit, playing, seconds, index) {
     const desk = fit.blocked[0] ?? { x: fit.seats[0].x, y: fit.seats[0].y - 1 };
-    const left = desk.x * TILE;
-    const top = desk.y * TILE;
-    const seatTop = top + TILE;
+    const left = desk.x * TILE3;
+    const top = desk.y * TILE3;
+    const seatTop = top + TILE3;
     const r = kit2.rect;
     const t = playing ? seconds : 0;
     const blink = Math.floor(seconds * 3 + index) % 2 === 0;
@@ -12462,7 +13737,7 @@
         return;
       case "arcadeDuo":
         drawCabinet(kit2, left, top, "#4A2380", "#5CFFB0", t, index);
-        drawCabinet(kit2, left + TILE, top, "#7A1F3D", "#6EC8FF", t * 1.3, index + 3);
+        drawCabinet(kit2, left + TILE3, top, "#7A1F3D", "#6EC8FF", t * 1.3, index + 3);
         return;
       case "clawMachine": {
         r(left + 2, top - 8, 12, 24, "#D64545");
@@ -12748,7 +14023,7 @@
   function drawCarriedActivity(kit2, kind, box, headRoom, bob) {
     const pixels = carryIconPixels(kind);
     const height2 = CARRY_ICONS[kind].rows.length;
-    const left = box.left + Math.floor((FRAME - CARRY_ICONS[kind].rows[0].length) / 2);
+    const left = box.left + Math.floor((FRAME3 - CARRY_ICONS[kind].rows[0].length) / 2);
     const top = box.top - headRoom - height2 + 2 + bob;
     for (const pixel of pixels) {
       kit2.rect(left + pixel.x, top + pixel.y, 1, 1, pixel.color);
@@ -12769,9 +14044,9 @@
       }
       case "weights": {
         const y = box.top + 1 + (frame % 2 === 0 ? 1 : 4);
-        r(box.left - 2, y, FRAME + 4, 1, "#9A9A9A");
+        r(box.left - 2, y, FRAME3 + 4, 1, "#9A9A9A");
         r(box.left - 3, y - 2, 2, 5, "#2A2A2A");
-        r(box.left + FRAME + 1, y - 2, 2, 5, "#2A2A2A");
+        r(box.left + FRAME3 + 1, y - 2, 2, 5, "#2A2A2A");
         return;
       }
       case "vr":
@@ -14337,586 +15612,11 @@
     }
   };
 
-  // src/officeView/invasions.ts
-  var TILE2 = 16;
-  var FRAME2 = 12;
-  function painter(kit2, box, mirror) {
-    return (x, y, w, h, color) => kit2.rect(mirror ? box.left + FRAME2 - x - w : box.left + x, box.top + y, w, h, color);
-  }
-  function variantLook(look, variant) {
-    const tinted = (color, amount) => ({
-      ...look,
-      skin: mixHex(look.skin, color, amount),
-      hair: mixHex(look.hair, color, amount),
-      shirt: mixHex(look.shirt, color, amount),
-      pants: mixHex(look.pants, color, amount)
-    });
-    switch (variant) {
-      case "zombie":
-        return lookWithRace(look, "zombie");
-      case "wolf":
-        return lookWithRace(look, "wolffolk");
-      case "pale":
-        return { ...look, skin: mixHex(look.skin, "#F2EEF8", 0.65) };
-      case "wrapped":
-        return { ...tinted("#E6DCBF", 0.85), accessory: "none" };
-      case "slimed":
-        return tinted("#6EDC5A", 0.5);
-      case "sooty":
-        return tinted("#2A2420", 0.5);
-    }
-  }
-  function specOf2(invasion) {
-    return invasion.rescue?.spec ?? INVASIONS[invasion.kind];
-  }
-  function tintLevel(invasion, time) {
-    const age = time - invasion.phaseStartedAt;
-    switch (invasion.phase) {
-      case "warning":
-        return Math.min(1, age / WARNING_SECONDS) * (Math.floor(time * 9) % 3 === 0 ? 0.3 : 1);
-      case "attack":
-        return Math.floor(time * 5) % 9 === 0 ? 0.7 : 1;
-      case "retreat":
-        return Math.max(0, 1 - age / 3);
-      default:
-        return 0;
-    }
-  }
-  function drawInvasionTint(kit2, invasion, width2, height2, time) {
-    if (invasion === void 0) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    const level = tintLevel(invasion, time);
-    if (level > 0) {
-      const dark = specOf2(invasion).dark ?? 0;
-      if (dark > 0) {
-        context2.globalAlpha = dark * level;
-        kit2.rect(0, 0, width2, height2, "#0A0614");
-      }
-      context2.globalAlpha = 0.16 * level;
-      kit2.rect(0, 0, width2, height2, specOf2(invasion).tint);
-      context2.globalAlpha = 1;
-    }
-    drawSignal(kit2, invasion, width2, time);
-    if (specOf2(invasion).sunrise === true && invasion.phase === "retreat") {
-      const age = time - invasion.phaseStartedAt;
-      context2.globalAlpha = 0.45 * Math.max(0, 1 - age / 1.6);
-      kit2.rect(0, 0, width2, height2, "#FFD27A");
-      context2.globalAlpha = 1;
-    }
-  }
-  function drawSignal(kit2, invasion, width2, time) {
-    const rescue = invasion.rescue;
-    if (rescue === void 0 || invasion.phase === "aftermath") {
-      return;
-    }
-    const event = HERO_EVENTS[rescue.kind];
-    const shown = rescue.arrivedAt === void 0 ? Math.min(1, (time - invasion.startedAt) / 1.5) : Math.max(0, 1 - (time - rescue.arrivedAt) / 1.2);
-    if (shown <= 0) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    const x = Math.round(width2 * 0.72);
-    const y = 18;
-    const flicker = Math.floor(time * 7) % 11 === 0 ? 0.6 : 1;
-    context2.globalAlpha = 0.12 * shown * flicker;
-    context2.fillStyle = event.signalColor;
-    context2.beginPath();
-    context2.moveTo(x - 12, y);
-    context2.lineTo(x + 12, y);
-    context2.lineTo(x + 30, y + 160);
-    context2.lineTo(x + 18, y + 160);
-    context2.closePath();
-    context2.fill();
-    context2.globalAlpha = 0.55 * shown * flicker;
-    context2.beginPath();
-    context2.ellipse(x, y, 13, 9, 0, 0, Math.PI * 2);
-    context2.fill();
-    kit2.glow(x, y, 18, event.signalColor, 0.5 * shown);
-    context2.globalAlpha = shown * flicker;
-    drawSignalMark(kit2, event.signal, x, y, event.signal === "bat" ? "#14121A" : "#FFFFFF");
-    context2.globalAlpha = 1;
-  }
-  function drawSignalMark(kit2, signal, x, y, color) {
-    const rows = {
-      bat: [
-        "#.....#.#.....#",
-        "##....###....##",
-        "###.#######.###",
-        "###############",
-        ".#############.",
-        "..####...####..",
-        "...##.....##..."
-      ],
-      lantern: [
-        "....#####....",
-        "..##.....##..",
-        ".#.........#.",
-        "#############",
-        ".#.........#.",
-        "..##.....##..",
-        "....#####....",
-        "..#########.."
-      ],
-      bolt: [
-        "......###",
-        ".....###.",
-        "....###..",
-        "...######",
-        "....###..",
-        "...###...",
-        "..###....",
-        ".##......"
-      ],
-      star: [
-        "....#....",
-        "...###...",
-        "#########",
-        ".#######.",
-        "..#####..",
-        ".###.###.",
-        "##.....##"
-      ],
-      titans: [
-        "#########",
-        "#########",
-        "...###...",
-        "...###...",
-        "...###...",
-        "...###...",
-        "...###..."
-      ]
-    };
-    const mark = rows[signal];
-    const left = Math.round(x - mark[0].length / 2);
-    const top = Math.round(y - mark.length / 2);
-    mark.forEach((row, rowIndex) => {
-      for (let column = 0; column < row.length; column++) {
-        if (row[column] === "#") {
-          kit2.rect(left + column, top + rowIndex, 1, 1, color);
-        }
-      }
-    });
-  }
-  function drawInvasionBanner(kit2, invasion, width2, time) {
-    if (invasion === void 0) {
-      return;
-    }
-    const arrivedAt = invasion.rescue?.arrivedAt;
-    if (invasion.rescue !== void 0 && arrivedAt !== void 0 && time - arrivedAt < 2.5) {
-      drawHeroBanner(kit2, HERO_EVENTS[invasion.rescue.kind].label, HERO_EVENTS[invasion.rescue.kind].signalColor, width2, time - arrivedAt);
-      return;
-    }
-    const age = time - invasion.startedAt;
-    if (age > WARNING_SECONDS + 2.5 || age < WARNING_SECONDS && Math.floor(age * 4) % 2 === 1) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    const text = specOf2(invasion).banner;
-    context2.font = "bold 9px monospace";
-    const textWidth = context2.measureText(text).width;
-    const top = 3;
-    context2.globalAlpha = 0.6;
-    kit2.rect(Math.floor((width2 - textWidth) / 2) - 6, top, Math.ceil(textWidth) + 12, 12, "#120A0A");
-    context2.globalAlpha = 1;
-    for (let index = 0; index < 4; index++) {
-      const color = index % 2 === 0 ? "#F5C542" : "#1A1A1A";
-      kit2.rect(Math.floor((width2 - textWidth) / 2) - 6 + index, top, 1, 12, color);
-      kit2.rect(Math.floor((width2 + textWidth) / 2) + 2 + index, top, 1, 12, color);
-    }
-    context2.textBaseline = "top";
-    context2.fillStyle = Math.floor(time * 6) % 2 === 0 ? "#FF4B3B" : "#FFE14A";
-    context2.fillText(text, Math.round((width2 - textWidth) / 2), top + 2);
-  }
-  function drawHeroBanner(kit2, label2, color, width2, age) {
-    const { context: context2 } = kit2;
-    const text = `${label2.toUpperCase()}!`;
-    context2.font = "bold 9px monospace";
-    const textWidth = context2.measureText(text).width;
-    const top = Math.round(3 - Math.max(0, 1 - age / 0.25) * 14);
-    const left = Math.floor((width2 - textWidth) / 2) - 7;
-    context2.globalAlpha = age > 2.1 ? Math.max(0, 1 - (age - 2.1) / 0.4) : 1;
-    kit2.rect(left - 1, top - 1, Math.ceil(textWidth) + 16, 14, "#F5C542");
-    kit2.rect(left, top, Math.ceil(textWidth) + 14, 12, "#10183A");
-    kit2.rect(left + 2, top + 1, 2, 2, color);
-    kit2.rect(left + Math.ceil(textWidth) + 10, top + 1, 2, 2, color);
-    context2.textBaseline = "top";
-    context2.fillStyle = Math.floor(age * 8) % 4 === 0 ? "#FFFFFF" : "#FFE14A";
-    context2.fillText(text, Math.round((width2 - textWidth) / 2), top + 2);
-    context2.globalAlpha = 1;
-  }
-  function drawInvasionEffects(kit2, invasion, agents, boxOf, time) {
-    if (invasion === void 0) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    for (const agent of agents) {
-      if (agent.mode === "float") {
-        drawBeam(kit2, agent.x * TILE2 + TILE2 / 2, agent.y * TILE2 + TILE2 - 1, time, 0.3);
-      }
-    }
-    const spec = specOf2(invasion);
-    for (const puff of invasion.puffs) {
-      const age = time - puff.at;
-      const x = puff.x * TILE2 + TILE2 / 2;
-      const y = puff.y * TILE2 + TILE2 - 2;
-      if (puff.hero === true) {
-        drawHeroBurst(kit2, x, y, age, puff.exit);
-        continue;
-      }
-      const way = puff.exit ? spec.exit : spec.entry;
-      if (way === "beam") {
-        if (age < 1.3) {
-          drawBeam(kit2, x, y, time, 0.65 * Math.sin(Math.PI * age / 1.3));
-        }
-      } else if (way !== "door") {
-        drawSmoke(kit2, x, y - 6, age, spec.puff ?? ["#6B4A8A", "#3A2A4A"]);
-        if (way === "bats") {
-          drawBats(kit2, x, y - 8, age, puff.x + puff.y);
-        }
-      }
-    }
-    for (const zap of invasion.zaps) {
-      const from = agents.find((agent) => agent.id === zap.fromId);
-      const to = agents.find((agent) => agent.id === zap.toId);
-      const fromBox = from === void 0 ? void 0 : boxOf(from);
-      const toBox = to === void 0 ? void 0 : boxOf(to);
-      if (from !== void 0 && fromBox !== void 0 && toBox !== void 0) {
-        drawZap(kit2, fromBox, from.facing, toBox, time, zap.until, zap.style ?? spec.zapStyle ?? "bolt", zap.color ?? spec.zapColor ?? "#B4FF5A", spec.strikeSeconds);
-      }
-    }
-    context2.textBaseline = "middle";
-    for (const hit of invasion.hits) {
-      drawWord(kit2, hit.word, hit.x * TILE2 + TILE2 / 2, hit.y * TILE2 - 2, time - hit.at, spec.wordColor);
-    }
-  }
-  function drawHeroBurst(kit2, x, y, age, leaving) {
-    if (age < 0 || age > 1) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    const fade = 1 - age;
-    if (leaving) {
-      context2.globalAlpha = 0.5 * fade;
-      kit2.rect(x - 2, 0, 4, y, "#FFF3B0");
-    }
-    const spread = 3 + age * 14;
-    context2.globalAlpha = fade;
-    for (let index = 0; index < 8; index++) {
-      const angle = index / 8 * Math.PI * 2;
-      const color = index % 2 === 0 ? "#FFE14A" : "#FFFFFF";
-      kit2.rect(Math.round(x + Math.cos(angle) * spread) - 1, Math.round(y - 4 + Math.sin(angle) * spread * 0.55), 2, 1, color);
-    }
-    context2.globalAlpha = 1;
-    kit2.glow(x, y - 4, 10, "#FFE14A", 0.6 * fade);
-  }
-  function drawBeam(kit2, x, floorY, time, alpha) {
-    if (alpha <= 0) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    context2.globalAlpha = alpha * 0.55;
-    kit2.rect(x - 6, 0, 12, floorY, "#9DFFB0");
-    context2.globalAlpha = alpha;
-    kit2.rect(x - 7, 0, 1, floorY, "#E8FFE8");
-    kit2.rect(x + 6, 0, 1, floorY, "#E8FFE8");
-    for (let ring = 0; ring < 3; ring++) {
-      const y = floorY - ((time * 22 + ring * (floorY / 3)) % floorY || 0);
-      kit2.rect(x - 5, Math.round(y), 10, 1, "#FFFFFF");
-    }
-    context2.globalAlpha = 1;
-    kit2.glow(x, floorY, 10, "#9DFFB0", alpha * 0.5);
-  }
-  function drawSmoke(kit2, x, y, age, colors) {
-    if (age > 1.2) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    const spread = 3 + age * 9;
-    context2.globalAlpha = Math.max(0, 0.8 * (1 - age / 1.2));
-    for (let index = 0; index < 6; index++) {
-      const angle = index * 1.05 + age;
-      const size = Math.max(2, Math.round(5 - age * 3));
-      kit2.rect(Math.round(x + Math.cos(angle) * spread - size / 2), Math.round(y + Math.sin(angle) * spread * 0.6 - size / 2), size, size, colors[index % 2]);
-    }
-    context2.globalAlpha = 1;
-  }
-  function drawBats(kit2, x, y, age, seed) {
-    if (age > 2.8) {
-      return;
-    }
-    for (let index = 0; index < 3; index++) {
-      const direction = index === 1 ? 0.3 : index === 0 ? -1 : 1;
-      const batX = Math.round(x + direction * age * (26 + index * 6) + Math.sin(age * 9 + index + seed) * 2);
-      const batY = Math.round(y - age * (22 + index * 5));
-      const up = Math.floor(age * 12 + index) % 2 === 0;
-      kit2.rect(batX - 1, batY, 3, 2, "#1A1420");
-      kit2.rect(batX - 3, batY + (up ? -1 : 1), 2, 1, "#1A1420");
-      kit2.rect(batX + 2, batY + (up ? -1 : 1), 2, 1, "#1A1420");
-      kit2.rect(batX, batY, 1, 1, "#E04050");
-    }
-  }
-  function drawZap(kit2, from, facing, to, time, until, style, color, length) {
-    const { context: context2 } = kit2;
-    const startX = from.left + (facing === "left" ? 0 : facing === "right" ? FRAME2 : FRAME2 / 2);
-    const startY = from.top + 8;
-    const endX = to.left + FRAME2 / 2;
-    const endY = to.top + 7;
-    if (style === "laser") {
-      context2.strokeStyle = Math.floor(time * 24) % 2 === 0 ? color : "#FFE0E0";
-      context2.lineWidth = 1;
-      context2.beginPath();
-      context2.moveTo(startX, startY);
-      context2.lineTo(endX, endY);
-      context2.stroke();
-      kit2.glow(endX, endY, 6, color, 0.7);
-      kit2.glow(startX, startY, 3, color, 0.6);
-      return;
-    }
-    if (style === "fireball") {
-      const t = Math.max(0, Math.min(1, (length - (until - time)) / (length * 0.7)));
-      const x = Math.round(startX + (endX - startX) * t);
-      const y = Math.round(startY + (endY - startY) * t - Math.sin(Math.PI * t) * 4);
-      for (let trail = 1; trail <= 3; trail++) {
-        const back = Math.max(0, t - trail * 0.08);
-        context2.globalAlpha = 0.6 - trail * 0.15;
-        kit2.rect(Math.round(startX + (endX - startX) * back) - 1, Math.round(startY + (endY - startY) * back - Math.sin(Math.PI * back) * 4) - 1, 2, 2, trail === 1 ? color : "#7A1A10");
-      }
-      context2.globalAlpha = 1;
-      kit2.rect(x - 2, y - 2, 4, 4, color);
-      kit2.rect(x - 1, y - 1, 2, 2, "#FFE48A");
-      kit2.glow(x, y, t >= 1 ? 10 : 6, color, 0.7);
-      return;
-    }
-    context2.strokeStyle = Math.floor(time * 20) % 2 === 0 ? color : "#F0FFE0";
-    context2.lineWidth = 1;
-    context2.beginPath();
-    context2.moveTo(startX, startY);
-    for (let step = 1; step < 4; step++) {
-      const t = step / 4;
-      context2.lineTo(startX + (endX - startX) * t + Math.sin(time * 40 + step) * 1.5, startY + (endY - startY) * t + Math.cos(time * 37 + step) * 2);
-    }
-    context2.lineTo(endX, endY);
-    context2.stroke();
-    kit2.glow(endX, endY, 7, color, 0.6);
-    kit2.glow(startX, startY, 4, color, 0.5);
-  }
-  function drawWord(kit2, word, x, y, age, color) {
-    if (age < 0 || age > 1.4) {
-      return;
-    }
-    const { context: context2 } = kit2;
-    const size = age < 0.12 ? 10 : 8;
-    context2.font = `bold ${size}px monospace`;
-    const width2 = context2.measureText(word).width;
-    const left = Math.round(x - width2 / 2);
-    const top = Math.round(y - age * 10);
-    context2.globalAlpha = age > 0.9 ? Math.max(0, 1 - (age - 0.9) / 0.5) : 1;
-    context2.fillStyle = "#1A1A1A";
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      context2.fillText(word, left + dx, top + dy);
-    }
-    context2.fillStyle = color;
-    context2.fillText(word, left, top);
-    context2.globalAlpha = 1;
-  }
-  function drawDizzy(kit2, headX, headY, time) {
-    for (let index = 0; index < 3; index++) {
-      const angle = time * 4 + index * 2.1;
-      const x = Math.round(headX + Math.cos(angle) * 5);
-      const y = Math.round(headY - 4 + Math.sin(angle) * 1.5);
-      const color = index === 1 ? "#FFFFFF" : "#FFE14A";
-      kit2.rect(x, y, 1, 1, color);
-      if (Math.floor(time * 6 + index) % 2 === 0) {
-        kit2.rect(x - 1, y, 3, 1, color);
-        kit2.rect(x, y - 1, 1, 3, color);
-      }
-    }
-  }
-  function drawDust(kit2, box, time) {
-    const { context: context2 } = kit2;
-    context2.globalAlpha = 0.6;
-    for (let index = 0; index < 4; index++) {
-      const age = (time * 1.6 + index * 0.25) % 1;
-      const x = box.left + 2 + (index * 5 + Math.floor(time)) % 9;
-      kit2.rect(x, Math.round(box.top + 14 - age * 6), 1, 1, "#C9C2B0");
-    }
-    context2.globalAlpha = 1;
-  }
-  var DEBRIS_ART = {
-    papers: { rows: ["ww...", "wgw.w", ".wwwg", "...ww"], colors: { w: "#F4F1E8", g: "#B9B3A3" } },
-    mug: { rows: ["..cc..", "cccccc", "w.cc.r", ".w..r."], colors: { c: "#6B4226", w: "#F2EEE6", r: "#C0392B" } },
-    goo: { rows: [".gggg.", "gglggg", ".ggg.g"], colors: { g: "#6EDC5A", l: "#C6F7AA" } },
-    scorch: { rows: ["..kk..", ".kddk.", "kkdkkk", ".kkk.."], colors: { k: "#2A2622", d: "#4A3A30" } },
-    cans: { rows: ["rr.", "rr.", "..s", ".ss"], colors: { r: "#C0392B", s: "#B8B8B8" } },
-    cobweb: { rows: ["w.w.w", ".www.", "wwwww", ".www.", "w.w.w"], colors: { w: "#E8E8F0" } },
-    plant: { rows: ["..gg.", ".ggg.", "g.g..", "bbsss"], colors: { g: "#4CB944", b: "#B5651D", s: "#5A3A22" } },
-    bolts: { rows: ["s..d.", ".ss..", "...sd", "d.s.."], colors: { s: "#B8BEC4", d: "#6E767E" } },
-    ecto: { rows: [".eee.", "eelee", ".ee.e"], colors: { e: "#9FE8E0", l: "#E8FFFC" } },
-    fur: { rows: ["b.b..", ".bbb.", "..b.b"], colors: { b: "#7A5A3A" } },
-    sand: { rows: ["..yy..", ".yyyy.", "yyoyyy"], colors: { y: "#E2C27A", o: "#C9A45A" } }
-  };
-  function drawDebris(kit2, piece) {
-    const art = DEBRIS_ART[piece.kind];
-    const width2 = art.rows[0].length;
-    const left = Math.round(piece.x * TILE2 + TILE2 / 2 + piece.ox - width2 / 2);
-    const top = Math.round(piece.y * TILE2 + 10 + piece.oy);
-    const { context: context2 } = kit2;
-    if (piece.kind === "scorch" || piece.kind === "cobweb" || piece.kind === "ecto") {
-      context2.globalAlpha = 0.7;
-    }
-    art.rows.forEach((row, y) => [...row].forEach((cell, x) => {
-      const color = art.colors[cell];
-      if (color !== void 0) {
-        kit2.rect(left + x, top + y, 1, 1, color);
-      }
-    }));
-    context2.globalAlpha = 1;
-  }
-  function drawInvaderGear(kit2, agent, box, facing, frame, layer) {
-    const kind = agent.invader?.kind;
-    if (kind === void 0) {
-      return;
-    }
-    const side = facing === "left" || facing === "right";
-    const paint2 = painter(kit2, box, facing === "left");
-    if (kind === "vampires") {
-      const cape = "#141018";
-      const lining = "#8E1B2B";
-      const moving = agent.path.length > 0;
-      if (facing === "up" && layer === "front") {
-        paint2(2, 7, 8, 9, cape);
-        paint2(1, 6, 1, 3, lining);
-        paint2(10, 6, 1, 3, lining);
-      } else if (facing !== "up" && layer === "behind") {
-        if (side) {
-          paint2(moving ? 0 : 1, 7, moving ? 4 : 3, moving ? 8 : 9, cape);
-          paint2(moving ? 0 : 1, 14, moving ? 3 : 2, 1, lining);
-        } else {
-          paint2(1, 7, 10, 9, cape);
-          paint2(1, 5, 1, 3, lining);
-          paint2(10, 5, 1, 3, lining);
-        }
-      }
-      return;
-    }
-    if (layer !== "front") {
-      return;
-    }
-    if (kind === "aliens") {
-      if (side) {
-        paint2(9, 7, 3, 2, "#8A9BA8");
-        paint2(12, 7, 1, 1, "#7CFF6B");
-      } else if (facing === "down") {
-        paint2(7, 9, 2, 2, "#8A9BA8");
-        paint2(7, 10, 1, 1, "#7CFF6B");
-      }
-      return;
-    }
-    if (kind === "demons") {
-      const iron = "#3A3A40";
-      const throwing = agent.mode === "attack";
-      if (side) {
-        paint2(throwing ? 9 : 10, throwing ? 8 : 2, 1, throwing ? 1 : 12, iron);
-        if (throwing) {
-          paint2(9, 8, 4, 1, iron);
-          paint2(13, 7, 1, 1, iron);
-          paint2(13, 9, 1, 1, iron);
-        } else {
-          paint2(9, 0, 3, 1, iron);
-          paint2(9, -1, 1, 1, iron);
-          paint2(11, -1, 1, 1, iron);
-          paint2(10, -2, 1, 2, iron);
-        }
-      } else if (facing === "down") {
-        paint2(10, 2, 1, 12, iron);
-        paint2(9, 0, 3, 1, iron);
-        paint2(9, -1, 1, 1, iron);
-        paint2(11, -1, 1, 1, iron);
-      }
-      return;
-    }
-    if (kind === "mummies") {
-      const seam = "#B8AC88";
-      if (facing !== "up") {
-        paint2(3, 2, 6, 1, seam);
-      }
-      paint2(3, 9, 6, 1, seam);
-      paint2(3, 12, 6, 1, seam);
-      if (agent.path.length > 0 && side) {
-        const wave = frame % 2;
-        paint2(0, 11 + wave, 2, 1, "#D8CDA8");
-        paint2(-2, 12 - wave, 2, 1, "#CFC3A0");
-      }
-      return;
-    }
-    if (kind === "slimes") {
-      const drip = Math.floor(frame / 2) % 4;
-      paint2(3, 12 + drip, 1, 1, "#6EDC5A");
-      paint2(8, 14 - drip / 2, 1, 1, "#9AF07A");
-      return;
-    }
-    if (kind === "raiders") {
-      if (agent.invader?.loot === true && agent.path.length > 0) {
-        drawLoot(kit2, box, agent.id);
-        return;
-      }
-      if (agent.mode === "attack") {
-        const wood = "#8B5A2B";
-        const swung = frame % 2 === 0;
-        if (side) {
-          if (swung) {
-            paint2(9, 7, 5, 2, wood);
-          } else {
-            paint2(7, 1, 2, 6, wood);
-          }
-        } else {
-          paint2(swung ? 2 : 8, 0, 2, 6, wood);
-        }
-      }
-    }
-  }
-  function drawLoot(kit2, box, id) {
-    const which = [...id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 3;
-    const left = box.left + 2;
-    const top = box.top - 6;
-    if (which === 0) {
-      kit2.rect(left, top, 8, 6, "#2E2E36");
-      kit2.rect(left + 1, top + 1, 6, 4, "#7FB8D8");
-      kit2.rect(left + 3, top + 6, 2, 1, "#2E2E36");
-    } else if (which === 1) {
-      kit2.rect(left + 2, top, 4, 1, "#2E2E36");
-      kit2.rect(left + 1, top + 1, 6, 5, "#D8E2E8");
-      kit2.rect(left + 2, top + 3, 4, 3, "#6B4226");
-      kit2.rect(left + 7, top + 2, 1, 3, "#2E2E36");
-    } else {
-      kit2.rect(left + 1, top - 1, 2, 3, "#4CB944");
-      kit2.rect(left + 4, top - 2, 2, 4, "#5DBB46");
-      kit2.rect(left + 2, top + 2, 4, 4, "#B5651D");
-    }
-  }
-  function drawBroom(kit2, box, facing, frame) {
-    const shift = frame % 2 === 0 ? -1 : 1;
-    const handle = "#A0703A";
-    const bristles = "#D9A441";
-    if (facing === "left" || facing === "right") {
-      const paint2 = painter(kit2, box, facing === "left");
-      paint2(8, 7, 1, 2, handle);
-      paint2(9, 9, 1, 2, handle);
-      paint2(10, 11, 1, 3, handle);
-      paint2(9 + shift, 14, 4, 2, bristles);
-      return;
-    }
-    kit2.rect(box.left + 9, box.top + 7, 1, 8, handle);
-    kit2.rect(box.left + 7 + shift, box.top + 15, 5, 2, bristles);
-  }
-
   // src/officeView/shows.ts
-  var TILE3 = 16;
-  var FRAME3 = 12;
+  var TILE4 = 16;
+  var FRAME4 = 12;
   function painter2(kit2, box, mirror) {
-    return (x, y, w, h, color) => kit2.rect(mirror ? box.left + FRAME3 - x - w : box.left + x, box.top + y, w, h, color);
+    return (x, y, w, h, color) => kit2.rect(mirror ? box.left + FRAME4 - x - w : box.left + x, box.top + y, w, h, color);
   }
   var FOOD_ART = {
     pizza: { rows: ["cccc", "ysry", ".yy.", ".s.."], colors: { c: "#C8873A", y: "#F5C542", s: "#F5C542", r: "#C0392B" } },
@@ -14947,11 +15647,11 @@
     }
     const x = step === 0 ? 7 : 7;
     const y = step === 0 ? 4 : 6;
-    drawFood(kit2, food, facing === "right" ? box.left + x : box.left + FRAME3 - x - 4, box.top + y);
+    drawFood(kit2, food, facing === "right" ? box.left + x : box.left + FRAME4 - x - 4, box.top + y);
   }
   function drawDeskPlate(kit2, food, deskX, deskY) {
-    const left = deskX * TILE3;
-    const top = deskY * TILE3;
+    const left = deskX * TILE4;
+    const top = deskY * TILE4;
     kit2.rect(left, top + 10, 5, 1, "#F4F4F4");
     kit2.rect(left + 1, top + 11, 3, 1, "#C8C8C8");
     drawFood(kit2, food, left, top + 10 - FOOD_ART[food].rows.length);
@@ -15070,7 +15770,7 @@
     }
   }
   function drawSetPiece(kit2, role, spot, show, now) {
-    const box = { left: spot.x * TILE3 + (TILE3 - FRAME3) / 2, top: spot.y * TILE3 + TILE3 - 18 };
+    const box = { left: spot.x * TILE4 + (TILE4 - FRAME4) / 2, top: spot.y * TILE4 + TILE4 - 18 };
     switch (role) {
       case "singer":
       case "comic":
@@ -15197,7 +15897,7 @@
       const players = performers.filter((performer) => performer.performing);
       if (playing && players.length > 0 && now >= this.nextEmitAt) {
         const performer = players[Math.floor(random2() * players.length)];
-        const centerX = performer.box.left + FRAME3 / 2;
+        const centerX = performer.box.left + FRAME4 / 2;
         if (effect === "notes" || effect === "disco") {
           this.nextEmitAt = now + (effect === "disco" ? 0.5 : 0.32);
           this.particles.push({
@@ -15241,7 +15941,7 @@
           }
         }
         if (effect === "sparkles" && lead !== void 0 && (cue.cue === "gasp" || cue.cue === "applause")) {
-          const centerX = lead.box.left + FRAME3 / 2 + 4;
+          const centerX = lead.box.left + FRAME4 / 2 + 4;
           const centerY = lead.box.top + 8;
           for (let star = 0; star < 12; star++) {
             const angle = star / 12 * Math.PI * 2;
@@ -15309,8 +16009,8 @@
       return;
     }
     const context2 = kit2.context;
-    const centerX = show.stage.x * TILE3 + TILE3 / 2;
-    const feetY = show.stage.y * TILE3 + TILE3 - 1;
+    const centerX = show.stage.x * TILE4 + TILE4 / 2;
+    const feetY = show.stage.y * TILE4 + TILE4 - 1;
     const poolX = 11;
     const poolY = 3;
     const halfWidth = (y) => {
@@ -15347,7 +16047,7 @@
       return;
     }
     const context2 = kit2.context;
-    const centerX = show.stage.x * TILE3 + TILE3 / 2;
+    const centerX = show.stage.x * TILE4 + TILE4 / 2;
     const roomWidth = area.width;
     const roomHeight = area.height;
     context2.globalAlpha = 0.3 * level;
@@ -15380,8 +16080,8 @@
   }
 
   // src/officeView/gatherings.ts
-  var TILE4 = 16;
-  var FRAME4 = 12;
+  var TILE5 = 16;
+  var FRAME5 = 12;
   function gatherLightLevel(gathering, now) {
     if (gathering === void 0) {
       return 0;
@@ -15402,11 +16102,11 @@
     const spots = [...gathering.spots.values(), ...gathering.front === void 0 ? [] : [gathering.front]];
     spots.forEach((spot, index) => {
       const color = MAT_COLORS[(spot.x * 7 + spot.y * 3 + index) % MAT_COLORS.length];
-      const left = spot.x * TILE4 + 1;
-      const top = spot.y * TILE4 + 9;
-      kit2.rect(left, top, TILE4 - 2, 6, color);
-      kit2.rect(left, top, TILE4 - 2, 1, "#FFFFFF33");
-      kit2.rect(left, top + 5, TILE4 - 2, 1, "#00000033");
+      const left = spot.x * TILE5 + 1;
+      const top = spot.y * TILE5 + 9;
+      kit2.rect(left, top, TILE5 - 2, 6, color);
+      kit2.rect(left, top, TILE5 - 2, 1, "#FFFFFF33");
+      kit2.rect(left, top + 5, TILE5 - 2, 1, "#00000033");
     });
   }
   function gatheringPieces(gathering) {
@@ -15453,7 +16153,7 @@
         const spot = spec.turns === "sing" ? gathering.center : gathering.front;
         if (spot !== void 0) {
           const offset = spec.turns === "sing" ? 0 : 11;
-          pieces.push({ depth: spot.y + 0.6, paint: (kit2) => drawMicStand2(kit2, spot.x * TILE4 + 3 + offset, spot.y * TILE4) });
+          pieces.push({ depth: spot.y + 0.6, paint: (kit2) => drawMicStand2(kit2, spot.x * TILE5 + 3 + offset, spot.y * TILE5) });
         }
         break;
       }
@@ -15487,7 +16187,7 @@
         kit2.rect(area.left, 0, area.width, area.height, "#0A0612");
         context2.globalAlpha = 1;
         const flicker = 0.8 + Math.sin(now * 11) * 0.1 + Math.sin(now * 17.3) * 0.08;
-        kit2.glow(gathering.center.x * TILE4 + TILE4 / 2, gathering.center.y * TILE4 + 10, 44 * flicker, "#FF9A3C", 0.32 * level);
+        kit2.glow(gathering.center.x * TILE5 + TILE5 / 2, gathering.center.y * TILE5 + 10, 44 * flicker, "#FF9A3C", 0.32 * level);
         break;
       }
       default:
@@ -15499,7 +16199,7 @@
       return;
     }
     const mirror = facing === "left";
-    const x = (offset, width2) => mirror ? box.left + FRAME4 - offset - width2 : box.left + offset;
+    const x = (offset, width2) => mirror ? box.left + FRAME5 - offset - width2 : box.left + offset;
     kit2.rect(x(8, 3), box.top + 9, 3, 6, "#D0302A");
     kit2.rect(x(8, 3), box.top + 9, 3, 1, "#2A2A2A");
     kit2.rect(x(9, 1), box.top + 7, 1, 2, "#2A2A2A");
@@ -15508,8 +16208,8 @@
     if (douse !== void 0 && now < douse + 3.5 && target !== void 0) {
       const fromX = x(10, 1);
       const fromY = box.top + 8;
-      const toX = target.x * TILE4 + 8;
-      const toY = target.y * TILE4 + 6;
+      const toX = target.x * TILE5 + 8;
+      const toY = target.y * TILE5 + 6;
       for (let index = 0; index < 10; index++) {
         const along = (now * 2.5 + index / 10) % 1;
         const px = Math.round(fromX + (toX - fromX) * along + Math.sin(index * 5 + now * 9) * 1.5);
@@ -15519,11 +16219,11 @@
     }
   }
   function drawSlideDust(kit2, deskX, deskY, dx, now) {
-    const left = dx > 0 ? deskX * TILE4 - 3 : deskX * TILE4 + TILE4;
+    const left = dx > 0 ? deskX * TILE5 - 3 : deskX * TILE5 + TILE5;
     for (let index = 0; index < 3; index++) {
       const rise2 = (now * 3 + index * 0.33) % 1;
       kit2.context.globalAlpha = 0.5 * (1 - rise2);
-      kit2.rect(Math.round(left + index), Math.round(deskY * TILE4 + 30 - rise2 * 5 - index), 2, 2, "#C9C2B4");
+      kit2.rect(Math.round(left + index), Math.round(deskY * TILE5 + 30 - rise2 * 5 - index), 2, 2, "#C9C2B4");
     }
     kit2.context.globalAlpha = 1;
   }
@@ -15540,8 +16240,8 @@
     }
   }
   function drawFireBin(kit2, tileX, tileY, gathering, now) {
-    const left = tileX * TILE4 + 4;
-    const top = tileY * TILE4 + 7;
+    const left = tileX * TILE5 + 4;
+    const top = tileY * TILE5 + 7;
     kit2.rect(left, top, 8, 8, "#7D8590");
     kit2.rect(left, top, 8, 1, "#A9B0BA");
     kit2.rect(left + 2, top + 2, 1, 5, "#656C75");
@@ -15561,12 +16261,12 @@
     }
   }
   function drawCardTable(kit2, tileX, tileY, gathering, now) {
-    const left = tileX * TILE4;
-    const top = tileY * TILE4 + 6;
+    const left = tileX * TILE5;
+    const top = tileY * TILE5 + 6;
     kit2.rect(left + 1, top + 4, 1, 6, "#5A3A22");
-    kit2.rect(left + TILE4 - 2, top + 4, 1, 6, "#5A3A22");
-    kit2.rect(left, top, TILE4, 4, "#2E6B3F");
-    kit2.rect(left, top + 4, TILE4, 1, "#1E4A2B");
+    kit2.rect(left + TILE5 - 2, top + 4, 1, 6, "#5A3A22");
+    kit2.rect(left, top, TILE5, 4, "#2E6B3F");
+    kit2.rect(left, top + 4, TILE5, 1, "#1E4A2B");
     const card = (x, y, color) => {
       kit2.rect(x, y, 3, 4, "#F4F4F4");
       kit2.rect(x + 1, y + 1, 1, 2, color);
@@ -15585,8 +16285,8 @@
     }
   }
   function drawCake(kit2, tileX, tileY, gathering, now) {
-    const left = tileX * TILE4 + 2;
-    const top = tileY * TILE4 + 7;
+    const left = tileX * TILE5 + 2;
+    const top = tileY * TILE5 + 7;
     kit2.rect(left - 1, top + 6, 14, 2, "#E9E2D0");
     kit2.rect(left, top + 8, 1, 4, "#B8AE96");
     kit2.rect(left + 11, top + 8, 1, 4, "#B8AE96");
@@ -15611,8 +16311,8 @@
     });
   }
   function drawCampfire(kit2, tileX, tileY, now) {
-    const centerX = tileX * TILE4 + 8;
-    const baseY = tileY * TILE4 + 13;
+    const centerX = tileX * TILE5 + 8;
+    const baseY = tileY * TILE5 + 13;
     for (const [dx, dy] of [[-6, 0], [-4, 2], [0, 3], [4, 2], [6, 0], [-4, -2], [4, -2]]) {
       kit2.rect(centerX + dx - 1, baseY + dy - 1, 2, 2, "#8A8A8A");
     }
@@ -15627,8 +16327,8 @@
     kit2.context.globalAlpha = 1;
   }
   function drawBoombox(kit2, tileX, tileY, now) {
-    const left = tileX * TILE4 + 2;
-    const top = tileY * TILE4 + 8;
+    const left = tileX * TILE5 + 2;
+    const top = tileY * TILE5 + 8;
     const beat = Math.floor(now * 4) % 2;
     kit2.rect(left + 3, top - 2, 6, 1, "#2A2A2A");
     kit2.rect(left, top, 12, 7, "#3A3A44");
@@ -15655,7 +16355,7 @@
   }
   function drawScreen(kit2, tileX, gathering, now) {
     const width2 = 22;
-    const left = tileX * TILE4 + 8 - width2 / 2;
+    const left = tileX * TILE5 + 8 - width2 / 2;
     const top = 1;
     kit2.rect(left - 1, top - 1, width2 + 2, 1, "#3A3A44");
     kit2.rect(left, top, width2, 13, "#F2F2F2");
@@ -16090,7 +16790,7 @@
   }
 
   // src/officeView/weather.ts
-  var TILE5 = 16;
+  var TILE6 = 16;
   var noise = (value) => {
     const wave = Math.sin(value * 12.9898) * 43758.5453;
     return wave - Math.floor(wave);
@@ -16141,7 +16841,7 @@
       const radius = 24 - band;
       for (let dx = -radius; dx <= radius; dx++) {
         const y = Math.round(centerY - Math.sqrt(radius * radius - dx * dx));
-        if (y < TILE5) {
+        if (y < TILE6) {
           rect2(centerX + dx, y, 1, 1, color);
         }
       }
@@ -16235,7 +16935,7 @@
         const size = Math.min(1, (ground2.wet - need) * 3);
         const puddleWidth = 4 + Math.round(size * (4 + noise(puddle * 7) * 7));
         const x = Math.floor(noise(puddle * 5 + 1) * width2);
-        const y = TILE5 + 2 + Math.floor(noise(puddle * 13 + 2) * (height2 - TILE5 - 5));
+        const y = TILE6 + 2 + Math.floor(noise(puddle * 13 + 2) * (height2 - TILE6 - 5));
         context2.globalAlpha = 0.5;
         rect2(x + 2, y, puddleWidth - 4, 1, "#5E7C9C");
         rect2(x, y + 1, puddleWidth, 1, "#5E7C9C");
@@ -16256,7 +16956,7 @@
     }
     if (ground2.snow > 0.03 && sceneId2 !== "snowfield") {
       const cell = 4;
-      for (let y = TILE5; y < height2; y += cell) {
+      for (let y = TILE6; y < height2; y += cell) {
         for (let x = 0; x < width2; x += cell) {
           const patch = noise(Math.floor(x / 12) * 3.1 + Math.floor(y / 12) * 7.7) * 0.6 + noise(x * 0.37 + y * 1.91) * 0.4;
           if (patch < ground2.snow) {
@@ -16273,8 +16973,8 @@
     const area = width2 * height2;
     if (weather2.heat > 0.05) {
       context2.globalAlpha = weather2.heat * 0.14;
-      for (let y = TILE5 + 6; y < height2; y += 20) {
-        const rise2 = wrap2(y - seconds * 6, height2 - TILE5) + TILE5;
+      for (let y = TILE6 + 6; y < height2; y += 20) {
+        const rise2 = wrap2(y - seconds * 6, height2 - TILE6) + TILE6;
         for (let x = 0; x < width2; x += 4) {
           rect2(x, Math.round(rise2 + Math.sin(x / 6 + seconds * 3) * 1.5), 3, 1, "#FFF2CC");
         }
@@ -16302,7 +17002,7 @@
           continue;
         }
         const x = Math.floor(noise(splash * 13 + slot * 7) * width2);
-        const y = TILE5 + Math.floor(noise(splash * 17 + slot * 3) * (height2 - TILE5));
+        const y = TILE6 + Math.floor(noise(splash * 17 + slot * 3) * (height2 - TILE6));
         rect2(x - 1, y, 1, 1, "#D0E4F8");
         rect2(x + 1, y, 1, 1, "#D0E4F8");
         rect2(x, y - 1, 1, 1, "#D0E4F8");
@@ -16312,7 +17012,7 @@
       context2.globalAlpha = 0.95;
       const stones = Math.floor(area / 900 * weather2.hail);
       for (let stone = 0; stone < stones; stone++) {
-        const land = TILE5 + noise(stone * 3) * (height2 - TILE5);
+        const land = TILE6 + noise(stone * 3) * (height2 - TILE6);
         const cycle = land + 10;
         const at = wrap2(seconds * 150 + noise(stone) * cycle, cycle);
         const x = noise(stone * 7) * width2 + weather2.wind * at * 0.3;
@@ -16359,7 +17059,7 @@
       const count = Math.ceil(width2 / 30 * gusty);
       for (let leaf = 0; leaf < count; leaf++) {
         const x = wrap2(noise(leaf * 5) * width2 + dir * seconds * (60 + noise(leaf) * 50), width2 + 20) - 10;
-        const y = TILE5 + noise(leaf * 9) * (height2 - TILE5 * 2) + Math.sin(seconds * 4 + leaf) * 6;
+        const y = TILE6 + noise(leaf * 9) * (height2 - TILE6 * 2) + Math.sin(seconds * 4 + leaf) * 6;
         const flip = Math.floor(seconds * 8 + leaf) % 2;
         rect2(Math.floor(x), Math.floor(y), flip === 0 ? 2 : 1, flip === 0 ? 1 : 2, leaves[leaf % leaves.length]);
       }
@@ -16386,10 +17086,10 @@
     context2.globalAlpha = 0.75;
     for (let drip = 0; drip < drips; drip++) {
       const x = Math.floor(noise(drip * 11) * width2);
-      const land = TILE5 * 2 + Math.floor(noise(drip * 3) * (height2 - TILE5 * 3));
+      const land = TILE6 * 2 + Math.floor(noise(drip * 3) * (height2 - TILE6 * 3));
       const cycle = 2.5 + noise(drip) * 2;
       const at = wrap2(seconds + noise(drip * 5) * cycle, cycle);
-      const y = TILE5 - 2 + at * at * 60;
+      const y = TILE6 - 2 + at * at * 60;
       if (y < land) {
         rect2(x, Math.floor(y), 1, 2, "#8EC8F0");
       } else if (y < land + 12) {
@@ -16429,7 +17129,7 @@
   }
 
   // src/officeView/scenery.ts
-  var TILE6 = 16;
+  var TILE7 = 16;
   var noise2 = (value) => {
     const wave = Math.sin(value * 12.9898) * 43758.5453;
     return wave - Math.floor(wave);
@@ -16476,7 +17176,7 @@
   var SEA_HORIZON = 6;
   function drawSea(kit2, palette2, width2, seconds) {
     const { rect: rect2 } = kit2;
-    rect2(0, SEA_HORIZON, width2, TILE6 - SEA_HORIZON, palette2.wall);
+    rect2(0, SEA_HORIZON, width2, TILE7 - SEA_HORIZON, palette2.wall);
     rect2(0, SEA_HORIZON, width2, 1, "#1E7AA8");
     for (let glint = 0; glint < width2 / 8; glint++) {
       const x = Math.floor((noise2(glint) * width2 + seconds * (3 + glint % 3 * 2)) % width2);
@@ -16513,7 +17213,7 @@
     }
     for (let x = 0; x < width2; x += 2) {
       const top = peakTop(x);
-      rect2(x, top, 2, TILE6 - top, palette2.wall);
+      rect2(x, top, 2, TILE7 - top, palette2.wall);
       rect2(x, top, 2, top < 6 ? 2 : 1, "#FFFFFF");
       if (noise2(x) > 0.6) {
         rect2(x, top + 3, 1, 2, "#6E86A8");
@@ -16521,7 +17221,7 @@
     }
     for (let x = 0; x < width2; x += 2) {
       const top = snowHill(x);
-      rect2(x, top, 2, TILE6 - top, "#F4F8FC");
+      rect2(x, top, 2, TILE7 - top, "#F4F8FC");
       rect2(x, top, 2, 1, "#FFFFFF");
     }
     for (let x = 5; x < width2; x += 13) {
@@ -16550,7 +17250,7 @@
     for (let x = 0; x < width2; x += 2) {
       const top = mesaTop(x);
       if (top < 13) {
-        rect2(x, top, 2, TILE6 - top, palette2.wall);
+        rect2(x, top, 2, TILE7 - top, palette2.wall);
         rect2(x, top, 2, 1, "#E09A6A");
         rect2(x, top + 3, 2, 1, "#B0603A");
         rect2(x, top + 5, 2, 1, "#D8885A");
@@ -16558,7 +17258,7 @@
     }
     for (let x = 0; x < width2; x += 2) {
       const top = duneTop(x);
-      rect2(x, top, 2, TILE6 - top, palette2.wallTrim);
+      rect2(x, top, 2, TILE7 - top, palette2.wallTrim);
       rect2(x, top, 2, 1, "#F4D8A8");
     }
     for (let x = 23; x < width2; x += 47) {
@@ -16570,7 +17270,7 @@
   }
   function drawWater(kit2, palette2, width2, seconds) {
     const { rect: rect2, context: context2 } = kit2;
-    rect2(0, 0, width2, TILE6, palette2.wall);
+    rect2(0, 0, width2, TILE7, palette2.wall);
     rect2(0, 0, width2, 4, "#2A78B0");
     for (let x = 0; x < width2; x += 4) {
       const shimmer = Math.round(Math.sin(seconds * 2 + x / 5) * 1.5);
@@ -16586,19 +17286,19 @@
     context2.globalAlpha = 1;
     for (let x = 0; x < width2; x += 2) {
       const top = 10 + Math.round(noise2(Math.floor(x / 6)) * 3);
-      rect2(x, top, 2, TILE6 - top, palette2.wallTrim);
+      rect2(x, top, 2, TILE7 - top, palette2.wallTrim);
     }
     for (let x = 9; x < width2; x += 17) {
       const sway2 = Math.round(Math.sin(seconds * 1.1 + x) * 1);
       rect2(x + sway2, 4, 1, 8, "#174A70");
       rect2(x + sway2 + 1, 6, 1, 2, "#174A70");
     }
-    rect2(0, TILE6 - 2, width2, 2, "#0B3254");
+    rect2(0, TILE7 - 2, width2, 2, "#0B3254");
   }
   var LIBRARY_WINDOW_EVERY = 5;
   function drawBookcases(kit2, palette2, width2, light2, pane) {
     const { rect: rect2 } = kit2;
-    rect2(0, 0, width2, TILE6, palette2.wall);
+    rect2(0, 0, width2, TILE7, palette2.wall);
     const colors = ["#8A2E2E", "#2E5A8A", "#3E7A3E", "#8A6A2E", "#5A2E7A", "#2E2E3A", "#A8743A"];
     for (const shelfTop of [0, 5, 10]) {
       for (let x = 0; x < width2; x += 2) {
@@ -16607,8 +17307,8 @@
       }
       rect2(0, shelfTop + 4, width2, 1, palette2.wallTrim);
     }
-    for (let column = 3; column * TILE6 < width2 - TILE6; column += LIBRARY_WINDOW_EVERY) {
-      const left = column * TILE6 + 1;
+    for (let column = 3; column * TILE7 < width2 - TILE7; column += LIBRARY_WINDOW_EVERY) {
+      const left = column * TILE7 + 1;
       rect2(left, 0, 14, 13, palette2.wallTrim);
       rect2(left + 1, 2, 12, 10, light2.sky);
       rect2(left + 3, 1, 8, 1, light2.sky);
@@ -16623,8 +17323,8 @@
       rect2(left + 7, 1, 1, 11, palette2.wallTrim);
       rect2(left + 1, 6, 12, 1, palette2.wallTrim);
     }
-    rect2(0, TILE6 - 3, width2, 3, palette2.wallTrim);
-    rect2(0, TILE6 - 3, width2, 1, "#7A5232");
+    rect2(0, TILE7 - 3, width2, 3, palette2.wallTrim);
+    rect2(0, TILE7 - 3, width2, 1, "#7A5232");
   }
   function skylineTowers(width2) {
     const towers = [];
@@ -16652,7 +17352,7 @@
     const { rect: rect2 } = kit2;
     for (const tower of skylineTowers(width2)) {
       const color = tower.near ? palette2.wall : "#9AA8BC";
-      rect2(tower.left, tower.top, tower.width, TILE6 - tower.top, color);
+      rect2(tower.left, tower.top, tower.width, TILE7 - tower.top, color);
       if (tower.near) {
         for (let y = tower.top + 2; y < 13; y += 2) {
           for (let x = tower.left + 1; x < tower.left + tower.width - 1; x += 2) {
@@ -17135,7 +17835,7 @@
   }
 
   // src/officeView/main.ts
-  var TILE7 = 16;
+  var TILE8 = 16;
   var SEATED_LIFT = 5;
   var GUY_HEIGHT = FRAME_HEIGHT - HEAD_ROOM;
   var vscode = acquireVsCodeApi();
@@ -17178,6 +17878,9 @@
   var nextInvasionAt = invasionGap(Math.random, "normal", true);
   var invasionCount = 0;
   var heroEventsSetting = "normal";
+  var brawlsSetting = "normal";
+  var nextBrawlAt;
+  var brawlHeroes = 0;
   var nextHeroEventAt = heroEventGap(Math.random, "normal", true);
   var gatheringsSetting = "normal";
   var nextGatheringAt = gatheringGap(Math.random, "normal", true);
@@ -17275,20 +17978,20 @@
   function fitLayout() {
     const withStation = youKey !== void 0;
     roomTop = chatterSetting === "log" ? LOG_RESERVE : 0;
-    const roomHeight = Math.max(TILE7 * 4, height - roomTop);
-    const shape = officeShape(desksNeeded(latestInputs.length) + (withStation ? STATION_DESKS : 0), width, roomHeight, TILE7, withStation);
+    const roomHeight = Math.max(TILE8 * 4, height - roomTop);
+    const shape = officeShape(desksNeeded(latestInputs.length) + (withStation ? STATION_DESKS : 0), width, roomHeight, TILE8, withStation);
     const pixelRatio = window.devicePixelRatio || 1;
-    const fit = Math.min(width / (shape.cols * TILE7), roomHeight / (shape.rows * TILE7));
+    const fit = Math.min(width / (shape.cols * TILE8), roomHeight / (shape.rows * TILE8));
     const snapped = Math.floor(fit * pixelRatio) / pixelRatio;
     scale = snapped >= fit * 0.85 ? snapped : fit;
-    const cols = Math.max(shape.cols, Math.floor(width / (TILE7 * scale) + 1e-6));
-    const rows = Math.max(shape.rows, Math.floor(roomHeight / (TILE7 * scale) + 1e-6));
+    const cols = Math.max(shape.cols, Math.floor(width / (TILE8 * scale) + 1e-6));
+    const rows = Math.max(shape.rows, Math.floor(roomHeight / (TILE8 * scale) + 1e-6));
     const layout = state.layout;
     if (cols !== layout.cols || rows !== layout.rows || sceneChanged || layout.station !== void 0 !== withStation) {
       sceneChanged = false;
       relayoutOffice(state, buildOfficeLayout(cols, rows, sceneId, withStation), random);
     }
-    originX = Math.floor((width - state.layout.cols * TILE7 * scale) / 2);
+    originX = Math.floor((width - state.layout.cols * TILE8 * scale) / 2);
     originY = roomTop;
   }
   var roomTop = 0;
@@ -17333,6 +18036,10 @@
     }
     if (data !== null && typeof data === "object" && data.type === "heroEvent") {
       playHeroEvent(isHeroEventKind(data.kind) ? data.kind : void 0);
+      return;
+    }
+    if (data !== null && typeof data === "object" && data.type === "brawl") {
+      playBrawl();
       return;
     }
     if (data !== null && typeof data === "object" && data.type === "gathering") {
@@ -17402,6 +18109,11 @@
       nextHeroEventAt = Math.min(nextHeroEventAt, state.time + heroEventGap(random, nextHeroEvents, true));
     }
     heroEventsSetting = nextHeroEvents;
+    const nextBrawls = brawlFrequency(data.brawls);
+    if (nextBrawls !== brawlsSetting) {
+      nextBrawlAt = void 0;
+    }
+    brawlsSetting = nextBrawls;
     const nextGatherings = gatheringFrequency(data.gatherings);
     if (nextGatherings !== gatheringsSetting && nextGatherings !== "off") {
       nextGatheringAt = Math.min(nextGatheringAt, state.time + gatheringGap(random, nextGatherings, true));
@@ -17629,6 +18341,43 @@
     nextHeroEventAt = state.time + heroEventGap(random, heroEventsSetting);
     playHeroEvent(void 0);
   }
+  function heroOf(agent) {
+    if (agent.leaving || agent.visitor !== void 0 || agent.crew !== void 0 || agent.performer !== void 0 || agent.invader !== void 0 || agent.heroic !== void 0 || agent.gatherHost === true) {
+      return void 0;
+    }
+    return suitedLook(agent.seed, lookOf(agent.seed)).hero;
+  }
+  function stepBrawls() {
+    if (state.brawl !== void 0) {
+      return;
+    }
+    const heroes = state.agents.filter((agent) => heroOf(agent) !== void 0).length;
+    if (brawlsSetting === "off" || heroes < 2) {
+      nextBrawlAt = void 0;
+      return;
+    }
+    if (nextBrawlAt === void 0 || heroes > brawlHeroes) {
+      const gap = state.time + brawlGap(random, brawlsSetting, heroes, true);
+      nextBrawlAt = nextBrawlAt === void 0 ? gap : Math.min(nextBrawlAt, gap);
+    }
+    brawlHeroes = heroes;
+    if (state.time < nextBrawlAt) {
+      return;
+    }
+    if (state.show !== void 0 || state.gathering !== void 0 || state.invasion !== void 0 || sceneEvent !== void 0 || quiet) {
+      nextBrawlAt = state.time + (quiet ? 120 : 30);
+      return;
+    }
+    nextBrawlAt = state.time + (playBrawl() ? brawlGap(random, brawlsSetting, heroes) : 15);
+  }
+  function playBrawl() {
+    const candidates = state.agents.flatMap((agent) => {
+      const hero = heroOf(agent);
+      return hero !== void 0 && canBrawl(agent) ? [{ id: agent.id, hero }] : [];
+    });
+    const plan = planBrawl(random, candidates);
+    return plan !== void 0 && startBrawl(state, plan, random);
+  }
   function playHeroEvent(kind) {
     if (state.invasion !== void 0) {
       return;
@@ -17710,6 +18459,7 @@
     return started;
   }
   function stopEverything() {
+    endBrawl(state, random);
     endShow(state, random);
     endGathering(state, random);
     endInvasion(state, random);
@@ -17824,7 +18574,7 @@
     return wave - Math.floor(wave);
   };
   function drawnArea(layout) {
-    return { left: -BLEED * TILE7, width: (layout.cols + BLEED * 2) * TILE7, height: (layout.rows + BLEED) * TILE7 };
+    return { left: -BLEED * TILE8, width: (layout.cols + BLEED * 2) * TILE8, height: (layout.rows + BLEED) * TILE8 };
   }
   function acrossArea(layout, paint2) {
     const area = drawnArea(layout);
@@ -17836,15 +18586,15 @@
   function drawFloor(layout, palette2) {
     for (let y = 1; y < layout.rows + BLEED; y++) {
       for (let x = -BLEED; x < layout.cols + BLEED; x++) {
-        const left = x * TILE7;
-        const top = y * TILE7;
+        const left = x * TILE8;
+        const top = y * TILE8;
         if (palette2.floorStyle === "planks" || palette2.floorStyle === "tiles") {
-          rect(left, top, TILE7, TILE7, (x + y) % 2 === 0 ? palette2.floor : palette2.floorAlt);
-          rect(left, top + TILE7 - 1, TILE7, 1, palette2.floorLine);
+          rect(left, top, TILE8, TILE8, (x + y) % 2 === 0 ? palette2.floor : palette2.floorAlt);
+          rect(left, top + TILE8 - 1, TILE8, 1, palette2.floorLine);
           if (palette2.floorStyle === "planks") {
-            rect(left + y * 5 % TILE7, top, 1, TILE7 - 1, palette2.floorLine);
+            rect(left + y * 5 % TILE8, top, 1, TILE8 - 1, palette2.floorLine);
           } else {
-            rect(left + TILE7 - 1, top, 1, TILE7, palette2.floorLine);
+            rect(left + TILE8 - 1, top, 1, TILE8, palette2.floorLine);
           }
         } else {
           drawGround(left, top, x * 31 + y * 17, palette2);
@@ -17852,13 +18602,13 @@
       }
     }
     const area = drawnArea(layout);
-    rect(area.left, TILE7, area.width, 2, palette2.shadow);
+    rect(area.left, TILE8, area.width, 2, palette2.shadow);
   }
   function drawGround(left, top, seed, palette2) {
-    rect(left, top, TILE7, TILE7, palette2.floor);
+    rect(left, top, TILE8, TILE8, palette2.floor);
     const at = (salt) => ({
-      x: left + Math.floor(noise3(seed + salt) * (TILE7 - 2)),
-      y: top + Math.floor(noise3(seed * 3 + salt) * (TILE7 - 2))
+      x: left + Math.floor(noise3(seed + salt) * (TILE8 - 2)),
+      y: top + Math.floor(noise3(seed * 3 + salt) * (TILE8 - 2))
     });
     const patch = at(1);
     rect(patch.x, patch.y, 5, 3, palette2.floorAlt);
@@ -17912,19 +18662,19 @@
     const width2 = area.width;
     context.save();
     context.beginPath();
-    context.rect(area.left, 0, width2, TILE7);
+    context.rect(area.left, 0, width2, TILE8);
     context.clip();
     context.translate(area.left, 0);
     switch (palette2.backdrop) {
       case "windows":
       case "panels":
-        rect(0, 0, width2, TILE7, palette2.wall);
-        rect(0, TILE7 - 3, width2, 3, palette2.wallTrim);
+        rect(0, 0, width2, TILE8, palette2.wall);
+        rect(0, TILE8 - 3, width2, 3, palette2.wallTrim);
         for (let x = 3; x < layout.cols - 1; x += 5) {
           if (palette2.backdrop === "windows") {
-            drawWindow((x + BLEED) * TILE7 + 1, 2, palette2, seconds);
+            drawWindow((x + BLEED) * TILE8 + 1, 2, palette2, seconds);
           } else {
-            drawWallPanel((x + BLEED) * TILE7 + 1, 2, palette2, seconds, x);
+            drawWallPanel((x + BLEED) * TILE8 + 1, 2, palette2, seconds, x);
           }
         }
         break;
@@ -17950,7 +18700,7 @@
         drawBackdrop(kit, palette2, width2, seconds, light, (left, top, paneWidth, paneHeight) => drawPaneWeather(kit, left, top, paneWidth, paneHeight, weather, seconds, light.cloud, flash));
     }
     context.restore();
-    drawLuckyCat(rect, TILE7 + 8, 1, seconds, /* @__PURE__ */ new Date(), currentEvent() !== void 0);
+    drawLuckyCat(rect, TILE8 + 8, 1, seconds, /* @__PURE__ */ new Date(), currentEvent() !== void 0);
     drawDoor(layout.door, palette2);
   }
   function drawWindow(left, top, palette2, seconds) {
@@ -17981,7 +18731,7 @@
     }
   }
   function drawTrees(width2, palette2) {
-    rect(0, 0, width2, TILE7, palette2.wall);
+    rect(0, 0, width2, TILE8, palette2.wall);
     for (let x = 2; x < width2; x += 7) {
       const shift = Math.floor(noise3(x) * 3);
       rect(x + shift, 5, 2, 9, "#4A3220");
@@ -18012,7 +18762,7 @@
     drawSkyBodies(width2, seconds);
     for (let x = 0; x < width2; x += 2) {
       const hill = hillTop(x);
-      rect(x, hill, 2, TILE7 - hill, "#6FA84A");
+      rect(x, hill, 2, TILE8 - hill, "#6FA84A");
     }
     rect(0, 12, width2, 1, palette2.wallTrim);
     rect(0, 14, width2, 1, palette2.wallTrim);
@@ -18022,7 +18772,7 @@
   }
   function drawSkyBodies(width2, seconds) {
     const sky = currentSky();
-    rect(0, 0, width2, TILE7, light.sky);
+    rect(0, 0, width2, TILE8, light.sky);
     if (light.stars > 0) {
       context.globalAlpha = light.stars;
       for (let star = 0; star < width2 / 10; star++) {
@@ -18092,7 +18842,7 @@
     }
   }
   function drawRockWall(width2, palette2, seconds) {
-    rect(0, 0, width2, TILE7, palette2.wall);
+    rect(0, 0, width2, TILE8, palette2.wall);
     for (let x = 0; x < width2; x += 5) {
       rect(x, Math.floor(noise3(x) * 10), 4, 3, palette2.wallTrim);
     }
@@ -18111,10 +18861,10 @@
       rect(x + 2, 8, 1, 3, color);
       rect(x - 1, 9, 1, 2, color);
     }
-    rect(0, TILE7 - 3, width2, 3, "#1E1B19");
+    rect(0, TILE8 - 3, width2, 3, "#1E1B19");
   }
   function drawSpace(width2, palette2, seconds) {
-    rect(0, 0, width2, TILE7, palette2.wall);
+    rect(0, 0, width2, TILE8, palette2.wall);
     for (let star = 0; star < width2 / 6; star++) {
       const twinkle = noise3(star * 5 + Math.floor(seconds * 1.5 + star)) > 0.15;
       rect(Math.floor(noise3(star * 3) * width2), Math.floor(noise3(star * 7) * 11), 1, 1, twinkle ? "#FFFFFF" : "#555A70");
@@ -18146,27 +18896,27 @@
     context.globalAlpha = 1;
     for (let x = 0; x < width2; x += 3) {
       const ridge = ridgeTop(x);
-      rect(x, ridge, 3, TILE7 - ridge, palette2.wallTrim);
+      rect(x, ridge, 3, TILE8 - ridge, palette2.wallTrim);
     }
-    rect(0, TILE7 - 1, width2, 1, "#6A6A72");
+    rect(0, TILE8 - 1, width2, 1, "#6A6A72");
   }
   function ridgeTop(x) {
     return 11 + Math.round(Math.sin(x / 13) * 1.2 + noise3(x) * 0.8);
   }
   function drawDoor(door, palette2) {
     const open2 = state.agents.some((agent) => Math.abs(agent.x - door.x) + Math.abs(agent.y - door.y) < 1.2);
-    const left = door.x * TILE7 + 2;
+    const left = door.x * TILE8 + 2;
     switch (palette2.doorStyle) {
       case "door":
-        rect(left, 1, 12, TILE7 - 1, palette2.doorFrame);
-        rect(left + 1, 2, 10, TILE7 - 2, open2 ? "#121212" : palette2.door);
+        rect(left, 1, 12, TILE8 - 1, palette2.doorFrame);
+        rect(left + 1, 2, 10, TILE8 - 2, open2 ? "#121212" : palette2.door);
         if (!open2) {
           rect(left + 8, 9, 1, 1, "#F1C24B");
         }
         return;
       case "trail":
-        for (let row = 0; row < TILE7; row++) {
-          const half = 2 + Math.floor(row * 4 / TILE7);
+        for (let row = 0; row < TILE8; row++) {
+          const half = 2 + Math.floor(row * 4 / TILE8);
           rect(left + 6 - half - 1, row, half * 2 + 2, 1, palette2.doorFrame);
           rect(left + 6 - half, row, half * 2, 1, palette2.door);
         }
@@ -18174,9 +18924,9 @@
         rect(left + 7, 10, 2, 1, palette2.doorFrame);
         return;
       case "gate": {
-        rect(left, 6, 1, TILE7 - 6, palette2.doorFrame);
-        rect(left + 11, 6, 1, TILE7 - 6, palette2.doorFrame);
-        rect(left + 1, 7, 10, TILE7 - 7, "#6FA84A");
+        rect(left, 6, 1, TILE8 - 6, palette2.doorFrame);
+        rect(left + 11, 6, 1, TILE8 - 6, palette2.doorFrame);
+        rect(left + 1, 7, 10, TILE8 - 7, "#6FA84A");
         const span = open2 ? 3 : 10;
         rect(left + 1, 9, span, 1, palette2.door);
         rect(left + 1, 13, span, 1, palette2.door);
@@ -18184,14 +18934,14 @@
         return;
       }
       case "tunnel":
-        rect(left - 1, 3, 14, TILE7 - 3, palette2.doorFrame);
+        rect(left - 1, 3, 14, TILE8 - 3, palette2.doorFrame);
         rect(left + 1, 2, 10, 2, palette2.doorFrame);
-        rect(left + 1, 5, 10, TILE7 - 5, palette2.door);
+        rect(left + 1, 5, 10, TILE8 - 5, palette2.door);
         rect(left + 2, 4, 8, 1, palette2.door);
         return;
       case "hatch":
-        rect(left, 2, 12, TILE7 - 2, palette2.doorFrame);
-        rect(left + 1, 3, 10, TILE7 - 3, open2 ? "#05060C" : palette2.door);
+        rect(left, 2, 12, TILE8 - 2, palette2.doorFrame);
+        rect(left + 1, 3, 10, TILE8 - 3, open2 ? "#05060C" : palette2.door);
         if (!open2) {
           rect(left + 4, 5, 4, 3, "#1B2340");
           rect(left + 4, 5, 1, 1, "#7FD1FF");
@@ -18215,18 +18965,18 @@
     return event.age >= EVENT_SECONDS.defense ? void 0 : ["#FF5A4F", "#F1C24B", "#F1C24B", "#4FC3F7"][beat];
   }
   function drawDesk(desk, owner, palette2, seconds, index, eventColor, style) {
-    const left = desk.desk.x * TILE7;
-    const top = desk.desk.y * TILE7;
+    const left = desk.desk.x * TILE8;
+    const top = desk.desk.y * TILE8;
     rect(left + 3, top, 10, 8, palette2.monitor);
     const typing2 = owner !== void 0 && owner.mode === "type" && owner.path.length === 0;
     const present = owner !== void 0 && !owner.leaving && owner.status !== "asleep";
     rect(left + 4, top + 1, 8, 6, typing2 ? palette2.screenOn : present ? palette2.screenIdle : palette2.screenOff);
     if (typing2) {
-      for (let line = 0; line < 3; line++) {
-        const scroll = Math.floor(seconds * 4) + line;
+      for (let line2 = 0; line2 < 3; line2++) {
+        const scroll = Math.floor(seconds * 4) + line2;
         const lineWidth = 2 + Math.floor(noise3(index * 31 + scroll) * 6);
         const indent = Math.floor(noise3(index * 17 + scroll) * 2);
-        rect(left + 5 + indent, top + 2 + line * 2, Math.min(lineWidth, 6 - indent), 1, eventColor ?? palette2.code[(scroll + index) % palette2.code.length]);
+        rect(left + 5 + indent, top + 2 + line2 * 2, Math.min(lineWidth, 6 - indent), 1, eventColor ?? palette2.code[(scroll + index) % palette2.code.length]);
       }
     } else if (present) {
       const bounce = Math.floor(seconds * 2) % 6;
@@ -18235,11 +18985,11 @@
     rect(left + 7, top + 8, 2, 1, palette2.monitor);
     const deskTop = style.top ?? palette2.deskTop;
     const deskFront = style.front ?? palette2.deskFront;
-    rect(left, top + 9, TILE7, 3, deskTop);
+    rect(left, top + 9, TILE8, 3, deskTop);
     rect(left + 4, top + 10, 8, 1, palette2.keyboard);
-    rect(left, top + 12, TILE7, 4, deskFront);
+    rect(left, top + 12, TILE8, 4, deskFront);
     rect(left + 1, top + 12, 1, 4, deskTop);
-    rect(left + TILE7 - 2, top + 12, 1, 4, deskTop);
+    rect(left + TILE8 - 2, top + 12, 1, 4, deskTop);
     drawDeskDecor(left, top, style, palette2, seconds, index);
   }
   function drawDeskDecor(left, top, style, palette2, seconds, index) {
@@ -18252,7 +19002,7 @@
         }
         return;
       case "planks":
-        rect(left, top + 14, TILE7, 1, edge);
+        rect(left, top + 14, TILE8, 1, edge);
         [3, 12].forEach((x) => rect(left + x, top + 12, 1, 1, accent));
         [3, 12].forEach((x) => rect(left + x, top + 15, 1, 1, accent));
         rect(left + 6, top + 12, 1, 1, edge);
@@ -18267,11 +19017,11 @@
         [4, 8, 11].forEach((x) => rect(left + x, top + 12, 1, 4, edge));
         rect(left, top + 8, 2, 1, accent);
         rect(left + 1, top + 7, 1, 1, accent);
-        rect(left + TILE7 - 2, top + 8, 2, 1, accent);
+        rect(left + TILE8 - 2, top + 8, 2, 1, accent);
         rect(left + 14, top + 13, 1, 1, "#F28FB8");
         return;
       case "candle": {
-        rect(left + 1, top + 12, TILE7 - 2, 1, edge);
+        rect(left + 1, top + 12, TILE8 - 2, 1, edge);
         rect(left + 13, top + 5, 2, 4, "#EDE6D8");
         const flicker = Math.floor(seconds * 8 + index) % 3;
         rect(left + 13 + (flicker === 2 ? 1 : 0), top + 3, 1, 2, accent);
@@ -18280,16 +19030,16 @@
       }
       case "glowStrip": {
         rect(left, top + 15, 1, 1, palette2.floor);
-        rect(left + TILE7 - 1, top + 15, 1, 1, palette2.floor);
+        rect(left + TILE8 - 1, top + 15, 1, 1, palette2.floor);
         const pulse = 0.55 + Math.sin(seconds * 2 + index) * 0.3;
         context.globalAlpha = pulse;
-        rect(left + 2, top + 13, TILE7 - 4, 1, accent);
+        rect(left + 2, top + 13, TILE8 - 4, 1, accent);
         context.globalAlpha = 1;
         return;
       }
       case "led": {
-        const lit = Math.floor(seconds * 3 + index) % (TILE7 - 4);
-        rect(left + 2, top + 13, TILE7 - 4, 1, edge);
+        const lit = Math.floor(seconds * 3 + index) % (TILE8 - 4);
+        rect(left + 2, top + 13, TILE8 - 4, 1, edge);
         rect(left + 2 + lit, top + 13, 2, 1, accent);
         return;
       }
@@ -18327,7 +19077,7 @@
         rect(left + 10, top + 10, 1, 1, accent);
         return;
       case "egg":
-        [12, 14].forEach((y) => rect(left + 1, top + y, TILE7 - 2, 1, edge));
+        [12, 14].forEach((y) => rect(left + 1, top + y, TILE8 - 2, 1, edge));
         rect(left + 12, top + 6, 2, 3, accent);
         rect(left + 13, top + 7, 1, 1, "#C9BFAE");
         return;
@@ -18411,9 +19161,9 @@
     }
   }
   function drawStation(station, reaction, palette2, seconds) {
-    const left = station.desk.x * TILE7;
-    const top = station.desk.y * TILE7;
-    const width2 = TILE7 * STATION_DESKS;
+    const left = station.desk.x * TILE8;
+    const top = station.desk.y * TILE8;
+    const width2 = TILE8 * STATION_DESKS;
     rect(left + 1, top + 2, 4, 2, palette2.monitor);
     rect(left + 2, top + 4, 1, 5, palette2.monitor);
     context.globalAlpha = 0.25;
@@ -18464,9 +19214,9 @@
       }
       case "log":
         rect(left, top, width2, height2, "#1A0505");
-        for (let line = 0; line < 3; line++) {
-          const scroll = Math.floor(seconds * 8) + line;
-          rect(left + 1, top + 1 + line * 2, 1 + Math.floor(noise3(scroll * 5.3) * (width2 - 3)), 1, line === 2 && blink ? "#FFFFFF" : "#FF5A4F");
+        for (let line2 = 0; line2 < 3; line2++) {
+          const scroll = Math.floor(seconds * 8) + line2;
+          rect(left + 1, top + 1 + line2 * 2, 1 + Math.floor(noise3(scroll * 5.3) * (width2 - 3)), 1, line2 === 2 && blink ? "#FFFFFF" : "#FF5A4F");
         }
         return "#FF5A4F";
       case "radar": {
@@ -18490,10 +19240,10 @@
         return "#3DDC6A";
       case "code":
         rect(left, top, 12, 7, palette2.screenOn);
-        for (let line = 0; line < 3; line++) {
-          const scroll = Math.floor(seconds * 5) + line;
+        for (let line2 = 0; line2 < 3; line2++) {
+          const scroll = Math.floor(seconds * 5) + line2;
           const indent = Math.floor(noise3(scroll * 3.1) * 3);
-          rect(left + 1 + indent, top + 1 + line * 2, 2 + Math.floor(noise3(scroll * 7.7) * (8 - indent)), 1, palette2.code[scroll % palette2.code.length]);
+          rect(left + 1 + indent, top + 1 + line2 * 2, 2 + Math.floor(noise3(scroll * 7.7) * (8 - indent)), 1, palette2.code[scroll % palette2.code.length]);
         }
         return palette2.code[0];
       case "idle": {
@@ -18544,16 +19294,16 @@
     }
   }
   function drawChairBack(seat, palette2, shiftX = 0) {
-    const left = seat.x * TILE7 + shiftX;
-    const top = seat.y * TILE7;
+    const left = seat.x * TILE8 + shiftX;
+    const top = seat.y * TILE8;
     rect(left + 3, top + 6, 10, 6, palette2.chair);
     rect(left + 4, top + 7, 8, 1, palette2.chairLight);
     rect(left + 7, top + 12, 2, 3, palette2.chairLeg);
     rect(left + 4, top + 15, 8, 1, palette2.chairLeg);
   }
   function drawProp(prop, palette2, seconds, index) {
-    const left = prop.at.x * TILE7;
-    const top = prop.at.y * TILE7;
+    const left = prop.at.x * TILE8;
+    const top = prop.at.y * TILE8;
     switch (prop.kind) {
       case "plant":
         rect(left + 4, top + 9, 8, 7, palette2.pot);
@@ -18612,18 +19362,18 @@
         return;
       case "couch":
         if (palette2.couchStyle === "towel") {
-          for (let x = 1; x < TILE7 * 2 - 1; x++) {
+          for (let x = 1; x < TILE8 * 2 - 1; x++) {
             rect(left + x, top + 5, 1, 9, Math.floor((x - 1) / 3) % 2 === 0 ? palette2.couch : palette2.couchLight);
           }
-          rect(left + 1, top + 13, TILE7 * 2 - 2, 1, palette2.shadow);
+          rect(left + 1, top + 13, TILE8 * 2 - 2, 1, palette2.shadow);
           return;
         }
-        rect(left + 1, top + 4, TILE7 * 2 - 2, 6, palette2.couch);
+        rect(left + 1, top + 4, TILE8 * 2 - 2, 6, palette2.couch);
         if (palette2.couchStyle === "sofa") {
-          rect(left + 2, top + 5, TILE7 - 3, 4, palette2.couchLight);
-          rect(left + TILE7 + 1, top + 5, TILE7 - 3, 4, palette2.couchLight);
+          rect(left + 2, top + 5, TILE8 - 3, 4, palette2.couchLight);
+          rect(left + TILE8 + 1, top + 5, TILE8 - 3, 4, palette2.couchLight);
         } else {
-          rect(left + 2, top + 4, TILE7 * 2 - 4, 1, palette2.couchLight);
+          rect(left + 2, top + 4, TILE8 * 2 - 4, 1, palette2.couchLight);
         }
         return;
       case "pine":
@@ -18810,32 +19560,32 @@
     context.globalAlpha = 1;
   }
   function drawCouchBack(prop, palette2) {
-    const left = prop.at.x * TILE7;
-    const top = prop.at.y * TILE7;
+    const left = prop.at.x * TILE8;
+    const top = prop.at.y * TILE8;
     if (palette2.couchStyle === "towel") {
       return;
     }
     if (palette2.couchStyle !== "sofa") {
-      rect(left + 1, top + 9, TILE7 * 2 - 2, 6, shadeColor(palette2.couch));
-      rect(left + 1, top + 15, TILE7 * 2 - 2, 1, palette2.shadow);
+      rect(left + 1, top + 9, TILE8 * 2 - 2, 6, shadeColor(palette2.couch));
+      rect(left + 1, top + 15, TILE8 * 2 - 2, 1, palette2.shadow);
       if (palette2.couchStyle === "log") {
-        for (let x = 5; x < TILE7 * 2 - 4; x += 6) {
+        for (let x = 5; x < TILE8 * 2 - 4; x += 6) {
           rect(left + x, top + 11, 3, 1, palette2.couch);
         }
         rect(left, top + 5, 3, 10, palette2.couchLight);
         rect(left + 1, top + 8, 1, 3, palette2.couch);
-        rect(left + TILE7 * 2 - 3, top + 5, 3, 10, palette2.couchLight);
-        rect(left + TILE7 * 2 - 2, top + 8, 1, 3, palette2.couch);
+        rect(left + TILE8 * 2 - 3, top + 5, 3, 10, palette2.couchLight);
+        rect(left + TILE8 * 2 - 2, top + 8, 1, 3, palette2.couch);
       } else {
         rect(left + 6, top + 11, 4, 1, palette2.couchLight);
         rect(left + 18, top + 12, 3, 1, palette2.couchLight);
       }
       return;
     }
-    rect(left, top + 9, TILE7 * 2, 7, shadeColor(palette2.couch));
+    rect(left, top + 9, TILE8 * 2, 7, shadeColor(palette2.couch));
     rect(left, top + 4, 3, 12, palette2.couch);
-    rect(left + TILE7 * 2 - 3, top + 4, 3, 12, palette2.couch);
-    rect(left + 3, top + 10, TILE7 * 2 - 6, 1, palette2.couchLight);
+    rect(left + TILE8 * 2 - 3, top + 4, 3, 12, palette2.couch);
+    rect(left + 3, top + 10, TILE8 * 2 - 6, 1, palette2.couchLight);
   }
   function shadeColor(color) {
     const match = /^#([0-9a-f]{6})$/i.exec(color);
@@ -18846,8 +19596,8 @@
     return "rgb(" + [value >> 16 & 255, value >> 8 & 255, value & 255].map((channel) => Math.round(channel * 0.75)).join(",") + ")";
   }
   function agentBox(agent, seated) {
-    const left = Math.round((agent.x + stationSlide(agent)) * TILE7 + (TILE7 - FRAME_WIDTH) / 2);
-    const top = Math.round(agent.y * TILE7 + TILE7 - GUY_HEIGHT - (seated ? SEATED_LIFT : 0));
+    const left = Math.round((agent.x + stationSlide(agent)) * TILE8 + (TILE8 - FRAME_WIDTH) / 2);
+    const top = Math.round(agent.y * TILE8 + TILE8 - GUY_HEIGHT - (seated ? SEATED_LIFT : 0));
     return { agent, left, top };
   }
   function stationSlide(agent) {
@@ -18858,8 +19608,8 @@
     return 0.5 * Math.max(0, 1 - distance);
   }
   function drawLying(agent, pose, seconds, resting = false) {
-    const centerX = Math.round(agent.x * TILE7 + TILE7 / 2);
-    const floorY = Math.round(agent.y * TILE7 + TILE7 - 1);
+    const centerX = Math.round(agent.x * TILE8 + TILE8 / 2);
+    const floorY = Math.round(agent.y * TILE8 + TILE8 - 1);
     const headLeft = agent.scare?.headLeft !== false;
     context.globalAlpha = 0.25;
     rect(centerX - 8, floorY - 1, 16, 2, "#000");
@@ -18884,7 +19634,7 @@
     const box = pose.offset === void 0 ? baseBox : { ...baseBox, left: baseBox.left + pose.offset.x, top: baseBox.top + pose.offset.y };
     if (!pose.seated) {
       context.globalAlpha = 0.25;
-      rect(box.left + 2, Math.round(agent.y * TILE7) + TILE7 - 2, FRAME_WIDTH - 4, 2, "#000");
+      rect(box.left + 2, Math.round(agent.y * TILE8) + TILE8 - 2, FRAME_WIDTH - 4, 2, "#000");
       context.globalAlpha = 1;
     }
     const show = state.show;
@@ -18944,8 +19694,8 @@
     drawn.x += stepX;
     drawn.y += (spot.desk.y - drawn.y) * ease;
     drawn.at = seconds;
-    const offX = Math.round((drawn.x - spot.desk.x) * TILE7) / TILE7;
-    const offY = Math.round((drawn.y - spot.desk.y) * TILE7) / TILE7;
+    const offX = Math.round((drawn.x - spot.desk.x) * TILE8) / TILE8;
+    const offY = Math.round((drawn.y - spot.desk.y) * TILE8) / TILE8;
     if (offX === 0 && offY === 0) {
       return { desk: spot, dx: 0 };
     }
@@ -18979,11 +19729,11 @@
     }
   }
   function drawYou(station, reaction) {
-    const left = Math.round(station.seat.x * TILE7 + TILE7 / 2 + (TILE7 - FRAME_WIDTH) / 2);
-    const top = Math.round(station.seat.y * TILE7 + TILE7 - GUY_HEIGHT - (reaction.seated ? SEATED_LIFT : 0) - reaction.hop);
+    const left = Math.round(station.seat.x * TILE8 + TILE8 / 2 + (TILE8 - FRAME_WIDTH) / 2);
+    const top = Math.round(station.seat.y * TILE8 + TILE8 - GUY_HEIGHT - (reaction.seated ? SEATED_LIFT : 0) - reaction.hop);
     if (!reaction.seated) {
       context.globalAlpha = 0.25;
-      rect(left + 2, station.seat.y * TILE7 + TILE7 - 2, FRAME_WIDTH - 4, 2, "#000");
+      rect(left + 2, station.seat.y * TILE8 + TILE8 - 2, FRAME_WIDTH - 4, 2, "#000");
       context.globalAlpha = 1;
     }
     if (youKey !== void 0) {
@@ -18996,11 +19746,11 @@
   function layoutBubble(box, text, bubbleTop = box.top - 11, hovered = false) {
     const { font, fill } = bubbleStyle(bubbleLookSetting, hovered);
     context.font = `${font}px monospace`;
-    const lines = wrapText(text, Math.min(BUBBLE_WRAP, state.layout.cols * TILE7 - 8));
-    const textWidth = Math.max(...lines.map((line) => Math.ceil(context.measureText(line).width)));
+    const lines = wrapText(text, Math.min(BUBBLE_WRAP, state.layout.cols * TILE8 - 8));
+    const textWidth = Math.max(...lines.map((line2) => Math.ceil(context.measureText(line2).width)));
     const width2 = textWidth + 6;
     const height2 = font + 2 + (lines.length - 1) * font;
-    const left = Math.max(1, Math.min(state.layout.cols * TILE7 - width2 - 1, Math.round(box.left + FRAME_WIDTH / 2 - width2 / 2)));
+    const left = Math.max(1, Math.min(state.layout.cols * TILE8 - width2 - 1, Math.round(box.left + FRAME_WIDTH / 2 - width2 / 2)));
     return { lines, left, top: bubbleTop + 9 - height2, width: width2, height: height2, tailX: box.left + FRAME_WIDTH / 2 - 1, tailY: bubbleTop + 9, font, fill };
   }
   function spreadBubbles(bubbles) {
@@ -19042,22 +19792,22 @@
     context.font = `${bubble.font}px monospace`;
     context.fillStyle = palette2.bubbleText;
     context.textBaseline = "top";
-    lines.forEach((line, index) => context.fillText(line, left + 3, top + 1.5 + index * bubble.font));
+    lines.forEach((line2, index) => context.fillText(line2, left + 3, top + 1.5 + index * bubble.font));
     context.globalAlpha = 1;
   }
   function wrapText(text, maxWidth) {
     const lines = [];
-    let line = "";
+    let line2 = "";
     for (const word of text.split(" ")) {
-      const next = line === "" ? word : `${line} ${word}`;
-      if (line !== "" && context.measureText(next).width > maxWidth) {
-        lines.push(line);
-        line = word;
+      const next = line2 === "" ? word : `${line2} ${word}`;
+      if (line2 !== "" && context.measureText(next).width > maxWidth) {
+        lines.push(line2);
+        line2 = word;
       } else {
-        line = next;
+        line2 = next;
       }
     }
-    lines.push(line);
+    lines.push(line2);
     return lines;
   }
   var bubbleSince = /* @__PURE__ */ new WeakMap();
@@ -19077,33 +19827,33 @@
   }
   function drawChatter(lines, palette2, seconds) {
     const logOn = showsChatLog(chatterSetting, logRoomLines() >= 2);
-    const logged = new Set(lines.filter((line) => loggedBubbles.has(line.key)).map((line) => line.id));
+    const logged = new Set(lines.filter((line2) => loggedBubbles.has(line2.key)).map((line2) => line2.id));
     const chat = layoutChatter(lines, chatterSetting, shownLines, bubbleLimit(state.layout.cols), state.time, hoveredId, logged);
     shownLines = chat.full;
     if (logOn) {
-      lines.filter((line) => line.priority !== "must" && !loggedBubbles.has(line.key) && (chatterSetting === "log" || chat.pips.has(line.id))).forEach((line) => {
-        loggedBubbles.add(line.key);
-        chatLog = pushChatLog(chatLog, { id: line.seed, text: line.text, at: state.time });
+      lines.filter((line2) => line2.priority !== "must" && !loggedBubbles.has(line2.key) && (chatterSetting === "log" || chat.pips.has(line2.id))).forEach((line2) => {
+        loggedBubbles.add(line2.key);
+        chatLog = pushChatLog(chatLog, { id: line2.seed, text: line2.text, at: state.time });
       });
     }
-    lines.filter((line) => chat.pips.has(line.id)).forEach((line) => paintPip(line, palette2, seconds));
-    const bubbles = lines.filter((line) => chat.full.has(line.id)).map((line) => ({
-      ...layoutBubble(line.box, line.text, line.bubbleTop, line.id === hoveredId),
-      alpha: line.id === hoveredId ? 1 : bubbleAlpha(line.since, line.until, state.time)
+    lines.filter((line2) => chat.pips.has(line2.id)).forEach((line2) => paintPip(line2, palette2, seconds));
+    const bubbles = lines.filter((line2) => chat.full.has(line2.id)).map((line2) => ({
+      ...layoutBubble(line2.box, line2.text, line2.bubbleTop, line2.id === hoveredId),
+      alpha: line2.id === hoveredId ? 1 : bubbleAlpha(line2.since, line2.until, state.time)
     }));
     spreadBubbles(bubbles);
     bubbles.forEach((bubble) => paintBubbleStem(bubble, palette2));
     bubbles.forEach((bubble) => paintBubble(bubble, palette2));
   }
-  function paintPip(line, palette2, seconds) {
-    const left = Math.round(line.box.left + FRAME_WIDTH / 2 - 4);
-    const top = line.bubbleTop + 4;
-    const alpha = bubbleAlpha(line.since, line.until, state.time) * 0.8;
+  function paintPip(line2, palette2, seconds) {
+    const left = Math.round(line2.box.left + FRAME_WIDTH / 2 - 4);
+    const top = line2.bubbleTop + 4;
+    const alpha = bubbleAlpha(line2.since, line2.until, state.time) * 0.8;
     context.globalAlpha = alpha;
     rect(left, top, 9, 5, palette2.bubbleEdge);
     rect(left + 1, top + 1, 7, 3, palette2.bubble);
     rect(left + 3, top + 5, 2, 1, palette2.bubbleEdge);
-    const lit = Math.floor((seconds + line.since) * 3) % 3;
+    const lit = Math.floor((seconds + line2.since) * 3) % 3;
     for (let dot = 0; dot < 3; dot++) {
       context.globalAlpha = alpha * (dot === lit ? 1 : 0.4);
       rect(left + 2 + dot * 2, top + 2, 1, 1, palette2.bubbleText);
@@ -19136,7 +19886,7 @@
     context.imageSmoothingEnabled = false;
     const bottom = overlay ? 20 + visible.length * LOG_LINE + 4 : roomTop - 4;
     if (overlay) {
-      context.globalAlpha = 0.78 * Math.max(...visible.map((line) => line.alpha));
+      context.globalAlpha = 0.78 * Math.max(...visible.map((line2) => line2.alpha));
       context.fillStyle = logStyle.background;
       context.fillRect(0, 18, width, bottom - 18);
     }
@@ -19179,7 +19929,7 @@
     const text = box.agent.title.length > 28 ? box.agent.title.slice(0, 27) + "\u2026" : box.agent.title;
     context.font = "7px monospace";
     const textWidth = Math.ceil(context.measureText(text).width);
-    const tagLeft = Math.max(1, Math.min(state.layout.cols * TILE7 - textWidth - 5, Math.round(box.left + FRAME_WIDTH / 2 - textWidth / 2 - 2)));
+    const tagLeft = Math.max(1, Math.min(state.layout.cols * TILE8 - textWidth - 5, Math.round(box.left + FRAME_WIDTH / 2 - textWidth / 2 - 2)));
     const tagTop = box.top + GUY_HEIGHT + 1;
     rect(tagLeft, tagTop, textWidth + 4, 9, palette2.bubbleEdge);
     context.fillStyle = palette2.bubble;
@@ -19306,7 +20056,7 @@
           drawSlideDust(kit, slid.desk.x + (dx > 0 ? 0 : 1), slid.desk.y, dx, seconds);
         }
       } });
-      layers.push({ depth: station.seat.y + 0.7, paint: () => drawChairBack(slid.seat, palette2, TILE7 / 2) });
+      layers.push({ depth: station.seat.y + 0.7, paint: () => drawChairBack(slid.seat, palette2, TILE8 / 2) });
       if (atStation) {
         layers.push({ depth: station.seat.y + 0.5, paint: () => {
           youBox = drawYou(station, reaction);
@@ -19377,6 +20127,7 @@
     drawGatheringLights(kit, state.gathering, drawnArea(layout), seconds);
     acrossArea(layout, (areaWidth, areaHeight) => drawInvasionTint(kit, state.invasion, areaWidth, areaHeight, seconds));
     drawInvasionEffects(kit, state.invasion, state.agents, (agent) => boxes.find((box) => box.agent === agent), seconds);
+    drawBrawlEffects(kit, state.brawl, state.agents, (agent) => boxes.find((box) => box.agent === agent), seconds);
     if (overhead !== void 0) {
       drawFlight(overhead, seconds, true);
     }
@@ -19400,7 +20151,7 @@
     youArea = youBox;
     const finalYouBox = youBox;
     if (finalYouBox !== void 0 && youKey !== void 0) {
-      const monitorsTop = station === void 0 ? finalYouBox.top : station.desk.y * TILE7 - 2;
+      const monitorsTop = station === void 0 ? finalYouBox.top : station.desk.y * TILE8 - 2;
       const bubbleTop = Math.min(finalYouBox.top, monitorsTop) - 11;
       if (reaction.bubble !== void 0) {
         lines.push({ id: "you", seed: youKey, key: {}, text: reaction.bubble, since: -Infinity, until: Infinity, priority: "must", box: finalYouBox, bubbleTop });
@@ -19423,7 +20174,7 @@
   }
   function drawShowLights(seconds) {
     const show = state.show;
-    const roomWidth = state.layout.cols * TILE7;
+    const roomWidth = state.layout.cols * TILE8;
     const area = drawnArea(state.layout);
     if (show !== void 0) {
       const level = showLightLevel(show, seconds);
@@ -19480,7 +20231,7 @@
       const typing2 = owner !== void 0 && owner.mode === "type" && owner.path.length === 0;
       const present = owner !== void 0 && !owner.leaving && owner.status !== "asleep";
       if (typing2 || present) {
-        pool(desk.desk.x * TILE7 + 8, desk.desk.y * TILE7 + 5, typing2 ? 15 : 10, "#8CC8FF", typing2 ? 0.42 : 0.22);
+        pool(desk.desk.x * TILE8 + 8, desk.desk.y * TILE8 + 5, typing2 ? 15 : 10, "#8CC8FF", typing2 ? 0.42 : 0.22);
       }
     });
     for (const activity of state.activities ?? []) {
@@ -19488,21 +20239,21 @@
       const fit = activityFit(layout, activity.kind, activity.index);
       const at = fit?.blocked[0] ?? (fit === void 0 ? void 0 : { x: fit.seats[0].x, y: fit.seats[0].y - 1 });
       if (glowing !== void 0 && at !== void 0) {
-        pool(at.x * TILE7 + glowing.dx, at.y * TILE7 + glowing.dy, glowing.radius, glowing.color, 0.45);
+        pool(at.x * TILE8 + glowing.dx, at.y * TILE8 + glowing.dy, glowing.radius, glowing.color, 0.45);
       }
     }
     const station = layout.station;
     if (station !== void 0) {
-      const left = station.desk.x * TILE7;
-      const top = station.desk.y * TILE7;
+      const left = station.desk.x * TILE8;
+      const top = station.desk.y * TILE8;
       pool(left + 3, top + 8, 14, "#FFD98A", 0.5);
       if (stationOn) {
         pool(left + 16, top + 3, 22, "#9AD0FF", 0.45);
       }
     }
     layout.props.forEach((prop, index) => {
-      const left = prop.at.x * TILE7;
-      const top = prop.at.y * TILE7;
+      const left = prop.at.x * TILE8;
+      const top = prop.at.y * TILE8;
       switch (prop.kind) {
         case "campfire":
           pool(left + 8, top + 9, 38 + Math.sin(seconds * 9) * 2 + noise3(Math.floor(seconds * 6) + index) * 3, "#FFB060", 0.85);
@@ -19529,14 +20280,14 @@
       }
     });
     if (layout.door !== void 0 && palette().doorStyle === "hatch") {
-      pool(layout.door.x * TILE7 + 8, 8, 14, "#9AD0FF", 0.4);
+      pool(layout.door.x * TILE8 + 8, 8, 14, "#9AD0FF", 0.4);
     }
     const show = state.show;
     const stageLevel = showLightLevel(show, seconds);
     if (show !== void 0 && stageLevel > 0 && PERFORMANCES[show.kind].effect !== "spotlight") {
       const spots = show.spots;
       const middleX = (Math.min(...spots.map((spot) => spot.x)) + Math.max(...spots.map((spot) => spot.x))) / 2;
-      pool(middleX * TILE7 + 8, show.stage.y * TILE7 + 6, 26 + spots.length * 6, "#FFE2B0", 0.75 * stageLevel);
+      pool(middleX * TILE8 + 8, show.stage.y * TILE8 + 6, 26 + spots.length * 6, "#FFE2B0", 0.75 * stageLevel);
     }
     map.globalCompositeOperation = "source-over";
     map.setTransform(1, 0, 0, 1, 0, 0);
@@ -19560,12 +20311,12 @@
     switch (backdrop) {
       case "windows":
         for (let x = 3; x < layout.cols - 1; x += 5) {
-          map.fillRect((x + BLEED) * TILE7 + 2, 3, 12, 8);
+          map.fillRect((x + BLEED) * TILE8 + 2, 3, 12, 8);
         }
         return;
       case "bookcases":
-        for (let x = 3; x * TILE7 < roomWidth - TILE7; x += LIBRARY_WINDOW_EVERY) {
-          map.fillRect(x * TILE7 + 2, 2, 12, 10);
+        for (let x = 3; x * TILE8 < roomWidth - TILE8; x += LIBRARY_WINDOW_EVERY) {
+          map.fillRect(x * TILE8 + 2, 2, 12, 10);
         }
         return;
       case "sky":
@@ -19592,7 +20343,7 @@
     }
     if (critterRun === void 0) {
       if (crittersOn && now >= nextCritterAt && width > 0) {
-        critterRun = planCritterRun(state.layout, sceneId, now, random, TILE7);
+        critterRun = planCritterRun(state.layout, sceneId, now, random, TILE8);
         critterWatchers = /* @__PURE__ */ new Set();
         if (critterRun === void 0) {
           nextCritterAt = now + critterGap(random);
@@ -19601,7 +20352,7 @@
       return;
     }
     for (const pose of critterPoses(critterRun, now)) {
-      const at = { x: pose.x / TILE7 - 0.5, y: pose.y / TILE7 - 0.9 };
+      const at = { x: pose.x / TILE8 - 0.5, y: pose.y / TILE8 - 0.9 };
       reactToCritter(state, at, critterLines(pose.kind), critterWatchers, random).forEach((id) => critterWatchers.add(id));
     }
   }
@@ -19629,7 +20380,7 @@
       if (fliersOn && now >= nextFlightAt && width > 0 && OUTDOOR_SCENES.has(sceneId) && grounded(weather)) {
         nextFlightAt = now + 10;
       } else if (fliersOn && now >= nextFlightAt && width > 0) {
-        flight = planFlight(state.layout, sceneId, now, random, TILE7, fliersNight());
+        flight = planFlight(state.layout, sceneId, now, random, TILE8, fliersNight());
         flightWatchers = /* @__PURE__ */ new Set();
         if (flight === void 0) {
           nextFlightAt = now + flierGap(random);
@@ -19638,7 +20389,7 @@
       return;
     }
     for (const pose of flierPoses(flight, now)) {
-      const at = { x: pose.x / TILE7 - 0.5, y: pose.y / TILE7 + 1 };
+      const at = { x: pose.x / TILE8 - 0.5, y: pose.y / TILE8 + 1 };
       reactToCritter(state, at, flierLines(pose.kind), flightWatchers, random).forEach((id) => flightWatchers.add(id));
     }
   }
@@ -19726,6 +20477,7 @@
       stepShows();
       stepInvasions();
       stepHeroEvents();
+      stepBrawls();
       playRoomReactions();
       stepCritters();
       stepFliers();

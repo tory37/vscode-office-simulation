@@ -28,6 +28,7 @@
       performances: "off",
       invasions: "off",
       heroEvents: "off",
+      brawls: "normal",
       gatherings: "off",
       quiet: false,
       sky: null,

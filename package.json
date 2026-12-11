@@ -534,6 +534,23 @@
           "default": "normal",
           "markdownDescription": "How often villains break into the Office and DC heroes come to save the day: the Bat-Signal (the Joker's gang, then Batman and his family), the Justice League (Parademons), the Teen Titans (the H.I.V.E.), the Lantern Corps (the Sinestro Corps), or the Flash (the Rogues, outrun at super speed). The villains attack like an invasion, then the team lands, punches and blasts them out, strikes a pose while the guys come to and thank them, and flies off. Start one now with **Office: Start Hero Event…**, or pick one under Heroes in **Trigger Event**."
         },
+        "officeSim.brawls": {
+          "type": "string",
+          "enum": [
+            "off",
+            "rare",
+            "normal",
+            "often"
+          ],
+          "enumDescriptions": [
+            "No brawls.",
+            "About every 15 minutes with two heroes in the room.",
+            "About every 6 minutes with two heroes in the room.",
+            "About every 2 or 3 minutes with two heroes in the room."
+          ],
+          "default": "normal",
+          "markdownDescription": "How often the DC heroes in the room (with **All DC** on, or anyone whose own look is a hero) break out into a brawl: not an event, just something that happens, and more often the more heroes there are (the time given is for two; with four it's three times as often). Two to six of the free ones square off and go at it with their own powers: heat vision, ring constructs in each corps' color, batarangs, the lasso, the Canary Cry, a stretched arm, vines, a backwards spell, a hammer, a flurry at super speed. Busy guys keep working. Whoever lands the most strikes a pose; everyone dusts off and goes back to what he was doing. Start one now with Hero Brawl under Heroes in **Trigger Event**."
+        },
         "officeSim.gatherings": {
           "type": "string",
           "enum": [

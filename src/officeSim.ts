@@ -32,6 +32,10 @@ import {
   villainInvasion,
 } from "./officeHeroics";
 import { HeroId, heroSpec } from "./pixelHeroes";
+import {
+  CHALLENGE_LINES, CROWD_LINES, DRAW_LINES, fillLine, heroName, heroPower, knockdownChance, LOSE_LINES, PowerStyle, strikeSeconds, TAUNT_LINES,
+  UP_LINES, WIN_LINES, WOKEN_LINES, WORKER_LINES,
+} from "./officeBrawls";
 import { MAX_VISITORS, personalityOf, visitorReaction } from "./officeVisitors";
 import {
   fallerLine, GatherAct, GatherCue, gatherCrowdLine, GatheringKindId, GATHERINGS, GatherLine, GroupPose, turnCrowdLine,
@@ -89,6 +93,8 @@ export type AgentGoal =
   | { kind: "hunt"; preyId: string }
   | { kind: "trash" }
   | { kind: "sweep"; debrisId: number }
+  // In a hero brawl, closing in on his foe.
+  | { kind: "brawl"; foeId: string }
   | { kind: "door" };
 
 export interface Agent {
@@ -146,6 +152,47 @@ export interface Agent {
   gatherHost?: boolean;
   // A superhero who swooped in to a hero event, not a session.
   heroic?: HeroicState;
+  // Wearing a hero and in a brawl with the others.
+  brawler?: BrawlerState;
+}
+
+export interface BrawlerState {
+  hero: HeroId;
+  foeId: string;
+  // When he next looks again for his foe, and next calls something out.
+  repathAt: number;
+  nextLineAt: number;
+  // Blows he's landed, for who wins.
+  landed: number;
+}
+
+// For the view: a power going from one fighter to another while the blow is on.
+export interface BrawlZap {
+  fromId: string;
+  toId: string;
+  at: number;
+  until: number;
+  style: PowerStyle;
+  color: string;
+}
+
+export interface BrawlState {
+  startedAt: number;
+  // When the fighting stops; then the wrap-up (a winner's pose, the grumbling) until wrapUntil.
+  endsAt: number;
+  wrapUntil: number | undefined;
+  fighterIds: string[];
+  hits: InvasionHit[];
+  zaps: BrawlZap[];
+  // Shockwaves off a slam, for the view.
+  slams: { x: number; y: number; at: number; color: string }[];
+  nextCrowdAt: number;
+}
+
+export interface BrawlInput {
+  fighters: readonly { id: string; hero: HeroId; foeId: string }[];
+  // Seconds of fighting.
+  length: number;
 }
 
 export interface HeroicState {
@@ -440,6 +487,8 @@ export interface OfficeState {
   invasion?: InvasionState;
   // The group gathering on now, if any.
   gathering?: GatheringState;
+  // The hero brawl on now, if any.
+  brawl?: BrawlState;
   // Until when the desks are sliding to new spots (a gathering pushing them aside or putting them back), for the view.
   slideUntil?: number;
   // How much the guys talk on their own (officeChatter's talkFactor): 0 is never, 1 the usual.
@@ -788,6 +837,7 @@ export function callYouBack(state: OfficeState, random: Random): void {
   if (isAtStation(agent)) {
     return;
   }
+  quitBrawl(state, agent, random);
   endChat(state, agent);
   agent.watch = undefined;
   agent.status = "working";
@@ -821,7 +871,7 @@ function stepYou(state: OfficeState, agent: Agent, random: Random): void {
   if (state.youStatus === "idle" && agent.status === "idle") {
     // His break goes on: on to the next thing, unless he's watching a show.
     agent.nextBreakAt = state.time + between(random, 20, 40);
-    if (agent.goal?.kind !== "show" && agent.goal?.kind !== "activity" && agent.goal?.kind !== "gather") {
+    if (agent.goal?.kind !== "show" && agent.goal?.kind !== "activity" && agent.goal?.kind !== "gather" && agent.brawler === undefined) {
       pickIdleActivity(state, agent, random);
     }
     return;
@@ -838,8 +888,8 @@ function stepYou(state: OfficeState, agent: Agent, random: Random): void {
     }
     return;
   }
-  if ((agent.goal?.kind === "show" && state.show !== undefined) || (agent.goal?.kind === "gather" && state.gathering !== undefined)) {
-    // You stay for the show.
+  if ((agent.goal?.kind === "show" && state.show !== undefined) || (agent.goal?.kind === "gather" && state.gathering !== undefined) || agent.brawler !== undefined) {
+    // You stay for the show (or the fight).
     agent.nextBreakAt = state.time + 5;
     return;
   }
@@ -988,6 +1038,9 @@ function shiftOffice(state: OfficeState, by: Point): void {
   if (invasion !== undefined) {
     [...invasion.debris, ...invasion.hits, ...invasion.puffs].forEach(move);
   }
+  if (state.brawl !== undefined) {
+    [...state.brawl.hits, ...state.brawl.slams].forEach(move);
+  }
 }
 
 export function stepOffice(state: OfficeState, seconds: number, random: Random): void {
@@ -999,6 +1052,7 @@ export function stepOffice(state: OfficeState, seconds: number, random: Random):
   stepShow(state, random);
   stepGathering(state, random);
   stepInvasion(state, random);
+  stepBrawl(state, random);
   for (const agent of [...state.agents]) {
     if (agent.bubble !== undefined && state.time >= agent.bubble.until) {
       agent.bubble = undefined;
@@ -1092,7 +1146,7 @@ export const CRITTER_REACH = { x: 3, y: 2 };
 export function reactToCritter(state: OfficeState, at: { x: number; y: number }, lines: readonly string[], reacted: ReadonlySet<string>, random: Random): string[] {
   const watchers: string[] = [];
   for (const agent of state.agents) {
-    if (reacted.has(agent.id) || agent.status === "working" || agent.mode === "sleep" || agent.leaving || agent.bubble !== undefined || inInvasion(agent)) {
+    if (reacted.has(agent.id) || agent.status === "working" || agent.mode === "sleep" || agent.leaving || agent.bubble !== undefined || inInvasion(agent) || agent.brawler !== undefined) {
       continue;
     }
     const dx = at.x - agent.x;
@@ -1121,7 +1175,7 @@ export function remarkOnWeather(state: OfficeState, lines: readonly string[], co
   }
   const free = state.agents.filter((agent) =>
     agent.status !== "working" && agent.mode !== "sleep" && !agent.leaving && agent.bubble === undefined && agent.crew === undefined &&
-    agent.performer === undefined && !inInvasion(agent));
+    agent.performer === undefined && !inInvasion(agent) && agent.brawler === undefined);
   const speakers: string[] = [];
   while (speakers.length < count && free.length > 0) {
     const [agent] = free.splice(Math.floor(random() * free.length) % free.length, 1);
@@ -1169,6 +1223,9 @@ export function agentPose(agent: Agent, time: number, gatheringNow?: GatheringSt
   const invaded = invasionPose(agent, time, phase);
   if (invaded !== undefined) {
     return invaded;
+  }
+  if (agent.brawler !== undefined) {
+    return brawlPose(agent, agent.brawler, time, phase);
   }
   if (agent.path.length === 0 && agent.mode === "perform" && agent.performer !== undefined) {
     return performerPose(agent, agent.performer, time);
@@ -1309,6 +1366,7 @@ function onStatusChange(state: OfficeState, agent: Agent, previous: AgentStatus,
   if ((agent.status !== "working" && previous !== "working") || agent.scare !== undefined) {
     return;
   }
+  quitBrawl(state, agent, random);
   endChat(state, agent);
   if (agent.mode === "sleep") {
     say(state, agent, pickPhrase(WAKE_TO_WORK_LINES, random), 1.6);
@@ -1347,6 +1405,10 @@ function decide(state: OfficeState, agent: Agent, random: Random): void {
   }
   if (inInvasion(agent)) {
     invasionDecide(state, agent, random);
+    return;
+  }
+  if (agent.brawler !== undefined) {
+    brawlDecide(state, agent, random);
     return;
   }
   if (agent.performer !== undefined) {
@@ -1451,7 +1513,7 @@ function pickIdleActivity(state: OfficeState, agent: Agent, random: Random): voi
 }
 
 function canChat(agent: Agent): boolean {
-  return !agent.leaving && agent.status !== "working" && agent.mode !== "sleep" && agent.performer === undefined && !inInvasion(agent) && agent.goal?.kind !== "chat" && agent.goal?.kind !== "show" &&
+  return !agent.leaving && agent.status !== "working" && agent.mode !== "sleep" && agent.performer === undefined && !inInvasion(agent) && agent.brawler === undefined && agent.goal?.kind !== "chat" && agent.goal?.kind !== "show" &&
     agent.goal?.kind !== "activity" && agent.goal?.kind !== "gather" && agent.crew === undefined && agent.gatherHost !== true &&
     agent.mode !== "chat" && agent.mode !== "wait" && agent.mode !== "watch" && agent.mode !== "gather";
 }
@@ -1489,6 +1551,7 @@ function leave(state: OfficeState, agent: Agent): void {
     agent.speed = undefined;
   }
   agent.strike = undefined;
+  agent.brawler = undefined;
   agent.leaving = true;
   agent.deskIndex = undefined;
   const path = findPath(state.layout, here(agent), state.layout.door);
@@ -1559,6 +1622,13 @@ function arrive(state: OfficeState, agent: Agent, random: Random): void {
   agent.running = false;
   if (goal?.kind !== "door" && inInvasion(agent)) {
     invasionArrive(state, agent, random);
+    return;
+  }
+  if (goal?.kind !== "door" && agent.brawler !== undefined) {
+    agent.goal = undefined;
+    agent.target = undefined;
+    setMode(state, agent, "alert", FOREVER);
+    agent.brawler.repathAt = Math.min(agent.brawler.repathAt, state.time);
     return;
   }
   switch (goal?.kind) {
@@ -2640,6 +2710,7 @@ export function startShow(state: OfficeState, input: ShowInput, random: Random):
   if (stage === undefined) {
     return false;
   }
+  endBrawl(state, random);
   const performers = input.performers.slice(0, stage.spots.length);
   const ids: string[] = [];
   performers.forEach((performer, index) => {
@@ -3026,6 +3097,7 @@ export function startInvasion(state: OfficeState, input: InvasionInput, random: 
   }
   endShow(state, random);
   endGathering(state, random);
+  endBrawl(state, random);
   state.invasion = {
     kind: input.kind,
     phase: "warning",
@@ -4164,6 +4236,362 @@ function heroPose(agent: Agent, heroic: HeroicState, time: number, phase: number
   return { pose: agent.bubble === undefined ? "stand" : "talk", facing: agent.facing, frame: agent.bubble === undefined ? 0 : Math.floor(time * 5), seated: false, ...hover };
 }
 
+// ----- Hero brawls -----
+
+// Free to get into a brawl: a session's guy (or you on a break) who isn't busy or caught up in something else. A nap
+// doesn't count: he wakes up swinging.
+export function canBrawl(agent: Agent): boolean {
+  return !agent.leaving && agent.status !== "working" && agent.visitor === undefined && agent.crew === undefined &&
+    agent.performer === undefined && agent.gatherHost !== true && !inInvasion(agent) && agent.brawler === undefined &&
+    agent.goal?.kind !== "activity" && agent.goal?.kind !== "show" && agent.goal?.kind !== "gather" && agent.goal?.kind !== "waitDesk" &&
+    agent.mode !== "watch" && agent.mode !== "gather";
+}
+
+export function brawlers(state: OfficeState): Agent[] {
+  return state.agents.filter((agent) => agent.brawler !== undefined);
+}
+
+// A few heroes square off where they stand: each drops what he was doing, calls out his foe, and goes at him. Not
+// while a show, a gathering, an invasion, or another brawl is on, and not with fewer than two free to fight.
+export function startBrawl(state: OfficeState, input: BrawlInput, random: Random): boolean {
+  if (state.brawl !== undefined || state.invasion !== undefined || state.show !== undefined || state.gathering !== undefined) {
+    return false;
+  }
+  const fighters = input.fighters.flatMap((fighter) => {
+    const agent = state.agents.find((candidate) => candidate.id === fighter.id);
+    return agent !== undefined && canBrawl(agent) && !input.fighters.slice(0, input.fighters.indexOf(fighter)).some((other) => other.id === fighter.id)
+      ? [{ ...fighter, agent }]
+      : [];
+  });
+  if (fighters.length < 2) {
+    return false;
+  }
+  const ids = fighters.map((fighter) => fighter.agent.id);
+  state.brawl = {
+    startedAt: state.time,
+    endsAt: state.time + Math.max(4, input.length),
+    wrapUntil: undefined,
+    fighterIds: ids,
+    hits: [],
+    zaps: [],
+    slams: [],
+    nextCrowdAt: state.time + between(random, 1, 2),
+  };
+  fighters.forEach(({ agent, hero, foeId }, index) => {
+    endChat(state, agent);
+    agent.watch = undefined;
+    const foe = fighters.find((other) => other.agent.id === foeId && other.agent !== agent) ?? fighters[(index + 1) % fighters.length];
+    agent.brawler = { hero, foeId: foe.agent.id, repathAt: state.time + between(random, 0.5, 1.1), nextLineAt: state.time + between(random, 3, 6), landed: 0 };
+    agent.goal = undefined;
+    agent.target = undefined;
+    agent.speed = heroPower(hero).speed;
+    agent.facing = facingToward(agent, foe.agent);
+    const napping = agent.mode === "sleep";
+    setMode(state, agent, "alert", FOREVER);
+    if (napping) {
+      say(state, agent, pickPhrase(WOKEN_LINES, random), 1.6);
+    } else if (random() < talkChance(state, index < 2 ? 0.95 : 0.5)) {
+      say(state, agent, fillLine(pickPhrase(CHALLENGE_LINES, random), { foe: heroName(foe.hero) }), 1.8);
+    }
+  });
+  return true;
+}
+
+// Everyone in it goes back to what he was doing.
+export function endBrawl(state: OfficeState, random: Random): void {
+  if (state.brawl === undefined) {
+    return;
+  }
+  state.brawl = undefined;
+  for (const agent of brawlers(state)) {
+    agent.strike = undefined;
+    agent.brawler = undefined;
+    agent.speed = undefined;
+    agent.goal = undefined;
+    agent.target = undefined;
+    setMode(state, agent, "loiter", between(random, 0.3, 1.2));
+  }
+}
+
+// One fighter drops out (his session got busy, or you're called back to your desk); the rest carry on.
+function quitBrawl(state: OfficeState, agent: Agent, random: Random): void {
+  if (agent.brawler === undefined) {
+    return;
+  }
+  dropStrike(state, agent);
+  agent.brawler = undefined;
+  agent.speed = undefined;
+  agent.goal = undefined;
+  agent.target = undefined;
+  agent.path = [];
+  agent.mode = "loiter";
+  if (state.brawl !== undefined) {
+    state.brawl.zaps = state.brawl.zaps.filter((zap) => zap.toId !== agent.id && zap.fromId !== agent.id);
+  }
+  if (random() < talkChance(state, 0.5)) {
+    say(state, agent, "Hold that thought.", 1.4);
+  }
+}
+
+// He stops mid-blow: the guy he was hitting comes out of his reel, unless someone else is still on him.
+function dropStrike(state: OfficeState, agent: Agent): void {
+  const targetId = agent.strike?.targetId;
+  agent.strike = undefined;
+  state.brawl?.zaps.splice(0, state.brawl.zaps.length, ...state.brawl.zaps.filter((zap) => zap.fromId !== agent.id));
+  const target = state.agents.find((other) => other.id === targetId);
+  if (target?.mode === "struggle" && !state.agents.some((other) => other !== agent && other.strike?.targetId === target.id && other.mode === "attack")) {
+    target.modeUntil = state.time;
+  }
+}
+
+// Each frame: the fighters go at each other until it's time, the room looks on, then the wrap-up and back to normal.
+function stepBrawl(state: OfficeState, random: Random): void {
+  const brawl = state.brawl;
+  if (brawl === undefined) {
+    return;
+  }
+  brawl.hits = brawl.hits.filter((hit) => state.time - hit.at < 1.4);
+  brawl.zaps = brawl.zaps.filter((zap) => state.time < zap.until);
+  brawl.slams = brawl.slams.filter((slam) => state.time - slam.at < 0.8);
+  const fighters = brawlers(state);
+  if (brawl.wrapUntil !== undefined) {
+    if (state.time >= brawl.wrapUntil) {
+      endBrawl(state, random);
+    }
+    return;
+  }
+  if (fighters.length < 2 || state.time >= brawl.endsAt) {
+    wrapUpBrawl(state, brawl, fighters, random);
+    return;
+  }
+  for (const agent of fighters) {
+    fight(state, agent, agent.brawler as BrawlerState, random);
+  }
+  if (state.time >= brawl.nextCrowdAt) {
+    brawl.nextCrowdAt = state.time + between(random, 2.5, 4.5);
+    cheerBrawl(state, fighters, random);
+  }
+}
+
+const OUT_OF_IT: ReadonlySet<AgentMode> = new Set<AgentMode>(["attack", "struggle", "down", "pose", "dust"]);
+
+// A fighter between blows: now and then a cry or a taunt, otherwise after his foe; in reach of his power, he uses it.
+function fight(state: OfficeState, agent: Agent, brawler: BrawlerState, random: Random): void {
+  if (OUT_OF_IT.has(agent.mode)) {
+    return;
+  }
+  const power = heroPower(brawler.hero);
+  const foe = brawlFoe(state, agent, brawler);
+  if (state.time >= brawler.nextLineAt) {
+    brawler.nextLineAt = state.time + between(random, 5, 9);
+    if (agent.bubble === undefined && random() < talkChance(state, 0.55)) {
+      const foeName = foe?.brawler === undefined ? undefined : heroName(foe.brawler.hero);
+      say(state, agent, random() < 0.55 ? pickPhrase(power.cries, random) : fillLine(pickPhrase(TAUNT_LINES, random), { foe: foeName }), 1.6);
+    }
+  }
+  if (state.time < brawler.repathAt || foe === undefined) {
+    return;
+  }
+  brawler.repathAt = state.time + 0.3;
+  if (Math.hypot(foe.x - agent.x, foe.y - agent.y) <= power.reach) {
+    brawlStrike(state, agent, brawler, foe);
+    return;
+  }
+  const tile = here(foe);
+  if (agent.goal?.kind === "brawl" && agent.goal.foeId === foe.id && agent.target !== undefined && samePoint(agent.target, tile) && agent.path.length > 0) {
+    return;
+  }
+  goTo(state, agent, tile, { kind: "brawl", foeId: foe.id }, true, random);
+}
+
+// His foe: the one he picked while he's still on his feet, else the nearest other fighter who is.
+function brawlFoe(state: OfficeState, agent: Agent, brawler: BrawlerState): Agent | undefined {
+  const standing = (other: Agent) => other !== agent && other.brawler !== undefined && other.mode !== "down";
+  const picked = state.agents.find((other) => other.id === brawler.foeId);
+  if (picked !== undefined && standing(picked)) {
+    return picked;
+  }
+  let best: { agent: Agent; distance: number } | undefined;
+  for (const other of state.agents) {
+    if (!standing(other)) {
+      continue;
+    }
+    const distance = Math.hypot(other.x - agent.x, other.y - agent.y);
+    if (best === undefined || distance < best.distance) {
+      best = { agent: other, distance };
+    }
+  }
+  if (best !== undefined) {
+    brawler.foeId = best.agent.id;
+  }
+  return best?.agent;
+}
+
+// He lets fly: his foe drops what he was doing and reels until it lands.
+function brawlStrike(state: OfficeState, agent: Agent, brawler: BrawlerState, foe: Agent): void {
+  const power = heroPower(brawler.hero);
+  const seconds = strikeSeconds(power.style);
+  agent.facing = facingToward(agent, foe);
+  foe.facing = facingToward(foe, agent);
+  agent.goal = undefined;
+  agent.target = undefined;
+  agent.strike = { targetId: foe.id, at: here(foe), feeding: false };
+  setMode(state, agent, "attack", seconds);
+  brawler.repathAt = state.time + seconds + 0.5 + ((agent.id.length * 0.37 + state.time) % 1) * 0.7;
+  dropStrike(state, foe);
+  foe.goal = undefined;
+  foe.target = undefined;
+  setMode(state, foe, "struggle", FOREVER);
+  const brawl = state.brawl;
+  if (brawl !== undefined && power.style !== "punch" && power.style !== "flurry") {
+    brawl.zaps.push({ fromId: agent.id, toId: foe.id, at: state.time, until: state.time + seconds, style: power.style, color: power.color });
+  }
+}
+
+// The blow lands: a word pops (three for a flurry), a slam sends a shockwave, and he's knocked flat for a moment or
+// just reels.
+function landBrawlBlow(state: OfficeState, agent: Agent, brawler: BrawlerState, random: Random): void {
+  const targetId = agent.strike?.targetId;
+  agent.strike = undefined;
+  const foe = state.agents.find((other) => other.id === targetId);
+  const brawl = state.brawl;
+  if (foe?.brawler === undefined || foe.leaving || brawl === undefined) {
+    return;
+  }
+  const power = heroPower(brawler.hero);
+  brawler.landed += 1;
+  const blows = power.style === "flurry" ? 3 : 1;
+  for (let blow = 0; blow < blows; blow++) {
+    brawl.hits.push({ x: foe.x + (blow === 0 ? 0 : (random() - 0.5) * 1.2), y: foe.y - blow * 0.3, at: state.time + blow * 0.14, word: pickPhrase(power.words, random) });
+  }
+  if (power.style === "slam") {
+    brawl.slams.push({ x: foe.x, y: foe.y, at: state.time, color: power.color });
+  }
+  if (foe.mode !== "struggle") {
+    return;
+  }
+  if (random() < knockdownChance(power.style)) {
+    foe.path = [];
+    foe.facing = "down";
+    setMode(state, foe, "down", between(random, 1.6, 2.8));
+  } else {
+    setMode(state, foe, "struggle", 0.35);
+  }
+}
+
+// What comes next for a fighter when his mode runs out: the blow lands, he gets up, or he's ready again.
+function brawlDecide(state: OfficeState, agent: Agent, random: Random): void {
+  const brawler = agent.brawler as BrawlerState;
+  if (state.brawl === undefined) {
+    agent.brawler = undefined;
+    agent.speed = undefined;
+    setMode(state, agent, "loiter", 0.3);
+    return;
+  }
+  if (agent.mode === "attack" && agent.strike !== undefined) {
+    landBrawlBlow(state, agent, brawler, random);
+  } else if (agent.mode === "down") {
+    if (agent.bubble === undefined && random() < talkChance(state, 0.5)) {
+      say(state, agent, pickPhrase(UP_LINES, random), 1.4);
+    }
+    brawler.repathAt = state.time + between(random, 0.3, 0.8);
+  } else if (agent.mode === "struggle") {
+    brawler.repathAt = Math.max(brawler.repathAt, state.time + between(random, 0.15, 0.5));
+  }
+  setMode(state, agent, "alert", FOREVER);
+}
+
+// Time: whoever landed the most strikes a pose and gloats, the rest dust off and grumble; a tie is a draw.
+function wrapUpBrawl(state: OfficeState, brawl: BrawlState, fighters: readonly Agent[], random: Random): void {
+  brawl.wrapUntil = state.time + 3.2;
+  brawl.zaps = [];
+  const best = Math.max(0, ...fighters.map((agent) => agent.brawler?.landed ?? 0));
+  const winners = fighters.filter((agent) => (agent.brawler?.landed ?? 0) === best);
+  const winner = best > 0 && winners.length === 1 && fighters.length >= 2 ? winners[0] : undefined;
+  for (const agent of fighters) {
+    agent.strike = undefined;
+    agent.goal = undefined;
+    agent.target = undefined;
+    if (agent.mode === "down") {
+      continue;
+    }
+    agent.facing = "down";
+    if (agent === winner) {
+      setMode(state, agent, "pose", FOREVER);
+      if (random() < talkChance(state, 0.9)) {
+        say(state, agent, pickPhrase(WIN_LINES, random), 2);
+      }
+      continue;
+    }
+    setMode(state, agent, winner === undefined ? "alert" : "dust", winner === undefined ? FOREVER : between(random, 1, 1.8));
+    if (random() < talkChance(state, winner === undefined ? 0.6 : 0.5)) {
+      say(state, agent, pickPhrase(winner === undefined ? DRAW_LINES : LOSE_LINES, random), 1.8);
+    }
+  }
+}
+
+// The room looks on: a guy or two nearby turns to watch and calls something out; one at his desk might complain.
+function cheerBrawl(state: OfficeState, fighters: readonly Agent[], random: Random): void {
+  if (fighters.length === 0) {
+    return;
+  }
+  const middle = {
+    x: fighters.reduce((sum, agent) => sum + agent.x, 0) / fighters.length,
+    y: fighters.reduce((sum, agent) => sum + agent.y, 0) / fighters.length,
+  };
+  const names = fighters.flatMap((agent) => (agent.brawler === undefined ? [] : [heroName(agent.brawler.hero)]));
+  const near = state.agents.filter((agent) =>
+    agent.brawler === undefined && !agent.leaving && agent.crew === undefined && agent.performer === undefined && !inInvasion(agent) &&
+    agent.bubble === undefined && agent.mode !== "sleep" && agent.path.length === 0 && Math.hypot(agent.x - middle.x, agent.y - middle.y) < 7);
+  for (let count = 0; count < 2 && near.length > 0; count++) {
+    const [agent] = near.splice(Math.floor(random() * near.length) % near.length, 1);
+    if (random() > talkChance(state, 0.7)) {
+      continue;
+    }
+    if (agent.status === "working") {
+      if (random() < 0.35) {
+        say(state, agent, pickPhrase(WORKER_LINES, random), 1.6);
+      }
+      continue;
+    }
+    say(state, agent, fillLine(pickPhrase(CROWD_LINES, random), { hero: names[Math.floor(random() * names.length) % names.length] }), 1.6);
+    if (!SEATED_MODES.has(agent.mode) && agent.mode !== "play") {
+      agent.watch = { facing: facingToward(agent, middle), until: state.time + between(random, 2, 3.5) };
+    }
+  }
+}
+
+// How a fighter stands, runs or flies, uses his power, reels, goes down, and poses.
+function brawlPose(agent: Agent, brawler: BrawlerState, time: number, phase: number): AgentPose {
+  const power = heroPower(brawler.hero);
+  const lift = power.flies ? -Math.round(3 + Math.sin(time * 3 + phase * 6)) : 0;
+  const hover = power.flies ? { offset: { x: 0, y: lift } } : {};
+  const facing = agent.facing;
+  switch (agent.mode) {
+    case "attack": {
+      const close = power.style === "punch" || power.style === "flurry" || power.style === "slam" || power.style === "sword";
+      const jitter = power.style === "flurry" ? Math.floor(time * 30) % 3 - 1 : 0;
+      return { pose: close ? "punch" : "reach", facing, frame: Math.floor(time * (power.style === "flurry" ? 18 : 8)), seated: false, offset: { x: jitter, y: lift } };
+    }
+    case "struggle":
+      return { pose: "panic", facing, frame: Math.floor(time * 10), seated: false, offset: { x: Math.floor(time * 16) % 2, y: lift } };
+    case "down":
+      return { pose: "down", facing: "down", frame: 0, seated: false, lying: true };
+    case "pose":
+      return { pose: "cheer", facing: "down", frame: Math.floor(time * 3 + phase * 2), seated: false, ...hover };
+    case "dust":
+      return { pose: "build", facing: "down", frame: Math.floor(time * 6), seated: false };
+    default:
+      break;
+  }
+  if (agent.path.length > 0) {
+    return power.flies
+      ? { pose: "stretch", facing, frame: 0, seated: false, ...hover }
+      : { pose: "walk", facing, frame: Math.floor(time * (power.speed >= 9 ? 24 : 12)), seated: false };
+  }
+  return { pose: agent.bubble === undefined ? "stand" : "talk", facing, frame: agent.bubble === undefined ? 0 : Math.floor(time * 5), seated: false, ...hover };
+}
+
 // ----- Group gatherings -----
 
 // call: the lead calls everyone over (the host walks in). gather: the desks are pushed aside and everyone heads for a
@@ -4241,6 +4669,7 @@ export function startGathering(state: OfficeState, input: GatheringInput, random
   if (state.gathering !== undefined || state.show !== undefined || state.invasion !== undefined) {
     return false;
   }
+  endBrawl(state, random);
   const free = state.agents.filter((agent) => canGather(agent));
   if (free.length < spec.minGuys) {
     return false;

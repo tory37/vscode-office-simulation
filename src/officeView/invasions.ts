@@ -380,7 +380,7 @@ function drawBats(kit: Kit, x: number, y: number, age: number, seed: number): vo
 
 // A zap from his hand to the guy: a crackling bolt, a straight laser, or a fireball flying across and flaring as it
 // lands.
-function drawZap(kit: Kit, from: GuyBox, facing: Facing, to: GuyBox, time: number, until: number, style: ZapStyle, color: string, length: number): void {
+export function drawZap(kit: Kit, from: GuyBox, facing: Facing, to: GuyBox, time: number, until: number, style: ZapStyle, color: string, length: number): void {
   const { context } = kit;
   const startX = from.left + (facing === "left" ? 0 : facing === "right" ? FRAME : FRAME / 2);
   const startY = from.top + 8;
@@ -428,7 +428,7 @@ function drawZap(kit: Kit, from: GuyBox, facing: Facing, to: GuyBox, time: numbe
 }
 
 // A comic word off a hit: pops in big, then drifts up and fades.
-function drawWord(kit: Kit, word: string, x: number, y: number, age: number, color: string): void {
+export function drawWord(kit: Kit, word: string, x: number, y: number, age: number, color: string): void {
   if (age < 0 || age > 1.4) {
     return;
   }
