@@ -155,6 +155,45 @@
   gap: 4px;
   color: var(--vscode-descriptionForeground, #9aa1b5);
 }
+.maker-heroes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 4px;
+}
+.maker-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px 3px;
+  font: inherit;
+  font-size: 10px;
+  line-height: 1.15;
+  color: var(--vscode-foreground, #e6e8ef);
+  background: var(--vscode-button-secondaryBackground, #2a2f40);
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.maker-hero:hover {
+  background: var(--vscode-button-secondaryHoverBackground, #343a4f);
+}
+.maker-hero[aria-pressed=true] {
+  border-color: var(--vscode-focusBorder, #f2b04b);
+}
+.maker-hero:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, #f2b04b);
+  outline-offset: 1px;
+}
+.maker-hero-canvas {
+  width: 24px;
+  height: 36px;
+  image-rendering: pixelated;
+}
+.maker-hero-name {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .maker-actions {
   display: flex;
   gap: 6px;

@@ -86,7 +86,7 @@ interface OfficeMessage {
 }
 
 // An agent as the extension sends it: a custom look, when it has one, replaces the look from its seed.
-type AgentMessage = AgentInput & { look?: PixelGuyLook };
+type AgentMessage = AgentInput & { look?: PixelGuyLook; custom?: boolean };
 
 // Send in a visitor now: a department id, or any other value for a random one.
 interface VisitorMessage {
@@ -175,6 +175,8 @@ let scale = 1;
 let originX = 0;
 let originY = 0;
 let hoveredId: string | undefined;
+// Agents whose look the Office keeps for them, so their right-click menu offers a reset.
+let keptLookIds = new Set<string>();
 // Your look, under a key of its own in the sprite cache, or undefined when you're not in the room.
 let youKey: string | undefined;
 let youHovered = false;
@@ -507,6 +509,7 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
     typeof agent?.id === "string" && typeof agent.seed === "string" && (agent.status === "working" || agent.status === "idle" || agent.status === "asleep"),
   );
   setCustomLooks(agents);
+  keptLookIds = new Set(agents.filter((agent) => agent.custom === true).map((agent) => agent.id));
   latestInputs = agents.map(({ id, seed, status, title }) => ({ id, seed, status, title: typeof title === "string" ? title : "" }));
   const nextYouStatus = data.youStatus === "busy" || data.youStatus === "idle" ? data.youStatus : "auto";
   // Grow or shrink the room first, so newcomers get one of the new desks.
@@ -3209,6 +3212,26 @@ function scareText(agent: Agent): string | undefined {
       return agent.goal?.kind === "sweep" ? "cleaning up" : "running scared";
   }
 }
+
+// The guy a click or right-click is on: you, or a worker (not a visitor, the crew, a performer, or an invader).
+function guyAt(clientX: number, clientY: number): string | undefined {
+  const agent = agentAt(clientX, clientY);
+  if (agent?.you === true || (agent === undefined && isOverYou(clientX, clientY))) {
+    return "you";
+  }
+  const worker = agent !== undefined && agent.visitor === undefined && agent.crew === undefined && agent.performer === undefined &&
+    agent.invader === undefined && agent.heroic === undefined;
+  return worker ? agent.id : undefined;
+}
+
+// VS Code's context menu for the webview reads data-vscode-context off the element: "Customize This Guy" (and "Reset
+// This Guy's Look") on a guy, nothing elsewhere.
+canvas.addEventListener("contextmenu", (event) => {
+  const id = guyAt(event.clientX, event.clientY);
+  canvas.dataset.vscodeContext = JSON.stringify(id === undefined
+    ? { preventDefaultContextMenuItems: true }
+    : { webviewSection: "officeGuy", officeGuy: id, officeGuyKept: keptLookIds.has(id), preventDefaultContextMenuItems: true });
+}, true);
 
 canvas.addEventListener("mouseleave", () => {
   hoveredId = undefined;

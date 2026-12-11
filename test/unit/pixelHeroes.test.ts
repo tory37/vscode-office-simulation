@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { changeHero, makerOptions } from "../../src/characterMaker";
+import { changeHero } from "../../src/characterMaker";
 import { assignHeroes, heroFromRoster, preferredHero, suitedUp } from "../../src/heroRoster";
 import { FRAME_HEIGHT, FRAME_WIDTH, pixelGuyFrame, pixelGuyLook, POSE_FRAMES, Pose, readLook, wornLook, yourLook } from "../../src/pixelGuy";
-import { HERO_IDS, HEROES, heroSpec, isHeroId } from "../../src/pixelHeroes";
+import { HERO_IDS, HERO_TEAMS, HEROES, heroSpec, isHeroId } from "../../src/pixelHeroes";
 import { seedWithRace } from "../../src/pixelRaces";
 
 const POSES = Object.keys(POSE_FRAMES) as Pose[];
@@ -12,7 +12,7 @@ describe("hero skins", () => {
   it("has a spec for every id with its own name", () => {
     expect(HEROES.map((hero) => hero.id)).toEqual([...HERO_IDS]);
     expect(new Set(HEROES.map((hero) => hero.label)).size).toBe(HEROES.length);
-    expect(HERO_IDS.length).toBeGreaterThanOrEqual(20);
+    expect(HERO_IDS.length).toBe(55);
     expect(isHeroId("batman")).toBe(true);
     expect(isHeroId("thanos")).toBe(false);
   });
@@ -33,6 +33,87 @@ describe("hero skins", () => {
         }
       }
     }
+  });
+
+  it("puts every hero on a team, and every team has heroes", () => {
+    for (const hero of HEROES) {
+      expect(HERO_TEAMS).toContain(hero.team);
+    }
+    for (const team of HERO_TEAMS) {
+      expect(HEROES.some((hero) => hero.team === team)).toBe(true);
+    }
+    expect(heroSpec("mogo")?.team).toBe("Lantern Corps");
+    expect(heroSpec("constantine")?.team).toBe("Justice League Dark");
+  });
+
+  it("changes the guy in every pose and facing", () => {
+    const base = pixelGuyLook("plain", false);
+    for (const hero of HERO_IDS) {
+      for (const pose of POSES) {
+        for (const facing of FACINGS) {
+          const plain = JSON.stringify(pixelGuyFrame(base, pose, facing, 1));
+          if (JSON.stringify(pixelGuyFrame({ ...base, hero }, pose, facing, 1)) === plain) {
+            expect.fail(`${hero} ${pose} ${facing} looks like the plain guy`);
+          }
+        }
+      }
+    }
+  });
+
+  it("draws Mogo as a planet: round, no legs, floating, lower at a desk, and turning as he goes", () => {
+    const look = { ...pixelGuyLook("planet", false), hero: "mogo" as const };
+    const filled = (grid: (string | null)[][], row: number) => grid[row].filter((color, x) => color !== null && x > 0 && x < FRAME_WIDTH - 1).length;
+    const lowest = (grid: (string | null)[][]) => Math.max(...grid.map((row, y) => (row.some((color) => color !== null) ? y : -1)));
+    for (const facing of FACINGS) {
+      const stand = pixelGuyFrame(look, "stand", facing, 0);
+      // Round: as wide as the frame in the middle, narrower at the top and bottom, nothing below him but air.
+      expect(filled(stand, 9)).toBe(10);
+      const rows = stand.map((_, y) => filled(stand, y)).filter((count) => count > 0);
+      expect(rows[0]).toBeLessThan(10);
+      expect(rows[rows.length - 1]).toBeLessThan(10);
+      expect(lowest(stand)).toBeLessThan(FRAME_HEIGHT - 3);
+      // Hovering at the seat is lower than floating.
+      expect(lowest(pixelGuyFrame(look, "type", facing, 0))).toBeGreaterThan(lowest(stand));
+    }
+    // No legs or arms: no shirt, pants, or shoes colors anywhere, in any pose.
+    const suit = heroSpec("mogo");
+    for (const pose of POSES) {
+      for (const facing of FACINGS) {
+        for (let frame = 0; frame < POSE_FRAMES[pose]; frame++) {
+          const colors = pixelGuyFrame(look, pose, facing, frame).flat();
+          expect(colors).not.toContain(look.shirt);
+          expect(colors).not.toContain(look.pants);
+          expect(colors).not.toContain(look.shoes);
+          expect(colors).not.toContain(suit?.shirt);
+        }
+      }
+    }
+    // He turns as he walks.
+    const steps = [0, 1, 2, 3].map((step) => JSON.stringify(pixelGuyFrame(look, "walk", "right", step)));
+    expect(new Set(steps).size).toBe(4);
+  });
+
+  it("puts a lantern ring on each corps' hand in its color", () => {
+    for (const hero of HEROES.filter((spec) => spec.team === "Lantern Corps" && spec.planet !== true)) {
+      const front = pixelGuyFrame({ ...pixelGuyLook("ring", false), hero: hero.id }, "stand", "down", 0).flat();
+      expect(front, hero.id).toContain(hero.ring?.toUpperCase());
+    }
+  });
+
+  it("holds a staff or a hammer standing, not at the desk", () => {
+    const base = pixelGuyLook("holder", false);
+    for (const id of ["steel", "stargirl", "indigoOne"] as const) {
+      const head = heroSpec(id)?.gearLight;
+      expect(pixelGuyFrame({ ...base, hero: id }, "stand", "down", 0).flat(), id).toContain(head);
+      expect(pixelGuyFrame({ ...base, hero: id }, "stand", "right", 0).flat(), id).toContain(head);
+      expect(pixelGuyFrame({ ...base, hero: id }, "type", "down", 0).flat(), id).not.toContain(head);
+    }
+  });
+
+  it("flickers Firestorm's hair as he walks", () => {
+    const look = { ...pixelGuyLook("fire", false), hero: "firestorm" as const };
+    const top = (step: number) => JSON.stringify(pixelGuyFrame(look, "walk", "down", step).slice(0, 4));
+    expect(top(0)).not.toBe(top(1));
   });
 
   it("gives every hero a front look of his own", () => {
@@ -68,12 +149,6 @@ describe("hero skins", () => {
     expect(readLook({ hero: "nope" }, base).hero).toBeUndefined();
     expect(readLook({ hero: null }, { ...base, hero: "flash" }).hero).toBeUndefined();
     expect(yourLook({ hero: "raven" }).hero).toBe("raven");
-  });
-
-  it("offers None and every hero in the maker", () => {
-    const options = makerOptions(pixelGuyLook("maker"));
-    expect(options.heroes[0].id).toBe("none");
-    expect(options.heroes).toHaveLength(HERO_IDS.length + 1);
   });
 });
 

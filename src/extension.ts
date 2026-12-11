@@ -7,6 +7,7 @@ import { OFFICE_PANEL_VIEW_ID, OfficePanelProvider, registerOfficeCommands } fro
 import type { OfficeSimulationApi } from "./officeSimulationApi";
 import { TRIGGER_GROUPS, TRIGGER_ITEMS, parseTrigger } from "./officeTriggers";
 import { SCENE_EVENT_KINDS } from "./sceneEventSchedule";
+import { guyFromContext, GuyLooks } from "./guyLooks";
 import { YourGuy } from "./yourGuy";
 
 const EVENT_LABELS = { error: "ERROR", hack: "HACK", defense: "DEFENSE" } as const;
@@ -16,7 +17,9 @@ export function activate(context: vscode.ExtensionContext): OfficeSimulationApi 
   const director = new OfficeDirector(office);
   const yourGuy = new YourGuy(office, context.globalState);
   const claude = new ClaudeBridge(office);
+  const guyLooks = new GuyLooks(office, yourGuy, context.globalState);
   context.subscriptions.push(
+    guyLooks,
     office,
     director,
     yourGuy,
@@ -24,6 +27,15 @@ export function activate(context: vscode.ExtensionContext): OfficeSimulationApi 
     vscode.commands.registerCommand("officeSim.connectClaude", () => claude.connect()),
     vscode.commands.registerCommand("officeSim.disconnectClaude", () => claude.disconnect()),
     vscode.commands.registerCommand("officeSim.customizeYou", () => yourGuy.customize()),
+    // From a right-click on a guy in the Office.
+    vscode.commands.registerCommand("officeSim.customizeGuy", (context?: unknown) => {
+      const id = guyFromContext(context);
+      return id === undefined ? yourGuy.customize() : guyLooks.customize(id);
+    }),
+    vscode.commands.registerCommand("officeSim.resetGuy", (context?: unknown) => {
+      const id = guyFromContext(context);
+      return id === undefined ? undefined : guyLooks.reset(id);
+    }),
     vscode.window.registerWebviewViewProvider(OFFICE_PANEL_VIEW_ID, office, { webviewOptions: { retainContextWhenHidden: true } }),
     ...registerOfficeCommands(office),
     // Takes a kind as an argument (for a keybinding), or asks.
@@ -64,7 +76,7 @@ export function activate(context: vscode.ExtensionContext): OfficeSimulationApi 
       }
     }),
   );
-  return createOfficeApi(office, director, yourGuy);
+  return createOfficeApi(office, director, yourGuy, guyLooks);
 }
 
 // The Trigger Event list: Surprise Me, then each group under its own heading.

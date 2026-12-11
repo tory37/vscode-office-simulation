@@ -105,6 +105,10 @@ export interface OfficeSimulationApi {
   readonly onDidChangeYourLook: vscode.Event<OfficeLook>;
   // The looks seeds give changed (All DC mode went on or off, or a guy was dealt his hero): redraw portraits.
   readonly onDidChangeLooks: vscode.Event<void>;
+  // Someone asked to customize one of your agents, by id (right-click him in an Office, Customize This Guy). Open the
+  // character maker on his look with editLook, keep what comes back the way you keep his look, and send it in
+  // setAgents. Until something listens, the Office opens the maker itself and keeps the look over yours.
+  readonly onDidRequestCustomize: vscode.Event<string>;
   // An Office view started (yours or the Office's own). A good time to send anything that isn't in setAgents.
   readonly onDidOpenView: vscode.Event<void>;
 }

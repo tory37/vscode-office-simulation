@@ -1163,7 +1163,51 @@ var OFFICE_SITE_MODULE = (() => {
     "raven",
     "starfire",
     "beastBoy",
-    "blueBeetle"
+    "blueBeetle",
+    "hawkgirl",
+    "blackCanary",
+    "atom",
+    "firestorm",
+    "vixen",
+    "huntress",
+    "batwoman",
+    "redHood",
+    "superboy",
+    "powerGirl",
+    "steel",
+    "kidFlash",
+    "wonderGirl",
+    "atrocitus",
+    "larfleeze",
+    "sinestro",
+    "saintWalker",
+    "indigoOne",
+    "starSapphire",
+    "blackHand",
+    "whiteLantern",
+    "mogo",
+    "constantine",
+    "swampThing",
+    "doctorFate",
+    "boosterGold",
+    "plasticMan",
+    "blackLightning",
+    "static",
+    "misterMiracle",
+    "bigBarda",
+    "captainAtom",
+    "stargirl",
+    "metamorpho",
+    "deathstroke"
+  ];
+  var HERO_TEAMS = [
+    "Justice League",
+    "Bat Family",
+    "Super Family",
+    "Teen Titans",
+    "Lantern Corps",
+    "Justice League Dark",
+    "More Heroes"
   ];
   var RED = "#D21F26";
   var BLUE = "#2456C6";
@@ -1177,6 +1221,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "superman",
       label: "Superman",
+      team: "Justice League",
       shirt: BLUE,
       pants: BLUE,
       shoes: RED,
@@ -1194,6 +1239,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "batman",
       label: "Batman",
+      team: "Justice League",
       shirt: "#5E6470",
       pants: "#5E6470",
       shoes: "#1F2026",
@@ -1211,6 +1257,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "wonderWoman",
       label: "Wonder Woman",
+      team: "Justice League",
       shirt: "#C3202F",
       pants: "#1F3FA8",
       shoes: "#C3202F",
@@ -1228,6 +1275,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "flash",
       label: "The Flash",
+      team: "Justice League",
       shirt: RED,
       pants: RED,
       shoes: YELLOW,
@@ -1244,6 +1292,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "greenLantern",
       label: "Green Lantern",
+      team: "Lantern Corps",
       shirt: GREEN,
       pants: BLACK,
       shoes: GREEN,
@@ -1253,11 +1302,13 @@ var OFFICE_SITE_MODULE = (() => {
       emblemColor: BLACK,
       accent: WHITE,
       boots: GREEN,
-      gloves: WHITE
+      gloves: WHITE,
+      ring: "#7CFF8A"
     },
     {
       id: "aquaman",
       label: "Aquaman",
+      team: "Justice League",
       shirt: "#E8892B",
       pants: "#2E8B57",
       shoes: "#2E8B57",
@@ -1273,6 +1324,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "cyborg",
       label: "Cyborg",
+      team: "Justice League",
       shirt: "#A9B2BC",
       pants: "#A9B2BC",
       shoes: "#6E7782",
@@ -1290,6 +1342,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "martianManhunter",
       label: "Martian Manhunter",
+      team: "Justice League",
       shirt: "#3E9B4F",
       pants: "#2B4FB0",
       shoes: "#2B4FB0",
@@ -1307,6 +1360,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "greenArrow",
       label: "Green Arrow",
+      team: "Justice League",
       shirt: "#2F7D32",
       pants: "#1F5422",
       shoes: "#5A3A22",
@@ -1326,6 +1380,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "shazam",
       label: "Shazam",
+      team: "Justice League",
       shirt: RED,
       pants: RED,
       shoes: YELLOW,
@@ -1342,6 +1397,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "robin",
       label: "Robin",
+      team: "Bat Family",
       shirt: RED,
       pants: "#2F7D32",
       shoes: "#1F2026",
@@ -1360,6 +1416,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "nightwing",
       label: "Nightwing",
+      team: "Bat Family",
       shirt: BLACK,
       pants: BLACK,
       shoes: BLACK,
@@ -1375,6 +1432,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "supergirl",
       label: "Supergirl",
+      team: "Super Family",
       shirt: BLUE,
       pants: RED,
       shoes: RED,
@@ -1391,6 +1449,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "batgirl",
       label: "Batgirl",
+      team: "Bat Family",
       shirt: "#3F3550",
       pants: "#3F3550",
       shoes: YELLOW,
@@ -1409,6 +1468,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "hawkman",
       label: "Hawkman",
+      team: "Justice League",
       shirt: "#000000",
       bareChest: true,
       pants: "#2F7D32",
@@ -1427,6 +1487,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "zatanna",
       label: "Zatanna",
+      team: "Justice League Dark",
       shirt: BLACK,
       pants: "#3A3A44",
       shoes: BLACK,
@@ -1442,6 +1503,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "raven",
       label: "Raven",
+      team: "Teen Titans",
       shirt: BLACK,
       pants: BLACK,
       shoes: BLACK,
@@ -1458,6 +1520,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "starfire",
       label: "Starfire",
+      team: "Teen Titans",
       shirt: "#6A2C91",
       pants: "#6A2C91",
       shoes: "#6A2C91",
@@ -1474,6 +1537,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "beastBoy",
       label: "Beast Boy",
+      team: "Teen Titans",
       shirt: "#5B2C83",
       pants: "#5B2C83",
       shoes: BLACK,
@@ -1489,6 +1553,7 @@ var OFFICE_SITE_MODULE = (() => {
     {
       id: "blueBeetle",
       label: "Blue Beetle",
+      team: "Teen Titans",
       shirt: "#1E5FD1",
       pants: "#1E5FD1",
       shoes: BLACK,
@@ -1500,6 +1565,622 @@ var OFFICE_SITE_MODULE = (() => {
       emblemColor: BLACK,
       boots: BLACK,
       gloves: BLACK
+    },
+    {
+      id: "hawkgirl",
+      label: "Hawkgirl",
+      team: "Justice League",
+      shirt: "#2E8B4A",
+      pants: "#2E8B4A",
+      shoes: "#D9A93A",
+      hair: "#C8452D",
+      hairStyle: "long",
+      sleeveless: true,
+      masks: ["hawkHelmet"],
+      mask: "#E2B23C",
+      back: "wings",
+      cape: "#B89464",
+      emblem: "straps",
+      emblemColor: YELLOW,
+      belt: YELLOW,
+      boots: "#D9A93A"
+    },
+    {
+      id: "blackCanary",
+      label: "Black Canary",
+      team: "Justice League",
+      shirt: "#141418",
+      pants: "#1A1A20",
+      shoes: BLACK,
+      hair: "#F2D16B",
+      hairStyle: "long",
+      coat: "jacket",
+      coatColor: "#33354A",
+      fishnets: true,
+      boots: BLACK
+    },
+    {
+      id: "atom",
+      label: "The Atom",
+      team: "Justice League",
+      shirt: "#2A5BD0",
+      pants: RED,
+      shoes: RED,
+      hairStyle: "bald",
+      masks: ["fullCowl"],
+      mask: "#2A5BD0",
+      emblem: "atom",
+      emblemColor: RED,
+      accent: WHITE,
+      belt: RED,
+      boots: RED,
+      gloves: RED
+    },
+    {
+      id: "firestorm",
+      label: "Firestorm",
+      team: "Justice League",
+      shirt: RED,
+      pants: RED,
+      shoes: YELLOW,
+      hair: "#FF9A1F",
+      hairStyle: "bald",
+      head: ["flame"],
+      sleeves: "#F4F1EA",
+      puffy: true,
+      emblem: "atom",
+      emblemColor: YELLOW,
+      accent: "#FFE58A",
+      belt: YELLOW,
+      boots: YELLOW
+    },
+    {
+      id: "vixen",
+      label: "Vixen",
+      team: "Justice League",
+      shirt: "#F0841E",
+      pants: "#E9B83A",
+      shoes: "#7A4A24",
+      hair: "#15110F",
+      hairStyle: "long",
+      sleeveless: true,
+      emblem: "totem",
+      emblemColor: "#F2D36B",
+      accent: "#4A2A12",
+      belt: "#7A4A24",
+      boots: "#7A4A24"
+    },
+    {
+      id: "huntress",
+      label: "Huntress",
+      team: "Bat Family",
+      shirt: "#6A2E9A",
+      pants: BLACK,
+      shoes: BLACK,
+      hair: "#15110F",
+      hairStyle: "long",
+      masks: ["domino"],
+      mask: "#3A1F55",
+      back: "cape",
+      cape: "#3A1F55",
+      emblem: "cross",
+      emblemColor: WHITE,
+      belt: "#3A1F55",
+      boots: BLACK,
+      gloves: "#6A2E9A"
+    },
+    {
+      id: "batwoman",
+      label: "Batwoman",
+      team: "Bat Family",
+      shirt: "#1C1C22",
+      pants: "#1C1C22",
+      shoes: "#C8202A",
+      hair: "#D2242C",
+      hairStyle: "long",
+      masks: ["batCowl"],
+      mask: "#1C1C22",
+      back: "cape",
+      cape: "#C8202A",
+      emblem: "bat",
+      emblemColor: "#E0262E",
+      boots: "#C8202A",
+      gloves: "#C8202A"
+    },
+    {
+      id: "redHood",
+      label: "Red Hood",
+      team: "Bat Family",
+      shirt: "#3A3D46",
+      pants: "#2A2C33",
+      shoes: BLACK,
+      hairStyle: "bald",
+      masks: ["helmet"],
+      mask: "#C8202A",
+      lens: WHITE,
+      coat: "jacket",
+      coatColor: "#6B4226",
+      emblem: "bat",
+      emblemColor: "#D8262E",
+      gloves: "#222226"
+    },
+    {
+      id: "superboy",
+      label: "Superboy",
+      team: "Super Family",
+      shirt: "#1C1C22",
+      pants: "#3D5A9E",
+      shoes: BLACK,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      shortSleeves: true,
+      emblem: "shield",
+      emblemColor: RED,
+      accent: RED
+    },
+    {
+      id: "powerGirl",
+      label: "Power Girl",
+      team: "Super Family",
+      shirt: "#F4F4F8",
+      pants: "#F4F4F8",
+      shoes: "#2456C6",
+      hair: "#F0D27A",
+      hairStyle: "bob",
+      back: "cape",
+      cape: RED,
+      belt: "#2456C6",
+      boots: "#2456C6",
+      gloves: "#2456C6"
+    },
+    {
+      id: "steel",
+      label: "Steel",
+      team: "Super Family",
+      shirt: "#A9B2BC",
+      pants: "#8E98A4",
+      shoes: "#6E7782",
+      hairStyle: "bald",
+      masks: ["helmet"],
+      mask: "#BCC4CE",
+      lens: "#E02424",
+      back: "cape",
+      cape: RED,
+      emblem: "shield",
+      emblemColor: RED,
+      accent: "#E8EBEF",
+      boots: "#6E7782",
+      gloves: "#6E7782",
+      held: "hammer",
+      gear: "#6B4A2E",
+      gearLight: "#3E434C"
+    },
+    {
+      id: "kidFlash",
+      label: "Kid Flash",
+      team: "Teen Titans",
+      shirt: YELLOW,
+      pants: RED,
+      shoes: YELLOW,
+      hair: "#D8462A",
+      hairStyle: "bald",
+      masks: ["speedCowl"],
+      mask: YELLOW,
+      head: ["hairOut"],
+      emblem: "bolt",
+      emblemColor: RED,
+      accent: WHITE,
+      gloves: RED,
+      boots: YELLOW
+    },
+    {
+      id: "wonderGirl",
+      label: "Wonder Girl",
+      team: "Teen Titans",
+      shirt: "#C3202F",
+      pants: "#3D5A9E",
+      shoes: "#C3202F",
+      hair: "#F0D27A",
+      hairStyle: "long",
+      shortSleeves: true,
+      emblem: "eagle",
+      emblemColor: GOLD,
+      belt: GOLD,
+      lasso: true,
+      gear: "#F2D36B",
+      boots: "#C3202F"
+    },
+    {
+      id: "atrocitus",
+      label: "Atrocitus (Red Lantern)",
+      team: "Lantern Corps",
+      shirt: "#E0342C",
+      pants: BLACK,
+      shoes: "#E0342C",
+      skin: "#9A2226",
+      eyes: YELLOW,
+      hairStyle: "bald",
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: WHITE,
+      boots: "#E0342C",
+      gloves: BLACK,
+      ring: "#FF5A4A",
+      bulky: true
+    },
+    {
+      id: "larfleeze",
+      label: "Larfleeze (Orange Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F28C28",
+      pants: BLACK,
+      shoes: "#F28C28",
+      skin: "#C8682A",
+      eyes: "#FFF2B0",
+      hairStyle: "bald",
+      head: ["bigEars"],
+      detail: "#8A4018",
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: WHITE,
+      boots: "#F28C28",
+      gloves: BLACK,
+      ring: "#FFB04A"
+    },
+    {
+      id: "sinestro",
+      label: "Sinestro (Yellow Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F5D02E",
+      pants: BLACK,
+      shoes: "#F5D02E",
+      skin: "#C2357E",
+      hair: "#121214",
+      hairStyle: "short",
+      head: ["widowsPeak", "mustache"],
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: WHITE,
+      boots: "#F5D02E",
+      gloves: BLACK,
+      ring: "#FFF07A"
+    },
+    {
+      id: "saintWalker",
+      label: "Saint Walker (Blue Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F4F4F8",
+      pants: "#F4F4F8",
+      shoes: "#2A5BD0",
+      skin: "#4A86D8",
+      eyes: "#F4F4F8",
+      hairStyle: "bald",
+      coat: "robe",
+      coatColor: "#2E64C8",
+      trim: "#F4F4F8",
+      emblem: "lantern",
+      emblemColor: "#F4F4F8",
+      accent: "#3FA0FF",
+      ring: "#8FD0FF"
+    },
+    {
+      id: "indigoOne",
+      label: "Indigo-1 (Indigo Tribe)",
+      team: "Lantern Corps",
+      shirt: "#4B3A9E",
+      pants: "#4B3A9E",
+      shoes: "#2A1F5A",
+      skin: "#8A5CC0",
+      eyes: "#F4F4F8",
+      hairStyle: "bald",
+      head: ["markings"],
+      detail: "#2A1A4A",
+      coat: "robe",
+      coatColor: "#33287A",
+      trim: "#7B68EE",
+      emblem: "lantern",
+      emblemColor: "#2A1F5A",
+      accent: "#9A8CFF",
+      ring: "#B4A8FF",
+      held: "staff",
+      gear: "#B08A3A",
+      gearLight: "#DCD4FF"
+    },
+    {
+      id: "starSapphire",
+      label: "Star Sapphire",
+      team: "Lantern Corps",
+      shirt: "#E05AA8",
+      pants: "#7A3FB8",
+      shoes: "#7A3FB8",
+      hair: "#1C1420",
+      hairStyle: "long",
+      sleeveless: true,
+      gem: "#C77DFF",
+      emblem: "lantern",
+      emblemColor: "#7A3FB8",
+      accent: "#F4A8E0",
+      boots: "#7A3FB8",
+      ring: "#F08AE0"
+    },
+    {
+      id: "blackHand",
+      label: "Black Hand (Black Lantern)",
+      team: "Lantern Corps",
+      shirt: BLACK,
+      pants: "#55585F",
+      shoes: BLACK,
+      skin: "#C9CDD2",
+      hair: "#16161A",
+      hairStyle: "short",
+      eyes: "#08080A",
+      head: ["sunken"],
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: "#8A8F98",
+      boots: BLACK,
+      ring: "#3A3D44"
+    },
+    {
+      id: "whiteLantern",
+      label: "Kyle Rayner (White Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F4F4F8",
+      pants: "#E2E5EC",
+      shoes: "#F4F4F8",
+      hair: "#1C1C24",
+      hairStyle: "spiky",
+      masks: ["domino"],
+      mask: "#F4F4F8",
+      lens: "#BFE8FF",
+      emblem: "lantern",
+      emblemColor: "#E2E5EC",
+      accent: "#A8B0BC",
+      boots: "#F4F4F8",
+      gloves: "#F4F4F8",
+      ring: "#FFFFFF"
+    },
+    {
+      id: "mogo",
+      label: "Mogo",
+      team: "Lantern Corps",
+      shirt: "#4FA84A",
+      pants: "#4FA84A",
+      shoes: "#4FA84A",
+      skin: "#58B552",
+      planet: true,
+      patches: ["#2E7A34", "#E4F4DA", "#8EDC7A", "#2E7A34"],
+      mask: "#16181C",
+      emblem: "lantern",
+      emblemColor: "#6CF07A"
+    },
+    {
+      id: "constantine",
+      label: "Constantine",
+      team: "Justice League Dark",
+      shirt: "#F0EEE6",
+      pants: "#3A3A44",
+      shoes: "#3A2A1E",
+      hair: "#E2C266",
+      hairStyle: "spiky",
+      coat: "trench",
+      coatColor: "#C8A16A",
+      tie: "#B0262C",
+      head: ["cigarette"],
+      gear: "#F4F4F8",
+      gearLight: "#FF7A2A",
+      detail: "#B8BCC4"
+    },
+    {
+      id: "swampThing",
+      label: "Swamp Thing",
+      team: "Justice League Dark",
+      shirt: "#4A7A2C",
+      pants: "#3E6A24",
+      shoes: "#3E6A24",
+      skin: "#4A7A2C",
+      hair: "#2F5A1E",
+      hairStyle: "curly",
+      eyes: "#FF3A2A",
+      sleeveless: true,
+      moss: "#78A83A",
+      gear: "#6B4A2A",
+      bulky: true
+    },
+    {
+      id: "doctorFate",
+      label: "Doctor Fate",
+      team: "Justice League Dark",
+      shirt: "#1F4FB8",
+      pants: "#1F4FB8",
+      shoes: GOLD,
+      hairStyle: "bald",
+      masks: ["fateHelmet"],
+      mask: GOLD,
+      lens: "#101018",
+      back: "cape",
+      cape: GOLD,
+      emblem: "amulet",
+      emblemColor: "#FFE58A",
+      accent: GOLD,
+      belt: GOLD,
+      boots: GOLD,
+      gloves: GOLD
+    },
+    {
+      id: "boosterGold",
+      label: "Booster Gold",
+      team: "More Heroes",
+      shirt: GOLD,
+      pants: "#2456C6",
+      shoes: GOLD,
+      hair: "#F0D27A",
+      hairStyle: "short",
+      masks: ["visorBand"],
+      mask: GOLD,
+      lens: "#3FC8F0",
+      sleeves: "#2456C6",
+      emblem: "star",
+      emblemColor: "#2456C6",
+      belt: "#2456C6",
+      boots: GOLD,
+      gloves: GOLD
+    },
+    {
+      id: "plasticMan",
+      label: "Plastic Man",
+      team: "More Heroes",
+      shirt: RED,
+      pants: RED,
+      shoes: BLACK,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      masks: ["goggles"],
+      mask: "#F4F4F8",
+      lens: "#1A1A22",
+      belt: BLACK,
+      trim: YELLOW,
+      beltStripes: true,
+      boots: BLACK,
+      stretchy: true
+    },
+    {
+      id: "blackLightning",
+      label: "Black Lightning",
+      team: "More Heroes",
+      shirt: "#2050C0",
+      pants: BLACK,
+      shoes: BLACK,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      masks: ["goggles"],
+      mask: BLACK,
+      lens: "#BFE8FF",
+      emblem: "zigzag",
+      emblemColor: WHITE,
+      boots: BLACK,
+      gloves: BLACK
+    },
+    {
+      id: "static",
+      label: "Static",
+      team: "More Heroes",
+      shirt: BLACK,
+      pants: "#262A38",
+      shoes: "#F4F4F8",
+      hairStyle: "short",
+      hair: "#1C1C24",
+      accessory: "cap",
+      accessoryColor: "#16161A",
+      coat: "jacket",
+      coatColor: "#2B5BD8",
+      emblem: "smallBolt",
+      emblemColor: WHITE
+    },
+    {
+      id: "misterMiracle",
+      label: "Mister Miracle",
+      team: "More Heroes",
+      shirt: RED,
+      pants: RED,
+      shoes: "#2F8F3A",
+      hairStyle: "bald",
+      masks: ["fullCowl"],
+      mask: RED,
+      lens: YELLOW,
+      back: "shortCape",
+      cape: "#2F8F3A",
+      emblem: "stripes",
+      emblemColor: YELLOW,
+      belt: YELLOW,
+      boots: "#2F8F3A",
+      gloves: "#2F8F3A"
+    },
+    {
+      id: "bigBarda",
+      label: "Big Barda",
+      team: "More Heroes",
+      shirt: "#2A3F8A",
+      pants: "#2A3F8A",
+      shoes: GOLD,
+      hair: "#15110F",
+      hairStyle: "long",
+      masks: ["openHelmet"],
+      mask: GOLD,
+      emblem: "straps",
+      emblemColor: GOLD,
+      belt: GOLD,
+      boots: GOLD,
+      cuffs: GOLD,
+      bulky: true
+    },
+    {
+      id: "captainAtom",
+      label: "Captain Atom",
+      team: "More Heroes",
+      shirt: "#C9CED6",
+      pants: "#B4BBC6",
+      shoes: "#9AA3AE",
+      skin: "#D8DDE4",
+      hair: "#EEF1F5",
+      hairStyle: "short",
+      eyes: "#F4F8FF",
+      emblem: "atom",
+      emblemColor: "#E02424",
+      accent: "#FF6A5A"
+    },
+    {
+      id: "stargirl",
+      label: "Stargirl",
+      team: "More Heroes",
+      shirt: "#2456C6",
+      pants: "#D21F26",
+      shoes: "#D21F26",
+      hair: "#F0D27A",
+      hairStyle: "long",
+      masks: ["domino"],
+      mask: "#2456C6",
+      emblem: "star",
+      emblemColor: WHITE,
+      trim: WHITE,
+      legStripes: true,
+      held: "staff",
+      gear: "#C9CED6",
+      gearLight: "#FFE14D"
+    },
+    {
+      id: "metamorpho",
+      label: "Metamorpho",
+      team: "More Heroes",
+      shirt: "#4E8C7A",
+      pants: "#4E8C7A",
+      shoes: "#4E8C7A",
+      skin: "#C4B2DC",
+      eyes: "#1A1A2E",
+      hairStyle: "bald",
+      briefs: BLACK,
+      patches: ["#B4532F", "#D9C04A", "#5A8A4A", "#8A5A32"]
+    },
+    {
+      id: "deathstroke",
+      label: "Deathstroke",
+      team: "More Heroes",
+      shirt: "#26355A",
+      pants: "#2C2F3A",
+      shoes: "#2C2F3A",
+      hairStyle: "bald",
+      masks: ["split"],
+      mask: "#E0741C",
+      trim: "#2C2F3A",
+      lens: WHITE,
+      head: ["goatee"],
+      detail: WHITE,
+      back: "sword",
+      gear: "#7A5A3A",
+      gearLight: "#D4D9E0",
+      belt: "#E0741C",
+      cuffs: "#E0741C",
+      boots: "#2C2F3A"
     }
   ];
   var HERO_BY_ID = new Map(HEROES.map((hero) => [hero.id, hero]));
@@ -3274,6 +3955,46 @@ var OFFICE_SITE_MODULE = (() => {
     }
     return result;
   }
+  function shuffleHeroes(previous, entries, random) {
+    const result = /* @__PURE__ */ new Map();
+    for (const entry of entries) {
+      if (entry.hero !== void 0 && !result.has(entry.seed)) {
+        result.set(entry.seed, entry.hero);
+      }
+    }
+    const pool = HERO_IDS.filter((hero) => ![...result.values()].includes(hero));
+    for (let index = pool.length - 1; index > 0; index--) {
+      const other = Math.min(index, Math.floor(random() * (index + 1)));
+      [pool[index], pool[other]] = [pool[other], pool[index]];
+    }
+    for (const { seed } of entries) {
+      if (result.has(seed)) {
+        continue;
+      }
+      const last = previous.get(seed);
+      let at = pool.findIndex((hero2) => hero2 !== last);
+      if (at < 0) {
+        at = pool.length > 0 ? 0 : -1;
+      }
+      let hero;
+      if (at >= 0) {
+        hero = pool.splice(at, 1)[0];
+      } else {
+        const others = HERO_IDS.filter((candidate) => candidate !== last);
+        hero = others[Math.min(others.length - 1, Math.floor(random() * others.length))];
+      }
+      result.set(seed, hero);
+    }
+    for (const [seed, hero] of previous) {
+      if (result.size >= KEPT) {
+        break;
+      }
+      if (!result.has(seed)) {
+        result.set(seed, hero);
+      }
+    }
+    return result;
+  }
 
   // src/sceneEventSchedule.ts
   var SCENE_EVENT_KINDS = ["error", "hack", "defense"];
@@ -3302,13 +4023,16 @@ var OFFICE_SITE_MODULE = (() => {
     activityLevels: ["off", "few", "some", "lots"],
     activitySwaps: ["never", "rare", "normal", "often"],
     races: RACES.map((race) => ({ id: race.id, label: race.label })),
-    heroes: HEROES.map((hero) => ({ id: hero.id, label: hero.label })),
+    heroes: HEROES.map((hero) => ({ id: hero.id, label: hero.label, team: hero.team })),
+    heroTeams: [...HERO_TEAMS],
     // All DC mode's dealing, as the extension does it: seeds in order (your guy first) to heroes.
     dealHeroes: (entries, previous = {}) => Object.fromEntries([...assignHeroes(new Map(Object.entries(previous)), entries)].filter(([seed]) => entries.some((entry) => entry.seed === seed))),
+    // The shield while All DC is on: a new deal, a hero a look wears held.
+    shuffleHeroes: (entries, previous = {}) => Object.fromEntries([...shuffleHeroes(new Map(Object.entries(previous)), entries, Math.random)].filter(([seed]) => entries.some((entry) => entry.seed === seed))),
     defaultLook: DEFAULT_YOUR_LOOK,
     // The Claude Code bridge's own logic, so the site's demo maps hook events exactly as the extension does.
     claude: { applyClaudeEvent, mainGuyFor, workersFor, hookEvents: [...HOOK_EVENTS], hookCommand: HOOK_COMMAND, exampleSettings: withOfficeHooks({}) }
   };
   return __toCommonJS(data_exports);
 })();
-window.OFFICE_SITE = Object.assign(OFFICE_SITE_MODULE.OFFICE_SITE, {"version":"0.3.0","settings":[{"key":"officeSim.scene","type":"string","default":"office","values":["office","serverRoom","forest","field","riverbed","cave","moon","beach","snowfield","desert","reef","library","rooftop"],"description":"The Office view's room. Switch it with **Office: Switch Scene…** or the button on the view."},{"key":"officeSim.critters","type":"boolean","default":true,"description":"Every so often a few critters for the scene run across the Office: mice in the office, foxes and rabbits in the forest, chickens in the field, ducks and frogs by the river, bats in the cave, little aliens on the moon. Idle guys stop to watch."},{"key":"officeSim.fliers","type":"boolean","default":true,"description":"Every so often something for the scene flies over the Office: pigeons and paper planes in the office, drones and ghosts in the server room, owls and hawks in the forest, geese and hot-air balloons over the field, herons and dragonflies by the river, a dragon or a phoenix in the cave, rockets, meteors, and a space whale on the moon. Some only come out by day or by night. Idle guys look up."},{"key":"officeSim.activities","type":"string","default":"some","values":["off","few","some","lots"],"description":"Things to do between jobs on the Office's empty desk spots: pinball, arcade cabinets, a claw machine, arcade hoops, darts, karaoke, a jukebox, ping pong, foosball, air hockey, chess, a punching bag, a treadmill, an exercise bike, a piano, an easel, yoga mats, weights, a trampoline, a beanbag, a massage chair, a meditation cushion, and VR. The maintenance crew carries them in and out now and then, so the room changes, and makes room when a new guy needs the spot. Idle guys go use them: some alone, some taking turns with a buddy, and the table games two at a time. How many stand depends on the free spots, so a bigger room or fewer guys gets more."},{"key":"officeSim.activitySwaps","type":"string","default":"normal","values":["never","rare","normal","often"],"description":"How often the maintenance crew swaps an activity out for something new. How many there are is officeSim.activities. The crew waits for nobody to be on one before taking it out."},{"key":"officeSim.dayNight","type":"boolean","default":true,"description":"Light the Office by your clock: sunrise, golden hour, sunset, and night, with the sun and the real phase of the moon in the sky. Outdoor scenes get dark at night and screens and fires light up around them; the office keeps its lights on; the server room and the cave never see the sky. On the moon a day lasts a month. Off keeps it daytime."},{"key":"officeSim.weather","type":"string","default":"auto","values":["auto","off","clear","cloudy","overcast","fog","drizzle","rain","storm","hail","sleet","snow","blizzard","windy","sandstorm","heatwave"],"description":"The Office's weather. Outdoor scenes get all of it: clouds, rain and puddles, umbrellas, snow that settles, hail, fog, sand, heat shimmer, wind, lightning, and rainbows after the rain. The office and library see it through their windows and dim under dark clouds. The server room's lights flicker when lightning strikes, and rain up top drips into the cave. The moon has no air, so no weather. The weather scenes have differs: the beach and reef are coastal (no snow), the snowfield is polar, and the desert is dry (heat and sandstorms). The guys say something when it turns, and jump at thunder. Change Weather in the view's title bar sets this."},{"key":"officeSim.visitors","type":"string","default":"normal","values":["off","rare","normal","often","packed"],"description":"How often people from other departments (sometimes a manager) drop into the Office. Up to five hang around at once: some say something and leave, others stay a minute or two, and some settle in for a good while to chat, get coffee, and loom over busy guys. Each guy answers in his own way: the suck-up says \"OK BOSS!\", the reasonable ones grumble."},{"key":"officeSim.chatter","type":"string","default":"tidy","values":["tidy","bubbles","log","quiet"],"description":"How the Office shows what the guys say. In every style, hovering a guy shows his line, and your own lines during an event and a show's act are always in bubbles. **Office: Chatter…** switches it from the Office view."},{"key":"officeSim.talk","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the Office guys talk on their own: chats with each other, mutters while typing, and musings while idle. Visitors, shows, events, and critters keep their own lines. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.bubbleLook","type":"string","default":"soft","values":["solid","soft","faint"],"description":"How the Office's speech bubbles look. The text stays solid, and hovering a guy makes his bubble solid. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.performances","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often someone comes to the Office to put on a show: a guitarist, a band, a lunch or snack trolley, a comedian under a spotlight, a magician, or a DJ with a mirror ball. The idle and sleeping guys gather round to watch, cheer, laugh, and eat; busy guys keep working and get their lunch left on their desks. A show waits until someone is free to watch. Play one now with **Office: Play Show…**."},{"key":"officeSim.invasions","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often something comes through and trashes the Office: aliens (beamed down; they zap guys or float them up in a beam), zombies (anyone bitten joins them for a bit), raiders (they bonk heads and run off with the loot), vampires (they tackle a guy, slurp, and leave him pale), robots (lasers from across the room), ghosts (a BOO! and he faints, pale), werewolves (anyone bitten joins the pack), slimes (SPLAT! and he's green and sticky), mummies (they wrap him up), or demons (fireballs leave him sooty). Everyone runs and hides, busy or not, and gets knocked down seeing stars. Nobody's hurt: once they go, the guys come to one by one, look around, say how weird that was, dust off, sweep up the mess, and get back to it. Start one now with **Office: Start Invasion…**."},{"key":"officeSim.heroEvents","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often villains break into the Office and DC heroes come to save the day: the Bat-Signal (the Joker's gang, then Batman and his family), the Justice League (Parademons), the Teen Titans (the H.I.V.E.), the Lantern Corps (the Sinestro Corps), or the Flash (the Rogues, outrun at super speed). The villains attack like an invasion, then the team lands, punches and blasts them out, strikes a pose while the guys come to and thank them, and flies off. Start one now with **Office: Start Hero Event…**, or pick one under Heroes in **Trigger Event**."},{"key":"officeSim.gatherings","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the whole room stops for something together: a yoga class, a fire safety lesson (the marshal lights a bin and puts it out), a card duel, a dance circle (one at a time in the middle), a birthday party with cake, an all-hands meeting, a trivia quiz, karaoke, campfire stories, or team-building trust falls. The desks in the middle slide to the sides, everyone who isn't busy comes over, and it happens in the cleared middle; busy guys keep working at their desks wherever they slid to. Then the desks slide back. A gathering waits until someone is free to come. Start one now with **Office: Start Gathering…**."},{"key":"officeSim.quiet","type":"boolean","default":false,"description":"Quiet: no shows, visitors, invasions, gatherings, or scene events come on their own, in the Office (a host's own views keep theirs). **Office: Trigger Event…** still starts any of them. The bell on the Office view turns it on and off."},{"key":"officeSim.events","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often your guy acts out a scene event on his own: an ERROR, a HACK, or a DEFENSE, with his monitors and the room joining in. Play one now with **Office: Play Scene Event…**. An extension that plays its own events (Overseer does) takes over from this."},{"key":"officeSim.races","type":"boolean","default":true,"description":"Give the pixel guys races: orcs, elves, aliens, robots, centaurs, ghosts, and 30 more, each as likely as human. Visitors get them too. Pick one for a session with **Pixel Guy → Pick Race…** on its row's menu. Off makes everyone human, except guys you picked a race for."},{"key":"officeSim.allDC","type":"boolean","default":false,"description":"All DC mode: every guy in the Office suits up as a DC hero (Superman, Batman, Wonder Woman, The Flash, Green Lantern, and 15 more), each a different one while they go round. Your guy too. A guy whose look already wears a hero keeps his. The shield button in the Office's title bar turns it on and off. Any look can wear a hero without it: pick one under **Hero** in the character maker."},{"key":"officeSim.you","type":"boolean","default":true,"description":"Put you in the Office: your own guy at a two-monitor station in the middle of the room, who reacts to the ERROR, HACK, and DEFENSE scene events along with his monitors. Make his look with **Office: Customize Your Guy…**."},{"key":"officeSim.yourLook","type":"object","default":{},"description":"Your guy's look. Make it with **Office: Customize Your Guy…** (or click your guy), which opens the character maker and saves here. Leave a field out for the default: a blonde ponytail with one side shaved, blue eyes, a thick orange beard, a black muscle shirt, white shorts, and black flip flops. Colors are `#rrggbb`; `race` takes a race id and `marks` its three colors."},{"key":"officeSim.claude.workers","type":"boolean","default":true,"description":"With Claude Code connected (**Office: Connect Claude Code…**), give each Claude session in this window's folders a worker of its own, busy while Claude works and idle when it stops. Your guy works while any of them does. An extension that sends its own workers (Overseer does) takes over from this."}],"commands":[{"id":"officeSim.switchScene","title":"Office: Switch Scene…"},{"id":"officeSim.triggerEvent","title":"Office: Trigger Event…"},{"id":"officeSim.stop","title":"Office: Stop Whatever's Playing"},{"id":"officeSim.quietOn","title":"Office: Quiet: Pause Shows, Visitors, Invasions, and Events"},{"id":"officeSim.quietOff","title":"Office: Quiet Is On: Let Things Happen Again"},{"id":"officeSim.allDCOn","title":"Office: All DC: Everyone Suits Up as a DC Hero"},{"id":"officeSim.allDCOff","title":"Office: All DC Is On: Back to Street Clothes"},{"id":"officeSim.toggleNight","title":"Office: Day / Night for Ten Minutes"},{"id":"officeSim.changeWeather","title":"Office: Change Weather…"},{"id":"officeSim.openSettings","title":"Office: Office Settings"},{"id":"officeSim.playShow","title":"Office: Play Show…"},{"id":"officeSim.startInvasion","title":"Office: Start Invasion…"},{"id":"officeSim.startHeroEvent","title":"Office: Start Hero Event…"},{"id":"officeSim.startGathering","title":"Office: Start Gathering…"},{"id":"officeSim.chatter","title":"Office: Chatter…"},{"id":"officeSim.playEvent","title":"Office: Play Scene Event…"},{"id":"officeSim.customizeYou","title":"Office: Customize Your Guy…"},{"id":"officeSim.connectClaude","title":"Office: Connect Claude Code…"},{"id":"officeSim.disconnectClaude","title":"Office: Disconnect Claude Code"}]});
+window.OFFICE_SITE = Object.assign(OFFICE_SITE_MODULE.OFFICE_SITE, {"version":"0.3.0","settings":[{"key":"officeSim.scene","type":"string","default":"office","values":["office","serverRoom","forest","field","riverbed","cave","moon","beach","snowfield","desert","reef","library","rooftop"],"description":"The Office view's room. Switch it with **Office: Switch Scene…** or the button on the view."},{"key":"officeSim.critters","type":"boolean","default":true,"description":"Every so often a few critters for the scene run across the Office: mice in the office, foxes and rabbits in the forest, chickens in the field, ducks and frogs by the river, bats in the cave, little aliens on the moon. Idle guys stop to watch."},{"key":"officeSim.fliers","type":"boolean","default":true,"description":"Every so often something for the scene flies over the Office: pigeons and paper planes in the office, drones and ghosts in the server room, owls and hawks in the forest, geese and hot-air balloons over the field, herons and dragonflies by the river, a dragon or a phoenix in the cave, rockets, meteors, and a space whale on the moon. Some only come out by day or by night. Idle guys look up."},{"key":"officeSim.activities","type":"string","default":"some","values":["off","few","some","lots"],"description":"Things to do between jobs on the Office's empty desk spots: pinball, arcade cabinets, a claw machine, arcade hoops, darts, karaoke, a jukebox, ping pong, foosball, air hockey, chess, a punching bag, a treadmill, an exercise bike, a piano, an easel, yoga mats, weights, a trampoline, a beanbag, a massage chair, a meditation cushion, and VR. The maintenance crew carries them in and out now and then, so the room changes, and makes room when a new guy needs the spot. Idle guys go use them: some alone, some taking turns with a buddy, and the table games two at a time. How many stand depends on the free spots, so a bigger room or fewer guys gets more."},{"key":"officeSim.activitySwaps","type":"string","default":"normal","values":["never","rare","normal","often"],"description":"How often the maintenance crew swaps an activity out for something new. How many there are is officeSim.activities. The crew waits for nobody to be on one before taking it out."},{"key":"officeSim.dayNight","type":"boolean","default":true,"description":"Light the Office by your clock: sunrise, golden hour, sunset, and night, with the sun and the real phase of the moon in the sky. Outdoor scenes get dark at night and screens and fires light up around them; the office keeps its lights on; the server room and the cave never see the sky. On the moon a day lasts a month. Off keeps it daytime."},{"key":"officeSim.weather","type":"string","default":"auto","values":["auto","off","clear","cloudy","overcast","fog","drizzle","rain","storm","hail","sleet","snow","blizzard","windy","sandstorm","heatwave"],"description":"The Office's weather. Outdoor scenes get all of it: clouds, rain and puddles, umbrellas, snow that settles, hail, fog, sand, heat shimmer, wind, lightning, and rainbows after the rain. The office and library see it through their windows and dim under dark clouds. The server room's lights flicker when lightning strikes, and rain up top drips into the cave. The moon has no air, so no weather. The weather scenes have differs: the beach and reef are coastal (no snow), the snowfield is polar, and the desert is dry (heat and sandstorms). The guys say something when it turns, and jump at thunder. Change Weather in the view's title bar sets this."},{"key":"officeSim.visitors","type":"string","default":"normal","values":["off","rare","normal","often","packed"],"description":"How often people from other departments (sometimes a manager) drop into the Office. Up to five hang around at once: some say something and leave, others stay a minute or two, and some settle in for a good while to chat, get coffee, and loom over busy guys. Each guy answers in his own way: the suck-up says \"OK BOSS!\", the reasonable ones grumble."},{"key":"officeSim.chatter","type":"string","default":"tidy","values":["tidy","bubbles","log","quiet"],"description":"How the Office shows what the guys say. In every style, hovering a guy shows his line, and your own lines during an event and a show's act are always in bubbles. **Office: Chatter…** switches it from the Office view."},{"key":"officeSim.talk","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the Office guys talk on their own: chats with each other, mutters while typing, and musings while idle. Visitors, shows, events, and critters keep their own lines. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.bubbleLook","type":"string","default":"soft","values":["solid","soft","faint"],"description":"How the Office's speech bubbles look. The text stays solid, and hovering a guy makes his bubble solid. **Office: Chatter…** sets it from the Office view."},{"key":"officeSim.performances","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often someone comes to the Office to put on a show: a guitarist, a band, a lunch or snack trolley, a comedian under a spotlight, a magician, or a DJ with a mirror ball. The idle and sleeping guys gather round to watch, cheer, laugh, and eat; busy guys keep working and get their lunch left on their desks. A show waits until someone is free to watch. Play one now with **Office: Play Show…**."},{"key":"officeSim.invasions","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often something comes through and trashes the Office: aliens (beamed down; they zap guys or float them up in a beam), zombies (anyone bitten joins them for a bit), raiders (they bonk heads and run off with the loot), vampires (they tackle a guy, slurp, and leave him pale), robots (lasers from across the room), ghosts (a BOO! and he faints, pale), werewolves (anyone bitten joins the pack), slimes (SPLAT! and he's green and sticky), mummies (they wrap him up), or demons (fireballs leave him sooty). Everyone runs and hides, busy or not, and gets knocked down seeing stars. Nobody's hurt: once they go, the guys come to one by one, look around, say how weird that was, dust off, sweep up the mess, and get back to it. Start one now with **Office: Start Invasion…**."},{"key":"officeSim.heroEvents","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often villains break into the Office and DC heroes come to save the day: the Bat-Signal (the Joker's gang, then Batman and his family), the Justice League (Parademons), the Teen Titans (the H.I.V.E.), the Lantern Corps (the Sinestro Corps), or the Flash (the Rogues, outrun at super speed). The villains attack like an invasion, then the team lands, punches and blasts them out, strikes a pose while the guys come to and thank them, and flies off. Start one now with **Office: Start Hero Event…**, or pick one under Heroes in **Trigger Event**."},{"key":"officeSim.gatherings","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often the whole room stops for something together: a yoga class, a fire safety lesson (the marshal lights a bin and puts it out), a card duel, a dance circle (one at a time in the middle), a birthday party with cake, an all-hands meeting, a trivia quiz, karaoke, campfire stories, or team-building trust falls. The desks in the middle slide to the sides, everyone who isn't busy comes over, and it happens in the cleared middle; busy guys keep working at their desks wherever they slid to. Then the desks slide back. A gathering waits until someone is free to come. Start one now with **Office: Start Gathering…**."},{"key":"officeSim.quiet","type":"boolean","default":false,"description":"Quiet: no shows, visitors, invasions, gatherings, or scene events come on their own, in the Office (a host's own views keep theirs). **Office: Trigger Event…** still starts any of them. The bell on the Office view turns it on and off."},{"key":"officeSim.events","type":"string","default":"normal","values":["off","rare","normal","often"],"description":"How often your guy acts out a scene event on his own: an ERROR, a HACK, or a DEFENSE, with his monitors and the room joining in. Play one now with **Office: Play Scene Event…**. An extension that plays its own events (Overseer does) takes over from this."},{"key":"officeSim.races","type":"boolean","default":true,"description":"Give the pixel guys races: orcs, elves, aliens, robots, centaurs, ghosts, and 30 more, each as likely as human. Visitors get them too. Pick one for a session with **Pixel Guy → Pick Race…** on its row's menu. Off makes everyone human, except guys you picked a race for."},{"key":"officeSim.allDC","type":"boolean","default":false,"description":"All DC mode: every guy in the Office suits up as a DC hero (Superman, Batman, Wonder Woman, The Flash, Green Lantern, and 50 more), each a different one while they go round. Your guy too. A guy whose look already wears a hero keeps his. The shield button in the Office's title bar turns it on; while it's on, the shield shuffles everyone's heroes and the button beside it turns it off. Any look can wear a hero without it: pick one under **Hero** in the character maker."},{"key":"officeSim.you","type":"boolean","default":true,"description":"Put you in the Office: your own guy at a two-monitor station in the middle of the room, who reacts to the ERROR, HACK, and DEFENSE scene events along with his monitors. Make his look with **Office: Customize Your Guy…**."},{"key":"officeSim.yourLook","type":"object","default":{},"description":"Your guy's look. Make it with **Office: Customize Your Guy…** (or click your guy), which opens the character maker and saves here. Leave a field out for the default: a blonde ponytail with one side shaved, blue eyes, a thick orange beard, a black muscle shirt, white shorts, and black flip flops. Colors are `#rrggbb`; `race` takes a race id and `marks` its three colors."},{"key":"officeSim.claude.workers","type":"boolean","default":true,"description":"With Claude Code connected (**Office: Connect Claude Code…**), give each Claude session in this window's folders a worker of its own, busy while Claude works and idle when it stops. Your guy works while any of them does. An extension that sends its own workers (Overseer does) takes over from this."}],"commands":[{"id":"officeSim.switchScene","title":"Office: Switch Scene…"},{"id":"officeSim.triggerEvent","title":"Office: Trigger Event…"},{"id":"officeSim.stop","title":"Office: Stop Whatever's Playing"},{"id":"officeSim.quietOn","title":"Office: Quiet: Pause Shows, Visitors, Invasions, and Events"},{"id":"officeSim.quietOff","title":"Office: Quiet Is On: Let Things Happen Again"},{"id":"officeSim.allDCOn","title":"Office: All DC: Everyone Suits Up as a DC Hero"},{"id":"officeSim.customizeGuy","title":"Office: Customize This Guy…"},{"id":"officeSim.resetGuy","title":"Office: Reset This Guy's Look"},{"id":"officeSim.shuffleHeroes","title":"Office: All DC: Shuffle Everyone's Heroes"},{"id":"officeSim.allDCOff","title":"Office: All DC Is On: Back to Street Clothes"},{"id":"officeSim.toggleNight","title":"Office: Day / Night for Ten Minutes"},{"id":"officeSim.changeWeather","title":"Office: Change Weather…"},{"id":"officeSim.openSettings","title":"Office: Office Settings"},{"id":"officeSim.playShow","title":"Office: Play Show…"},{"id":"officeSim.startInvasion","title":"Office: Start Invasion…"},{"id":"officeSim.startHeroEvent","title":"Office: Start Hero Event…"},{"id":"officeSim.startGathering","title":"Office: Start Gathering…"},{"id":"officeSim.chatter","title":"Office: Chatter…"},{"id":"officeSim.playEvent","title":"Office: Play Scene Event…"},{"id":"officeSim.customizeYou","title":"Office: Customize Your Guy…"},{"id":"officeSim.connectClaude","title":"Office: Connect Claude Code…"},{"id":"officeSim.disconnectClaude","title":"Office: Disconnect Claude Code"}]});

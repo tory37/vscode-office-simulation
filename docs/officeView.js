@@ -3125,7 +3125,51 @@
     "raven",
     "starfire",
     "beastBoy",
-    "blueBeetle"
+    "blueBeetle",
+    "hawkgirl",
+    "blackCanary",
+    "atom",
+    "firestorm",
+    "vixen",
+    "huntress",
+    "batwoman",
+    "redHood",
+    "superboy",
+    "powerGirl",
+    "steel",
+    "kidFlash",
+    "wonderGirl",
+    "atrocitus",
+    "larfleeze",
+    "sinestro",
+    "saintWalker",
+    "indigoOne",
+    "starSapphire",
+    "blackHand",
+    "whiteLantern",
+    "mogo",
+    "constantine",
+    "swampThing",
+    "doctorFate",
+    "boosterGold",
+    "plasticMan",
+    "blackLightning",
+    "static",
+    "misterMiracle",
+    "bigBarda",
+    "captainAtom",
+    "stargirl",
+    "metamorpho",
+    "deathstroke"
+  ];
+  var HERO_TEAMS = [
+    "Justice League",
+    "Bat Family",
+    "Super Family",
+    "Teen Titans",
+    "Lantern Corps",
+    "Justice League Dark",
+    "More Heroes"
   ];
   var RED = "#D21F26";
   var BLUE = "#2456C6";
@@ -3139,6 +3183,7 @@
     {
       id: "superman",
       label: "Superman",
+      team: "Justice League",
       shirt: BLUE,
       pants: BLUE,
       shoes: RED,
@@ -3156,6 +3201,7 @@
     {
       id: "batman",
       label: "Batman",
+      team: "Justice League",
       shirt: "#5E6470",
       pants: "#5E6470",
       shoes: "#1F2026",
@@ -3173,6 +3219,7 @@
     {
       id: "wonderWoman",
       label: "Wonder Woman",
+      team: "Justice League",
       shirt: "#C3202F",
       pants: "#1F3FA8",
       shoes: "#C3202F",
@@ -3190,6 +3237,7 @@
     {
       id: "flash",
       label: "The Flash",
+      team: "Justice League",
       shirt: RED,
       pants: RED,
       shoes: YELLOW,
@@ -3206,6 +3254,7 @@
     {
       id: "greenLantern",
       label: "Green Lantern",
+      team: "Lantern Corps",
       shirt: GREEN,
       pants: BLACK,
       shoes: GREEN,
@@ -3215,11 +3264,13 @@
       emblemColor: BLACK,
       accent: WHITE,
       boots: GREEN,
-      gloves: WHITE
+      gloves: WHITE,
+      ring: "#7CFF8A"
     },
     {
       id: "aquaman",
       label: "Aquaman",
+      team: "Justice League",
       shirt: "#E8892B",
       pants: "#2E8B57",
       shoes: "#2E8B57",
@@ -3235,6 +3286,7 @@
     {
       id: "cyborg",
       label: "Cyborg",
+      team: "Justice League",
       shirt: "#A9B2BC",
       pants: "#A9B2BC",
       shoes: "#6E7782",
@@ -3252,6 +3304,7 @@
     {
       id: "martianManhunter",
       label: "Martian Manhunter",
+      team: "Justice League",
       shirt: "#3E9B4F",
       pants: "#2B4FB0",
       shoes: "#2B4FB0",
@@ -3269,6 +3322,7 @@
     {
       id: "greenArrow",
       label: "Green Arrow",
+      team: "Justice League",
       shirt: "#2F7D32",
       pants: "#1F5422",
       shoes: "#5A3A22",
@@ -3288,6 +3342,7 @@
     {
       id: "shazam",
       label: "Shazam",
+      team: "Justice League",
       shirt: RED,
       pants: RED,
       shoes: YELLOW,
@@ -3304,6 +3359,7 @@
     {
       id: "robin",
       label: "Robin",
+      team: "Bat Family",
       shirt: RED,
       pants: "#2F7D32",
       shoes: "#1F2026",
@@ -3322,6 +3378,7 @@
     {
       id: "nightwing",
       label: "Nightwing",
+      team: "Bat Family",
       shirt: BLACK,
       pants: BLACK,
       shoes: BLACK,
@@ -3337,6 +3394,7 @@
     {
       id: "supergirl",
       label: "Supergirl",
+      team: "Super Family",
       shirt: BLUE,
       pants: RED,
       shoes: RED,
@@ -3353,6 +3411,7 @@
     {
       id: "batgirl",
       label: "Batgirl",
+      team: "Bat Family",
       shirt: "#3F3550",
       pants: "#3F3550",
       shoes: YELLOW,
@@ -3371,6 +3430,7 @@
     {
       id: "hawkman",
       label: "Hawkman",
+      team: "Justice League",
       shirt: "#000000",
       bareChest: true,
       pants: "#2F7D32",
@@ -3389,6 +3449,7 @@
     {
       id: "zatanna",
       label: "Zatanna",
+      team: "Justice League Dark",
       shirt: BLACK,
       pants: "#3A3A44",
       shoes: BLACK,
@@ -3404,6 +3465,7 @@
     {
       id: "raven",
       label: "Raven",
+      team: "Teen Titans",
       shirt: BLACK,
       pants: BLACK,
       shoes: BLACK,
@@ -3420,6 +3482,7 @@
     {
       id: "starfire",
       label: "Starfire",
+      team: "Teen Titans",
       shirt: "#6A2C91",
       pants: "#6A2C91",
       shoes: "#6A2C91",
@@ -3436,6 +3499,7 @@
     {
       id: "beastBoy",
       label: "Beast Boy",
+      team: "Teen Titans",
       shirt: "#5B2C83",
       pants: "#5B2C83",
       shoes: BLACK,
@@ -3451,6 +3515,7 @@
     {
       id: "blueBeetle",
       label: "Blue Beetle",
+      team: "Teen Titans",
       shirt: "#1E5FD1",
       pants: "#1E5FD1",
       shoes: BLACK,
@@ -3462,6 +3527,622 @@
       emblemColor: BLACK,
       boots: BLACK,
       gloves: BLACK
+    },
+    {
+      id: "hawkgirl",
+      label: "Hawkgirl",
+      team: "Justice League",
+      shirt: "#2E8B4A",
+      pants: "#2E8B4A",
+      shoes: "#D9A93A",
+      hair: "#C8452D",
+      hairStyle: "long",
+      sleeveless: true,
+      masks: ["hawkHelmet"],
+      mask: "#E2B23C",
+      back: "wings",
+      cape: "#B89464",
+      emblem: "straps",
+      emblemColor: YELLOW,
+      belt: YELLOW,
+      boots: "#D9A93A"
+    },
+    {
+      id: "blackCanary",
+      label: "Black Canary",
+      team: "Justice League",
+      shirt: "#141418",
+      pants: "#1A1A20",
+      shoes: BLACK,
+      hair: "#F2D16B",
+      hairStyle: "long",
+      coat: "jacket",
+      coatColor: "#33354A",
+      fishnets: true,
+      boots: BLACK
+    },
+    {
+      id: "atom",
+      label: "The Atom",
+      team: "Justice League",
+      shirt: "#2A5BD0",
+      pants: RED,
+      shoes: RED,
+      hairStyle: "bald",
+      masks: ["fullCowl"],
+      mask: "#2A5BD0",
+      emblem: "atom",
+      emblemColor: RED,
+      accent: WHITE,
+      belt: RED,
+      boots: RED,
+      gloves: RED
+    },
+    {
+      id: "firestorm",
+      label: "Firestorm",
+      team: "Justice League",
+      shirt: RED,
+      pants: RED,
+      shoes: YELLOW,
+      hair: "#FF9A1F",
+      hairStyle: "bald",
+      head: ["flame"],
+      sleeves: "#F4F1EA",
+      puffy: true,
+      emblem: "atom",
+      emblemColor: YELLOW,
+      accent: "#FFE58A",
+      belt: YELLOW,
+      boots: YELLOW
+    },
+    {
+      id: "vixen",
+      label: "Vixen",
+      team: "Justice League",
+      shirt: "#F0841E",
+      pants: "#E9B83A",
+      shoes: "#7A4A24",
+      hair: "#15110F",
+      hairStyle: "long",
+      sleeveless: true,
+      emblem: "totem",
+      emblemColor: "#F2D36B",
+      accent: "#4A2A12",
+      belt: "#7A4A24",
+      boots: "#7A4A24"
+    },
+    {
+      id: "huntress",
+      label: "Huntress",
+      team: "Bat Family",
+      shirt: "#6A2E9A",
+      pants: BLACK,
+      shoes: BLACK,
+      hair: "#15110F",
+      hairStyle: "long",
+      masks: ["domino"],
+      mask: "#3A1F55",
+      back: "cape",
+      cape: "#3A1F55",
+      emblem: "cross",
+      emblemColor: WHITE,
+      belt: "#3A1F55",
+      boots: BLACK,
+      gloves: "#6A2E9A"
+    },
+    {
+      id: "batwoman",
+      label: "Batwoman",
+      team: "Bat Family",
+      shirt: "#1C1C22",
+      pants: "#1C1C22",
+      shoes: "#C8202A",
+      hair: "#D2242C",
+      hairStyle: "long",
+      masks: ["batCowl"],
+      mask: "#1C1C22",
+      back: "cape",
+      cape: "#C8202A",
+      emblem: "bat",
+      emblemColor: "#E0262E",
+      boots: "#C8202A",
+      gloves: "#C8202A"
+    },
+    {
+      id: "redHood",
+      label: "Red Hood",
+      team: "Bat Family",
+      shirt: "#3A3D46",
+      pants: "#2A2C33",
+      shoes: BLACK,
+      hairStyle: "bald",
+      masks: ["helmet"],
+      mask: "#C8202A",
+      lens: WHITE,
+      coat: "jacket",
+      coatColor: "#6B4226",
+      emblem: "bat",
+      emblemColor: "#D8262E",
+      gloves: "#222226"
+    },
+    {
+      id: "superboy",
+      label: "Superboy",
+      team: "Super Family",
+      shirt: "#1C1C22",
+      pants: "#3D5A9E",
+      shoes: BLACK,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      shortSleeves: true,
+      emblem: "shield",
+      emblemColor: RED,
+      accent: RED
+    },
+    {
+      id: "powerGirl",
+      label: "Power Girl",
+      team: "Super Family",
+      shirt: "#F4F4F8",
+      pants: "#F4F4F8",
+      shoes: "#2456C6",
+      hair: "#F0D27A",
+      hairStyle: "bob",
+      back: "cape",
+      cape: RED,
+      belt: "#2456C6",
+      boots: "#2456C6",
+      gloves: "#2456C6"
+    },
+    {
+      id: "steel",
+      label: "Steel",
+      team: "Super Family",
+      shirt: "#A9B2BC",
+      pants: "#8E98A4",
+      shoes: "#6E7782",
+      hairStyle: "bald",
+      masks: ["helmet"],
+      mask: "#BCC4CE",
+      lens: "#E02424",
+      back: "cape",
+      cape: RED,
+      emblem: "shield",
+      emblemColor: RED,
+      accent: "#E8EBEF",
+      boots: "#6E7782",
+      gloves: "#6E7782",
+      held: "hammer",
+      gear: "#6B4A2E",
+      gearLight: "#3E434C"
+    },
+    {
+      id: "kidFlash",
+      label: "Kid Flash",
+      team: "Teen Titans",
+      shirt: YELLOW,
+      pants: RED,
+      shoes: YELLOW,
+      hair: "#D8462A",
+      hairStyle: "bald",
+      masks: ["speedCowl"],
+      mask: YELLOW,
+      head: ["hairOut"],
+      emblem: "bolt",
+      emblemColor: RED,
+      accent: WHITE,
+      gloves: RED,
+      boots: YELLOW
+    },
+    {
+      id: "wonderGirl",
+      label: "Wonder Girl",
+      team: "Teen Titans",
+      shirt: "#C3202F",
+      pants: "#3D5A9E",
+      shoes: "#C3202F",
+      hair: "#F0D27A",
+      hairStyle: "long",
+      shortSleeves: true,
+      emblem: "eagle",
+      emblemColor: GOLD,
+      belt: GOLD,
+      lasso: true,
+      gear: "#F2D36B",
+      boots: "#C3202F"
+    },
+    {
+      id: "atrocitus",
+      label: "Atrocitus (Red Lantern)",
+      team: "Lantern Corps",
+      shirt: "#E0342C",
+      pants: BLACK,
+      shoes: "#E0342C",
+      skin: "#9A2226",
+      eyes: YELLOW,
+      hairStyle: "bald",
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: WHITE,
+      boots: "#E0342C",
+      gloves: BLACK,
+      ring: "#FF5A4A",
+      bulky: true
+    },
+    {
+      id: "larfleeze",
+      label: "Larfleeze (Orange Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F28C28",
+      pants: BLACK,
+      shoes: "#F28C28",
+      skin: "#C8682A",
+      eyes: "#FFF2B0",
+      hairStyle: "bald",
+      head: ["bigEars"],
+      detail: "#8A4018",
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: WHITE,
+      boots: "#F28C28",
+      gloves: BLACK,
+      ring: "#FFB04A"
+    },
+    {
+      id: "sinestro",
+      label: "Sinestro (Yellow Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F5D02E",
+      pants: BLACK,
+      shoes: "#F5D02E",
+      skin: "#C2357E",
+      hair: "#121214",
+      hairStyle: "short",
+      head: ["widowsPeak", "mustache"],
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: WHITE,
+      boots: "#F5D02E",
+      gloves: BLACK,
+      ring: "#FFF07A"
+    },
+    {
+      id: "saintWalker",
+      label: "Saint Walker (Blue Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F4F4F8",
+      pants: "#F4F4F8",
+      shoes: "#2A5BD0",
+      skin: "#4A86D8",
+      eyes: "#F4F4F8",
+      hairStyle: "bald",
+      coat: "robe",
+      coatColor: "#2E64C8",
+      trim: "#F4F4F8",
+      emblem: "lantern",
+      emblemColor: "#F4F4F8",
+      accent: "#3FA0FF",
+      ring: "#8FD0FF"
+    },
+    {
+      id: "indigoOne",
+      label: "Indigo-1 (Indigo Tribe)",
+      team: "Lantern Corps",
+      shirt: "#4B3A9E",
+      pants: "#4B3A9E",
+      shoes: "#2A1F5A",
+      skin: "#8A5CC0",
+      eyes: "#F4F4F8",
+      hairStyle: "bald",
+      head: ["markings"],
+      detail: "#2A1A4A",
+      coat: "robe",
+      coatColor: "#33287A",
+      trim: "#7B68EE",
+      emblem: "lantern",
+      emblemColor: "#2A1F5A",
+      accent: "#9A8CFF",
+      ring: "#B4A8FF",
+      held: "staff",
+      gear: "#B08A3A",
+      gearLight: "#DCD4FF"
+    },
+    {
+      id: "starSapphire",
+      label: "Star Sapphire",
+      team: "Lantern Corps",
+      shirt: "#E05AA8",
+      pants: "#7A3FB8",
+      shoes: "#7A3FB8",
+      hair: "#1C1420",
+      hairStyle: "long",
+      sleeveless: true,
+      gem: "#C77DFF",
+      emblem: "lantern",
+      emblemColor: "#7A3FB8",
+      accent: "#F4A8E0",
+      boots: "#7A3FB8",
+      ring: "#F08AE0"
+    },
+    {
+      id: "blackHand",
+      label: "Black Hand (Black Lantern)",
+      team: "Lantern Corps",
+      shirt: BLACK,
+      pants: "#55585F",
+      shoes: BLACK,
+      skin: "#C9CDD2",
+      hair: "#16161A",
+      hairStyle: "short",
+      eyes: "#08080A",
+      head: ["sunken"],
+      emblem: "lantern",
+      emblemColor: BLACK,
+      accent: "#8A8F98",
+      boots: BLACK,
+      ring: "#3A3D44"
+    },
+    {
+      id: "whiteLantern",
+      label: "Kyle Rayner (White Lantern)",
+      team: "Lantern Corps",
+      shirt: "#F4F4F8",
+      pants: "#E2E5EC",
+      shoes: "#F4F4F8",
+      hair: "#1C1C24",
+      hairStyle: "spiky",
+      masks: ["domino"],
+      mask: "#F4F4F8",
+      lens: "#BFE8FF",
+      emblem: "lantern",
+      emblemColor: "#E2E5EC",
+      accent: "#A8B0BC",
+      boots: "#F4F4F8",
+      gloves: "#F4F4F8",
+      ring: "#FFFFFF"
+    },
+    {
+      id: "mogo",
+      label: "Mogo",
+      team: "Lantern Corps",
+      shirt: "#4FA84A",
+      pants: "#4FA84A",
+      shoes: "#4FA84A",
+      skin: "#58B552",
+      planet: true,
+      patches: ["#2E7A34", "#E4F4DA", "#8EDC7A", "#2E7A34"],
+      mask: "#16181C",
+      emblem: "lantern",
+      emblemColor: "#6CF07A"
+    },
+    {
+      id: "constantine",
+      label: "Constantine",
+      team: "Justice League Dark",
+      shirt: "#F0EEE6",
+      pants: "#3A3A44",
+      shoes: "#3A2A1E",
+      hair: "#E2C266",
+      hairStyle: "spiky",
+      coat: "trench",
+      coatColor: "#C8A16A",
+      tie: "#B0262C",
+      head: ["cigarette"],
+      gear: "#F4F4F8",
+      gearLight: "#FF7A2A",
+      detail: "#B8BCC4"
+    },
+    {
+      id: "swampThing",
+      label: "Swamp Thing",
+      team: "Justice League Dark",
+      shirt: "#4A7A2C",
+      pants: "#3E6A24",
+      shoes: "#3E6A24",
+      skin: "#4A7A2C",
+      hair: "#2F5A1E",
+      hairStyle: "curly",
+      eyes: "#FF3A2A",
+      sleeveless: true,
+      moss: "#78A83A",
+      gear: "#6B4A2A",
+      bulky: true
+    },
+    {
+      id: "doctorFate",
+      label: "Doctor Fate",
+      team: "Justice League Dark",
+      shirt: "#1F4FB8",
+      pants: "#1F4FB8",
+      shoes: GOLD,
+      hairStyle: "bald",
+      masks: ["fateHelmet"],
+      mask: GOLD,
+      lens: "#101018",
+      back: "cape",
+      cape: GOLD,
+      emblem: "amulet",
+      emblemColor: "#FFE58A",
+      accent: GOLD,
+      belt: GOLD,
+      boots: GOLD,
+      gloves: GOLD
+    },
+    {
+      id: "boosterGold",
+      label: "Booster Gold",
+      team: "More Heroes",
+      shirt: GOLD,
+      pants: "#2456C6",
+      shoes: GOLD,
+      hair: "#F0D27A",
+      hairStyle: "short",
+      masks: ["visorBand"],
+      mask: GOLD,
+      lens: "#3FC8F0",
+      sleeves: "#2456C6",
+      emblem: "star",
+      emblemColor: "#2456C6",
+      belt: "#2456C6",
+      boots: GOLD,
+      gloves: GOLD
+    },
+    {
+      id: "plasticMan",
+      label: "Plastic Man",
+      team: "More Heroes",
+      shirt: RED,
+      pants: RED,
+      shoes: BLACK,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      masks: ["goggles"],
+      mask: "#F4F4F8",
+      lens: "#1A1A22",
+      belt: BLACK,
+      trim: YELLOW,
+      beltStripes: true,
+      boots: BLACK,
+      stretchy: true
+    },
+    {
+      id: "blackLightning",
+      label: "Black Lightning",
+      team: "More Heroes",
+      shirt: "#2050C0",
+      pants: BLACK,
+      shoes: BLACK,
+      hair: "#1C1C24",
+      hairStyle: "short",
+      masks: ["goggles"],
+      mask: BLACK,
+      lens: "#BFE8FF",
+      emblem: "zigzag",
+      emblemColor: WHITE,
+      boots: BLACK,
+      gloves: BLACK
+    },
+    {
+      id: "static",
+      label: "Static",
+      team: "More Heroes",
+      shirt: BLACK,
+      pants: "#262A38",
+      shoes: "#F4F4F8",
+      hairStyle: "short",
+      hair: "#1C1C24",
+      accessory: "cap",
+      accessoryColor: "#16161A",
+      coat: "jacket",
+      coatColor: "#2B5BD8",
+      emblem: "smallBolt",
+      emblemColor: WHITE
+    },
+    {
+      id: "misterMiracle",
+      label: "Mister Miracle",
+      team: "More Heroes",
+      shirt: RED,
+      pants: RED,
+      shoes: "#2F8F3A",
+      hairStyle: "bald",
+      masks: ["fullCowl"],
+      mask: RED,
+      lens: YELLOW,
+      back: "shortCape",
+      cape: "#2F8F3A",
+      emblem: "stripes",
+      emblemColor: YELLOW,
+      belt: YELLOW,
+      boots: "#2F8F3A",
+      gloves: "#2F8F3A"
+    },
+    {
+      id: "bigBarda",
+      label: "Big Barda",
+      team: "More Heroes",
+      shirt: "#2A3F8A",
+      pants: "#2A3F8A",
+      shoes: GOLD,
+      hair: "#15110F",
+      hairStyle: "long",
+      masks: ["openHelmet"],
+      mask: GOLD,
+      emblem: "straps",
+      emblemColor: GOLD,
+      belt: GOLD,
+      boots: GOLD,
+      cuffs: GOLD,
+      bulky: true
+    },
+    {
+      id: "captainAtom",
+      label: "Captain Atom",
+      team: "More Heroes",
+      shirt: "#C9CED6",
+      pants: "#B4BBC6",
+      shoes: "#9AA3AE",
+      skin: "#D8DDE4",
+      hair: "#EEF1F5",
+      hairStyle: "short",
+      eyes: "#F4F8FF",
+      emblem: "atom",
+      emblemColor: "#E02424",
+      accent: "#FF6A5A"
+    },
+    {
+      id: "stargirl",
+      label: "Stargirl",
+      team: "More Heroes",
+      shirt: "#2456C6",
+      pants: "#D21F26",
+      shoes: "#D21F26",
+      hair: "#F0D27A",
+      hairStyle: "long",
+      masks: ["domino"],
+      mask: "#2456C6",
+      emblem: "star",
+      emblemColor: WHITE,
+      trim: WHITE,
+      legStripes: true,
+      held: "staff",
+      gear: "#C9CED6",
+      gearLight: "#FFE14D"
+    },
+    {
+      id: "metamorpho",
+      label: "Metamorpho",
+      team: "More Heroes",
+      shirt: "#4E8C7A",
+      pants: "#4E8C7A",
+      shoes: "#4E8C7A",
+      skin: "#C4B2DC",
+      eyes: "#1A1A2E",
+      hairStyle: "bald",
+      briefs: BLACK,
+      patches: ["#B4532F", "#D9C04A", "#5A8A4A", "#8A5A32"]
+    },
+    {
+      id: "deathstroke",
+      label: "Deathstroke",
+      team: "More Heroes",
+      shirt: "#26355A",
+      pants: "#2C2F3A",
+      shoes: "#2C2F3A",
+      hairStyle: "bald",
+      masks: ["split"],
+      mask: "#E0741C",
+      trim: "#2C2F3A",
+      lens: WHITE,
+      head: ["goatee"],
+      detail: WHITE,
+      back: "sword",
+      gear: "#7A5A3A",
+      gearLight: "#D4D9E0",
+      belt: "#E0741C",
+      cuffs: "#E0741C",
+      boots: "#2C2F3A"
     }
   ];
   var HERO_BY_ID = new Map(HEROES.map((hero) => [hero.id, hero]));
@@ -3515,9 +4196,16 @@
     if (hero.beard !== void 0) {
       worn.beard = hero.beard;
     }
+    if (hero.tie !== void 0) {
+      worn.tie = hero.tie;
+    }
+    if (hero.accessoryColor !== void 0) {
+      worn.accessoryColor = hero.accessoryColor;
+    }
     return worn;
   }
   function heroColors(hero) {
+    const patches = hero?.patches ?? [BLACK, BLACK, BLACK, BLACK];
     return {
       cape: hero?.cape ?? BLACK,
       emblem: hero?.emblemColor ?? BLACK,
@@ -3528,7 +4216,21 @@
       boot: hero?.boots ?? BLACK,
       glove: hero?.gloves ?? hero?.cuffs ?? BLACK,
       lens: hero?.lens ?? WHITE,
-      gem: hero?.gem ?? RED
+      gem: hero?.gem ?? RED,
+      coat: hero?.coatColor ?? hero?.sleeves ?? BLACK,
+      trim: hero?.trim ?? WHITE,
+      gear: hero?.gear ?? BLACK,
+      gearLight: hero?.gearLight ?? WHITE,
+      ring: hero?.ring ?? WHITE,
+      // Fire: the hair's color at the edges, a hot yellow inside.
+      flame: hero?.hair ?? "#FF9A1F",
+      flameCore: "#FFE85A",
+      moss: hero?.moss ?? GREEN,
+      detail: hero?.detail ?? BLACK,
+      partA: patches[0],
+      partB: patches[1],
+      partC: patches[2],
+      partD: patches[3]
     };
   }
   function points(canvas2, list, key) {
@@ -3546,43 +4248,81 @@
   }
   function drawHero(canvas2, hero, view) {
     const { side } = view;
+    if (hero.planet === true) {
+      drawPlanet(canvas2, view);
+      return;
+    }
+    const hands = [];
+    canvas2.each((key, x, y) => {
+      if (key === "skin" && y <= 12 && !inHead(x, y, side)) {
+        hands.push([x, y]);
+      }
+    });
+    if (hero.patches !== void 0) {
+      patchwork(canvas2, hands, side);
+    }
     canvas2.each((key, x, y) => {
       if (hero.scales === true && key === "shirt" && y >= 7 && y <= 10 && (x + y) % 2 === 0) {
         canvas2.set(x, y, "shirtShade");
       }
       if (hero.belt !== void 0 && key === "shirtShade" && y === 11) {
-        canvas2.set(x, y, "belt");
+        canvas2.set(x, y, hero.beltStripes === true && x % 2 === 1 ? "trim" : "belt");
       }
       if (hero.briefs !== void 0 && key === "pants" && y === 12) {
         canvas2.set(x, y, "briefs");
       }
       if (hero.boots !== void 0 && (key === "pants" || key === "pantsShade") && y >= 14) {
         canvas2.set(x, y, "boot");
+      } else if (hero.fishnets === true && (key === "pants" || key === "pantsShade") && y >= 13 && (x + y) % 2 === 0) {
+        canvas2.set(x, y, "skinShade");
+      } else if (hero.legStripes === true && (key === "pants" || key === "pantsShade") && y >= 12 && y % 2 === 1) {
+        canvas2.set(x, y, "trim");
       }
     });
-    if (hero.gloves !== void 0 || hero.cuffs !== void 0) {
-      const hands = [];
+    if (hero.moss !== void 0) {
+      mossy(canvas2, side);
+    }
+    if (hero.coat !== void 0 || hero.sleeves !== void 0) {
+      canvas2.recolor("sleeve", "coat");
+      canvas2.recolor("sleeveShade", "coatShade");
+      if (hero.puffy === true && side !== "side") {
+        puffed(canvas2);
+      }
+    }
+    if (hero.shortSleeves === true) {
       canvas2.each((key, x, y) => {
-        if (key === "skin" && y <= 12 && !inHead(x, y, side)) {
-          hands.push([x, y]);
+        if ((key === "sleeve" || key === "sleeveShade") && Math.abs(y - 7) >= 2 && !inHead(x, y, side)) {
+          canvas2.set(x, y, key === "sleeve" ? "skin" : "skinShade");
         }
       });
-      for (const [x, y] of hands) {
-        if (hero.gloves !== void 0) {
-          canvas2.set(x, y, "glove");
-        }
-        if (hero.cuffs !== void 0) {
-          for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
-            const key = canvas2.get(x + dx, y + dy);
-            if ((key === "sleeve" || key === "sleeveShade") && !inHead(x + dx, y + dy, side)) {
-              canvas2.set(x + dx, y + dy, "glove");
-            }
+    }
+    for (const [x, y] of hero.patches === void 0 ? hands : []) {
+      if (hero.gloves !== void 0) {
+        canvas2.set(x, y, "glove");
+      }
+      if (hero.cuffs !== void 0) {
+        for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
+          const key = canvas2.get(x + dx, y + dy);
+          if ((key === "sleeve" || key === "sleeveShade") && !inHead(x + dx, y + dy, side)) {
+            canvas2.set(x + dx, y + dy, "glove");
           }
         }
       }
     }
+    if (hero.coat !== void 0) {
+      drawCoat(canvas2, hero.coat, view);
+    }
     if (hero.emblem !== void 0) {
       drawEmblem(canvas2, hero.emblem, side);
+    }
+    if (hero.lasso === true) {
+      drawLasso(canvas2, side);
+    }
+    if (hero.ring !== void 0) {
+      const hand = pickHand(hands, side === "back" ? "right" : "left");
+      if (hand !== void 0) {
+        canvas2.set(hand[0], hand[1], "ring");
+      }
     }
     if (hero.back !== void 0) {
       drawBack(canvas2, hero.back, view);
@@ -3590,11 +4330,326 @@
     for (const mask of hero.masks ?? []) {
       drawMask(canvas2, mask, side);
     }
+    for (const touch of hero.head ?? []) {
+      drawHead(canvas2, touch, view);
+    }
     if (hero.gem !== void 0 && side === "front") {
       points(canvas2, [[4, 2], [5, 2]], "gem");
     } else if (hero.gem !== void 0 && side === "side") {
       canvas2.set(7, 2, "gem");
     }
+    if (hero.held !== void 0 && HOLDING_POSES.has(view.pose) && !view.seated) {
+      const hand = pickHand(hands, side === "back" ? "left" : "right");
+      if (hand !== void 0) {
+        drawHeld(canvas2, hero.held, hand, side);
+      }
+    }
+    if (hero.stretchy === true && view.pose === "cheer") {
+      stretched(canvas2, hands, side);
+    }
+  }
+  var HOLDING_POSES = /* @__PURE__ */ new Set(["stand", "walk", "talk", "cheer"]);
+  function pickHand(hands, toward) {
+    let best;
+    for (const hand of hands) {
+      if (best === void 0 || (toward === "left" ? hand[0] < best[0] : hand[0] > best[0])) {
+        best = hand;
+      }
+    }
+    return best;
+  }
+  function patchwork(canvas2, hands, side) {
+    const [leftArm, rightArm, leftLeg, rightLeg] = side === "back" ? ["partB", "partA", "partD", "partC"] : ["partA", "partB", "partC", "partD"];
+    canvas2.each((key, x, y) => {
+      if ((key === "sleeve" || key === "sleeveShade") && !inHead(x, y, side)) {
+        canvas2.set(x, y, side === "side" || x < 5 ? leftArm : rightArm);
+      } else if ((key === "pants" || key === "pantsShade" || key === "shoes") && y >= 13) {
+        canvas2.set(x, y, side === "side" ? leftLeg : x < 5 ? leftLeg : rightLeg);
+      }
+    });
+    for (const [x, y] of hands) {
+      canvas2.set(x, y, side === "side" || x < 5 ? leftArm : rightArm);
+    }
+  }
+  function mossy(canvas2, side) {
+    const body = /* @__PURE__ */ new Set([
+      "shirt",
+      "shirtShade",
+      "pants",
+      "pantsShade",
+      "sleeve",
+      "sleeveShade",
+      "shoes",
+      "skin"
+    ]);
+    canvas2.each((key, x, y) => {
+      if (key === null || !body.has(key) || inHead(x, y, side)) {
+        return;
+      }
+      if ((x * 3 + y * 5) % 7 === 0) {
+        canvas2.set(x, y, "moss");
+      } else if ((x + y * 2) % 9 === 4 && y >= 8) {
+        canvas2.set(x, y, "gear");
+      }
+    });
+    if (side === "front") {
+      points(canvas2, [[2, 5], [7, 3]], "moss");
+      points(canvas2, [[3, 3], [6, 3]], "hair");
+    } else if (side === "side") {
+      points(canvas2, [[4, 5]], "moss");
+      canvas2.set(6, 3, "hair");
+    }
+  }
+  function puffed(canvas2) {
+    canvas2.each((key, x, y) => {
+      if ((key === "coat" || key === "coatShade") && (x === 1 || x === 8) && y >= 7 && y <= 9) {
+        behind(canvas2, x === 1 ? 0 : 9, y, "coatShade");
+      }
+    });
+  }
+  function drawCoat(canvas2, kind, view) {
+    const { side, seated } = view;
+    const under = /* @__PURE__ */ new Set([
+      "shirt",
+      "shirtShade",
+      "belt",
+      "pants",
+      "pantsShade",
+      "boot",
+      "emblem",
+      "accent"
+    ]);
+    const cover = (x, y, key = "coat") => {
+      if (under.has(canvas2.get(x, y))) {
+        canvas2.set(x, y, key);
+      }
+    };
+    const hem = kind === "jacket" ? 11 : seated ? 12 : kind === "trench" ? 13 : 14;
+    if (side === "back") {
+      for (let y = 7; y <= hem; y++) {
+        for (let x = 2; x <= 7; x++) {
+          if (y <= 12) {
+            cover(x, y, x === 2 || x === 7 ? "coatShade" : "coat");
+          } else {
+            canvas2.set(x, y, "coat");
+          }
+        }
+      }
+      if (kind === "trench") {
+        canvas2.rect(3, 10, 4, 1, "coatShade");
+      }
+      return;
+    }
+    if (side === "side") {
+      for (let y = 7; y <= Math.min(hem, 12); y++) {
+        for (let x = 3; x <= 5; x++) {
+          cover(x, y);
+        }
+      }
+      for (let y = 13; y <= hem; y++) {
+        for (let x = 3; x <= (kind === "robe" ? 6 : 5); x++) {
+          if (canvas2.get(x, y) !== "shoes") {
+            canvas2.set(x, y, "coat");
+          }
+        }
+        behind(canvas2, 2, y, "coatShade");
+      }
+      if (kind !== "jacket") {
+        behind(canvas2, 2, 12, "coatShade");
+      }
+      if (kind === "robe") {
+        for (let y = 12; y <= hem; y++) {
+          canvas2.set(6, y, "trim");
+        }
+      }
+      return;
+    }
+    for (let y = 7; y <= 11; y++) {
+      for (const x of [2, 3, 6, 7]) {
+        cover(x, y);
+      }
+    }
+    points(canvas2, [[3, 7], [6, 7]], "coatShade");
+    if (kind === "trench") {
+      points(canvas2, [[2, 10], [3, 10], [6, 10], [7, 10]], "coatShade");
+      for (let y = 12; y <= hem; y++) {
+        canvas2.set(2, y, "coat");
+        canvas2.set(7, y, "coat");
+      }
+      points(canvas2, [[3, 12], [6, 12]], "coat");
+    } else if (kind === "robe") {
+      for (let y = 12; y <= hem; y++) {
+        for (let x = 2; x <= 7; x++) {
+          canvas2.set(x, y, x === 4 || x === 5 ? "trim" : "coat");
+        }
+      }
+      for (let y = 8; y <= 11; y++) {
+        cover(3, y, "trim");
+        cover(6, y, "trim");
+      }
+    }
+  }
+  function drawLasso(canvas2, side) {
+    if (side === "front") {
+      points(canvas2, [[7, 12], [7, 13]], "gear");
+      behind(canvas2, 8, 12, "gear");
+    } else if (side === "side") {
+      points(canvas2, [[3, 12], [3, 13]], "gear");
+    } else {
+      points(canvas2, [[2, 12], [2, 13]], "gear");
+    }
+  }
+  function drawHeld(canvas2, kind, hand, side) {
+    const [x, y] = hand;
+    const raised = y <= 5;
+    if (kind === "hammer") {
+      if (raised) {
+        canvas2.set(x, y - 1, "gear");
+        canvas2.rect(x - 1, y - 3, 3, 2, "gearLight");
+      } else {
+        canvas2.set(x, y + 1, "gear");
+        canvas2.rect(x - 1, y + 2, 3, 2, "gearLight");
+      }
+      return;
+    }
+    if (side === "side" && !raised) {
+      const key = canvas2.get(x, y) ?? "skin";
+      canvas2.set(x, y, "sleeveShade");
+      canvas2.set(7, y, key);
+      for (let row = 2; row <= 15; row++) {
+        if (row !== y) {
+          behind(canvas2, 8, row, "gear");
+          if (row >= 7) {
+            canvas2.set(8, row, "gear");
+          }
+        }
+      }
+      points(canvas2, [[8, 0], [8, 1], [9, 1]], "gearLight");
+      behind(canvas2, 7, 1, "gearLight");
+      canvas2.set(8, y, key);
+      return;
+    }
+    const shaft = side === "side" ? x + 1 : x >= 5 ? Math.min(9, x + 1) : Math.max(0, x - 1);
+    const top = raised ? y - 4 : y - 9;
+    const bottom = raised ? y + 5 : 15;
+    for (let row = top + 2; row <= bottom; row++) {
+      if (!(shaft === x && row === y)) {
+        canvas2.set(shaft, row, "gear");
+      }
+    }
+    points(canvas2, [[shaft, top], [shaft, top + 1], [shaft - 1, top + 1], [shaft + 1, top + 1]], "gearLight");
+  }
+  function stretched(canvas2, hands, side) {
+    for (const [x, y] of hands) {
+      const key = canvas2.get(x, y);
+      if (y > 3 || key === null) {
+        continue;
+      }
+      const sleeve = side === "side" ? "sleeveShade" : "sleeve";
+      for (let row = -1; row <= y; row++) {
+        canvas2.set(x, row, sleeve);
+      }
+      canvas2.set(x, -2, key);
+    }
+  }
+  function drawHead(canvas2, touch, view) {
+    const { side } = view;
+    const flick = view.step % 2;
+    switch (touch) {
+      case "mustache":
+        if (side === "front") {
+          canvas2.rect(3, 5, 4, 1, "hair");
+        } else if (side === "side") {
+          points(canvas2, [[6, 5], [7, 5]], "hair");
+        }
+        return;
+      case "widowsPeak":
+        if (side === "front") {
+          points(canvas2, [[2, 2], [7, 2]], "skin");
+          points(canvas2, [[4, 2], [5, 2]], "hair");
+        }
+        return;
+      case "goatee":
+        if (side === "front") {
+          points(canvas2, [[4, 6], [5, 6]], "detail");
+        } else if (side === "side") {
+          points(canvas2, [[6, 6], [7, 6]], "detail");
+        }
+        return;
+      case "markings":
+        if (side === "front") {
+          points(canvas2, [[3, 5], [6, 5], [2, 3], [7, 3], [4, 1], [5, 1]], "detail");
+        } else if (side === "side") {
+          points(canvas2, [[6, 5], [7, 3], [6, 1]], "detail");
+        }
+        return;
+      case "sunken":
+        if (side === "front") {
+          points(canvas2, [[3, 3], [6, 3], [3, 5], [6, 5]], "skinShade");
+        } else if (side === "side") {
+          points(canvas2, [[6, 3], [6, 5]], "skinShade");
+        }
+        return;
+      case "cigarette":
+        if (side === "front") {
+          points(canvas2, [[6, 5], [7, 5]], "gear");
+          canvas2.set(8, 5, "gearLight");
+          points(canvas2, flick === 0 ? [[9, 4], [8, 3], [9, 2]] : [[8, 4], [9, 3], [8, 2]], "detail");
+        } else if (side === "side") {
+          canvas2.set(8, 5, "gear");
+          canvas2.set(9, 5, "gearLight");
+          points(canvas2, flick === 0 ? [[9, 3], [8, 2]] : [[8, 3], [9, 2]], "detail");
+        }
+        return;
+      case "bigEars":
+        if (side === "side") {
+          points(canvas2, [[3, 3], [4, 3], [3, 2], [4, 2], [2, 1], [3, 1], [2, 0], [3, 0], [1, -1], [2, -1]], "skin");
+          canvas2.set(1, -2, "skin");
+          points(canvas2, [[3, 2], [3, 1], [2, 0]], "detail");
+          return;
+        }
+        for (const [x, y] of [[1, 4], [1, 3], [1, 2], [0, 3], [0, 2], [0, 1], [0, 0], [0, -1]]) {
+          canvas2.set(x, y, "skin");
+          canvas2.set(9 - x, y, "skin");
+        }
+        if (side === "front") {
+          points(canvas2, [[1, 3], [8, 3], [1, 2], [8, 2], [0, 1], [9, 1]], "detail");
+        }
+        return;
+      case "flame":
+        drawFlame(canvas2, side, flick);
+        return;
+      case "hairOut":
+        if (side === "side") {
+          points(canvas2, [[3, -1], [4, -1], [5, -1], [3, -2]], "hair");
+        } else {
+          points(canvas2, [[3, -1], [4, -1], [6, -1], [5, -2]], "hair");
+        }
+        return;
+    }
+  }
+  var FLAMES = {
+    front: [
+      ["...F..F...", "..FCFFCF..", "..FCCCCF..", "..FFFFFF.."],
+      ["....F..F..", "..FFCFCF..", "..FCCCCF..", "..FFFFFF.."]
+    ],
+    back: [
+      ["...F..F...", "..FCFFCF..", "..FCCCCF..", "..FCCCCF..", "..FFFFFF.."],
+      ["....F..F..", "..FFCFCF..", "..FCCCCF..", "..FCCCCF..", "..FFFFFF.."]
+    ],
+    side: [
+      [".F..F.....", "..FCFFCF..", "..FCCCCF..", "..FFFFFF..", "..FF......"],
+      ["..F..F....", ".FFCFCF...", "..FCCCCF..", "..FFFFFF..", "..FF......"]
+    ]
+  };
+  function drawFlame(canvas2, side, flick) {
+    FLAMES[side][flick].forEach((row, index) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] !== ".") {
+          canvas2.set(x, index - 2, row[x] === "C" ? "flameCore" : "flame");
+        }
+      }
+    });
   }
   var EMBLEMS = {
     // A shield: the fill inside its edge.
@@ -3622,7 +4677,19 @@
     light: { emblem: [[4, 9], [5, 9]] },
     stripes: { emblem: [[2, 7], [2, 8], [2, 9], [2, 10], [7, 7], [7, 8], [7, 9], [7, 10]] },
     // A quiver's strap over one shoulder.
-    strap: { emblem: [[7, 7], [6, 8], [5, 9], [4, 10]] }
+    strap: { emblem: [[7, 7], [6, 8], [5, 9], [4, 10]] },
+    // Orbits crossing round a nucleus.
+    atom: { emblem: [[3, 8], [6, 8], [3, 10], [6, 10], [4, 9], [5, 9]], accent: [[4, 9]] },
+    cross: { emblem: [[4, 7], [5, 7], [3, 8], [4, 8], [5, 8], [6, 8], [4, 9], [5, 9], [4, 10], [5, 10]] },
+    // A point up, arms out, and two feet.
+    star: { emblem: [[4, 7], [5, 7], [3, 8], [4, 8], [5, 8], [6, 8], [4, 9], [5, 9], [3, 10], [6, 10]] },
+    smallBolt: { emblem: [[5, 7], [5, 8], [4, 9], [5, 9], [4, 10]] },
+    // A bolt from the shoulder: down, a jog across, and down again.
+    zigzag: { emblem: [[7, 7], [6, 8], [4, 9], [5, 9], [6, 9], [4, 10], [3, 11]] },
+    // A cord round the neck and its pendant.
+    totem: { accent: [[3, 7], [6, 7]], emblem: [[4, 8], [5, 8]] },
+    // A collar across the shoulders and an amulet at its middle.
+    amulet: { accent: [[2, 7], [3, 7], [4, 7], [5, 7], [6, 7], [7, 7]], emblem: [[4, 8], [5, 8]] }
   };
   function drawEmblem(canvas2, emblem, side) {
     const onShirt = (x, y) => {
@@ -3657,6 +4724,26 @@
   function drawBack(canvas2, kind, view) {
     const { side, seated } = view;
     const flutter = isStepping(view.pose) && (view.step === 1 || view.step === 3);
+    if (kind === "sword") {
+      if (side === "back") {
+        points(canvas2, [[2, 11], [3, 10], [4, 9], [5, 8], [6, 7]], "gearLight");
+        points(canvas2, [[7, 6], [8, 5]], "gear");
+        points(canvas2, [[6, 6], [7, 7]], "gear");
+      } else if (side === "side") {
+        for (let y = 7; y <= 11; y++) {
+          behind(canvas2, 2, y, "gearLight");
+        }
+        behind(canvas2, 2, 6, "gear");
+        behind(canvas2, 2, 5, "gear");
+        behind(canvas2, 1, 4, "gear");
+      } else {
+        behind(canvas2, 1, 6, "gear");
+        behind(canvas2, 1, 5, "gear");
+        behind(canvas2, 0, 4, "gear");
+        behind(canvas2, 0, 6, "gear");
+      }
+      return;
+    }
     if (kind === "quiver") {
       if (side === "back") {
         canvas2.rect(5, 7, 2, 4, "emblem");
@@ -3698,7 +4785,7 @@
       }
       return;
     }
-    const bottom = seated ? 12 : kind === "cloak" ? 14 : 13;
+    const bottom = kind === "shortCape" ? 10 : seated ? 12 : kind === "cloak" ? 14 : 13;
     if (side === "back") {
       for (let y = 7; y <= bottom; y++) {
         for (let x = 1; x <= 8; x++) {
@@ -3786,6 +4873,60 @@
           canvas2.rect(2, 0, 6, 1, "mask");
         }
         return;
+      case "helmet":
+      case "fateHelmet":
+        drawHelmet(canvas2, mask, side);
+        return;
+      case "openHelmet":
+        if (side === "side") {
+          canvas2.rect(3, 0, 5, 1, "mask");
+          canvas2.rect(3, 1, 6, 2, "mask");
+          canvas2.rect(4, 3, 1, 3, "mask");
+          points(canvas2, [[4, -1], [5, -1]], "mask");
+          canvas2.set(4, 2, "maskShade");
+        } else {
+          canvas2.rect(2, 0, 6, 1, "mask");
+          canvas2.rect(2, 1, 6, 2, "mask");
+          points(canvas2, [[4, -1], [5, -1], [4, -2]], "mask");
+          if (side === "front") {
+            canvas2.rect(2, 3, 1, 3, "mask");
+            canvas2.rect(7, 3, 1, 3, "mask");
+            canvas2.rect(3, 2, 4, 1, "maskShade");
+          } else {
+            canvas2.rect(4, 0, 2, 3, "maskShade");
+          }
+        }
+        return;
+      case "goggles":
+        if (side === "front") {
+          points(canvas2, [[1, 3], [8, 3], [4, 3], [5, 3], [2, 4], [7, 4]], "mask");
+          canvas2.rect(2, 3, 2, 1, "lens");
+          canvas2.rect(6, 3, 2, 1, "lens");
+          points(canvas2, [[3, 4], [6, 4]], "lens");
+        } else if (side === "side") {
+          canvas2.rect(3, 3, 3, 1, "mask");
+          points(canvas2, [[6, 3], [7, 3], [7, 4], [8, 3]], "lens");
+          points(canvas2, [[6, 4], [8, 4]], "mask");
+        } else {
+          canvas2.rect(1, 3, 8, 1, "mask");
+        }
+        return;
+      case "visorBand":
+        if (side === "front") {
+          canvas2.rect(2, 4, 6, 1, "lens");
+          canvas2.rect(2, 3, 6, 1, "mask");
+          points(canvas2, [[1, 3], [1, 4], [8, 3], [8, 4]], "mask");
+        } else if (side === "side") {
+          canvas2.rect(6, 4, 3, 1, "lens");
+          canvas2.rect(4, 3, 5, 1, "mask");
+          canvas2.set(4, 4, "mask");
+        } else {
+          canvas2.rect(1, 3, 8, 2, "mask");
+        }
+        return;
+      case "split":
+        drawSplitMask(canvas2, side);
+        return;
       case "visor":
         if (side === "front") {
           canvas2.rect(3, 0, 4, 1, "mask");
@@ -3860,6 +5001,117 @@
       case "fullCowl":
         return;
     }
+  }
+  function drawHelmet(canvas2, kind, side) {
+    if (side === "side") {
+      canvas2.rect(3, 0, 5, 1, "mask");
+      canvas2.rect(2, 1, 7, 5, "mask");
+      canvas2.rect(3, 6, 5, 1, "maskShade");
+      canvas2.set(8, 1, null);
+      if (kind === "fateHelmet") {
+        points(canvas2, [[6, 3], [7, 3], [8, 3], [7, 4], [7, 5]], "lens");
+      } else {
+        points(canvas2, [[7, 3], [8, 3]], "lens");
+      }
+      return;
+    }
+    canvas2.rect(2, 0, 6, 1, "mask");
+    canvas2.rect(1, 1, 8, 5, "mask");
+    canvas2.rect(2, 6, 6, 1, "maskShade");
+    canvas2.set(1, 1, null);
+    canvas2.set(8, 1, null);
+    if (side === "back") {
+      canvas2.rect(4, 1, 2, 4, "maskShade");
+      return;
+    }
+    if (kind === "fateHelmet") {
+      canvas2.rect(2, 3, 6, 1, "lens");
+      canvas2.rect(4, 4, 2, 2, "lens");
+    } else {
+      points(canvas2, [[2, 3], [3, 3], [6, 3], [7, 3]], "lens");
+    }
+    canvas2.set(3, 1, "maskShade");
+  }
+  function drawSplitMask(canvas2, side) {
+    if (side === "side") {
+      canvas2.rect(3, 0, 4, 1, "trim");
+      canvas2.rect(3, 1, 5, 5, "trim");
+      canvas2.rect(6, 1, 2, 5, "mask");
+      canvas2.set(8, 4, "mask");
+      canvas2.set(7, 3, "lens");
+      return;
+    }
+    const [left, right] = side === "back" ? ["trim", "mask"] : ["mask", "trim"];
+    canvas2.rect(3, 0, 2, 1, left);
+    canvas2.rect(5, 0, 2, 1, right);
+    canvas2.rect(2, 1, 3, 5, left);
+    canvas2.rect(5, 1, 3, 5, right);
+    if (side === "front") {
+      points(canvas2, [[5, 4], [6, 4]], "lens");
+    }
+  }
+  var PLANET_MAP = [
+    "LL....CC..LLL......C",
+    "LLL..CCCC..LL...LL..",
+    ".LL.......LLL..LLLL.",
+    "..........L...CCLL..",
+    "....................",
+    "....................",
+    "..LLL.....CC....LL..",
+    ".LLLLL..CCC....LLL..",
+    "..LL.........LL....C",
+    "CC.......LLL....CC.."
+  ];
+  var PLANET_ROWS = [[2, 7], [1, 8], [0, 9], [0, 9], [0, 9], [0, 9], [0, 9], [0, 9], [1, 8], [2, 7]];
+  function drawPlanet(canvas2, view) {
+    const { side, pose, step } = view;
+    canvas2.rect(0, -2, 10, 18, null);
+    let top = 2;
+    if (pose === "down") {
+      top = 6;
+    } else if (pose === "sleep") {
+      top = 5;
+    } else if (view.seated) {
+      top = 4;
+    } else if (pose === "cheer") {
+      top = step === 0 ? 0 : 2;
+    } else if (pose === "panic") {
+      top = step % 2 === 0 ? 1 : 3;
+    } else if (isStepping(pose)) {
+      top = 2 - step % 2;
+    }
+    const turn = (side === "back" ? 10 : side === "side" ? 15 : 0) + (isStepping(pose) ? step * 5 : 0);
+    PLANET_ROWS.forEach(([from, to], row) => {
+      for (let x = from; x <= to; x++) {
+        const ground2 = PLANET_MAP[row][(x + turn) % 20];
+        let key = ground2 === "L" ? "partA" : ground2 === "C" ? "partB" : "skin";
+        if (key === "skin" && (x === to || row === 9 || row === 8 && x >= 6)) {
+          key = "skinShade";
+        }
+        canvas2.set(x, top + row, key);
+      }
+    });
+    for (const [x, y] of [[2, 1], [3, 1], [1, 2]]) {
+      if (canvas2.get(x, top + y) === "skin") {
+        canvas2.set(x, top + y, "partC");
+      }
+    }
+    canvas2.rect(0, top + 4, 10, 2, "mask");
+    if (side === "back") {
+      return;
+    }
+    const left = side === "front" ? 3 : 5;
+    canvas2.rect(left, top + 3, 4, 4, "mask");
+    points(canvas2, [
+      [left + 1, top + 3],
+      [left + 2, top + 3],
+      [left, top + 4],
+      [left + 3, top + 4],
+      [left, top + 5],
+      [left + 3, top + 5],
+      [left + 1, top + 6],
+      [left + 2, top + 6]
+    ], "emblem");
   }
 
   // src/pixelRaces.ts
@@ -4989,12 +6241,13 @@
       canvas2 = drawFront(look, race, pose, step, facing === "up");
     }
     dressed(canvas2, look, pose, facing);
-    if (pose === "sleep") {
+    const hero = heroSpec(look.hero);
+    if (pose === "sleep" && hero?.planet !== true) {
       canvas2 = slumped(canvas2, step);
     }
     if (race.size === "short") {
       canvas2 = shortened(canvas2);
-    } else if (race.size === "big" && !side) {
+    } else if ((race.size === "big" || hero?.bulky === true) && !side) {
       widened(canvas2);
     }
     return outlined(colorize(canvas2, look));
@@ -5067,7 +6320,7 @@
       canvas2.rect(4, 8, 2, 2, "tie");
       canvas2.set(4, 10, "tie");
     }
-    if (pose === "drink" && !isBack) {
+    if (pose === "drink" && !isBack && heroSpec(look.hero)?.planet !== true) {
       canvas2.set(7, 5, "cup");
       canvas2.set(7, 6, "cup");
     }
@@ -5602,7 +6855,21 @@
       boot: hero.boot,
       glove: hero.glove,
       lens: hero.lens,
-      gem: hero.gem
+      gem: hero.gem,
+      coat: hero.coat,
+      coatShade: shadeHex(hero.coat, 0.78),
+      trim: hero.trim,
+      gear: hero.gear,
+      gearLight: hero.gearLight,
+      ring: hero.ring,
+      flame: hero.flame,
+      flameCore: hero.flameCore,
+      moss: hero.moss,
+      detail: hero.detail,
+      partA: hero.partA,
+      partB: hero.partB,
+      partC: hero.partC,
+      partD: hero.partD
     };
     return canvas2.cells.map((row) => row.map((key) => key === null ? null : colors[key]));
   }
@@ -11487,7 +12754,7 @@
       kit2.rect(left + pixel.x, top + pixel.y, 1, 1, pixel.color);
     }
   }
-  function drawHeld(kit2, kind, box, facing, frame) {
+  function drawHeld2(kit2, kind, box, facing, frame) {
     const r = kit2.rect;
     switch (kind) {
       case "pingPong":
@@ -12276,13 +13543,21 @@
     beard: "Beard",
     fullBeard: "Full beard"
   };
+  var DC_RACE = "dc";
   var unique = (lists) => [...new Set(lists.flatMap((list) => list ?? []))];
   function makerOptions(look) {
     const spec = raceSpec(look.race);
     const blocked = new Set(spec.blocks ?? []);
     return {
-      races: RACES.map((race) => ({ id: race.id, label: race.label })),
-      heroes: [{ id: "none", label: "None" }, ...HEROES.map((hero) => ({ id: hero.id, label: hero.label }))],
+      races: [
+        ...RACES.slice(0, 1).map((race) => ({ id: race.id, label: race.label })),
+        { id: DC_RACE, label: "DC Hero" },
+        ...RACES.slice(1).map((race) => ({ id: race.id, label: race.label }))
+      ],
+      heroTeams: HERO_TEAMS.map((team) => ({
+        team,
+        heroes: HEROES.filter((hero) => hero.team === team).map((hero) => ({ id: hero.id, label: hero.label }))
+      })).filter((group) => group.heroes.length > 0),
       skins: unique([spec.skins, look.race === void 0 ? LOOK_PALETTES.skins : void 0]),
       hairs: unique([spec.hairs, LOOK_PALETTES.hairs]),
       hairStyles: spec.hairStyles ?? LOOK_PALETTES.hairStyles,
@@ -12340,6 +13615,18 @@
     }
     return next;
   }
+  function makerRace(look) {
+    return look.hero !== void 0 ? DC_RACE : look.race ?? "human";
+  }
+  function pickMakerRace(look, race, random2) {
+    if (race === DC_RACE) {
+      return look.hero !== void 0 ? look : changeHero(look, randomHero(random2));
+    }
+    return changeRace(changeHero(look, "none"), race);
+  }
+  function randomHero(random2) {
+    return HEROES[Math.min(HEROES.length - 1, Math.floor(random2() * HEROES.length))].id;
+  }
 
   // src/officeView/maker.ts
   var open;
@@ -12372,7 +13659,7 @@
     const fields = element("div", "maker-fields");
     body.append(preview, fields);
     const actions = element("div", "maker-actions");
-    const randomize = button("Randomize", () => update(changeHero(randomLook(Math.random), look.hero ?? "none")));
+    const randomize = button("Randomize", () => update(changeHero(randomLook(Math.random), look.hero === void 0 ? "none" : randomHero(Math.random))));
     const cancel = button("Cancel", () => closeMaker(void 0));
     const save = button("Save", () => closeMaker(look));
     save.classList.add("primary");
@@ -12420,26 +13707,35 @@
     fields.replaceChildren();
     const race = document.createElement("select");
     race.className = "maker-select";
+    const current = makerRace(look);
     for (const option of options.races) {
       const item = document.createElement("option");
       item.value = option.id;
       item.textContent = option.label;
-      item.selected = option.id === (look.race ?? "human");
+      item.selected = option.id === current;
       race.append(item);
     }
-    race.addEventListener("change", () => update(changeRace(look, race.value)));
+    race.addEventListener("change", () => update(pickMakerRace(look, race.value, Math.random)));
     fields.append(section("Race", race));
-    const hero = document.createElement("select");
-    hero.className = "maker-select";
-    for (const option of options.heroes) {
-      const item = document.createElement("option");
-      item.value = option.id;
-      item.textContent = option.label;
-      item.selected = option.id === (look.hero ?? "none");
-      hero.append(item);
+    if (current === DC_RACE) {
+      for (const group of options.heroTeams) {
+        const grid = element("div", "maker-heroes");
+        for (const hero of group.heroes) {
+          const pick5 = button("", () => update(changeHero(look, hero.id)));
+          pick5.className = "maker-hero";
+          pick5.title = hero.label;
+          pick5.setAttribute("aria-label", hero.label);
+          pick5.setAttribute("aria-pressed", String(hero.id === look.hero));
+          const portrait = document.createElement("canvas");
+          portrait.className = "maker-hero-canvas";
+          drawStanding(portrait, changeHero(look, hero.id));
+          pick5.append(portrait, element("span", "maker-hero-name", hero.label));
+          grid.append(pick5);
+        }
+        fields.append(section(group.team, grid));
+      }
+      return;
     }
-    hero.addEventListener("change", () => update(changeHero(look, hero.value)));
-    fields.append(section("Hero", hero));
     fields.append(section("Skin", swatches(options.skins, look.skin, (skin) => set({ skin }))));
     fields.append(section(
       "Hair",
@@ -12510,6 +13806,18 @@
       if (color !== null) {
         context2.fillStyle = color;
         context2.fillRect(left + x * scale2, top + y * scale2, scale2, scale2);
+      }
+    }));
+  }
+  function drawStanding(canvas2, look) {
+    const scale2 = 2;
+    canvas2.width = FRAME_WIDTH * scale2;
+    canvas2.height = FRAME_HEIGHT * scale2;
+    const context2 = canvas2.getContext("2d");
+    pixelGuyFrame(look, "stand", "down", 0).forEach((row, y) => row.forEach((color, x) => {
+      if (color !== null) {
+        context2.fillStyle = color;
+        context2.fillRect(x * scale2, y * scale2, scale2, scale2);
       }
     }));
   }
@@ -15847,6 +17155,7 @@
   var originX = 0;
   var originY = 0;
   var hoveredId;
+  var keptLookIds = /* @__PURE__ */ new Set();
   var youKey;
   var youHovered = false;
   var sceneEvent;
@@ -16126,6 +17435,7 @@
       (agent) => typeof agent?.id === "string" && typeof agent.seed === "string" && (agent.status === "working" || agent.status === "idle" || agent.status === "asleep")
     );
     setCustomLooks(agents);
+    keptLookIds = new Set(agents.filter((agent) => agent.custom === true).map((agent) => agent.id));
     latestInputs = agents.map(({ id, seed, status, title }) => ({ id, seed, status, title: typeof title === "string" ? title : "" }));
     const nextYouStatus = data.youStatus === "busy" || data.youStatus === "idle" ? data.youStatus : "auto";
     if (width > 0 && height > 0) {
@@ -17607,7 +18917,7 @@
       drawSnack(kit, agent.snack, gearBox, pose.facing, pose.frame % 2);
     }
     if (agent.goal?.kind === "activity" && agent.mode === "play" && agent.path.length === 0) {
-      drawHeld(kit, agent.goal.activity, gearBox, pose.facing, pose.frame);
+      drawHeld2(kit, agent.goal.activity, gearBox, pose.facing, pose.frame);
     }
     const crew = agent.crew;
     const settingDown = crew?.phase === "build" && crew.job?.kind === "deliver";
@@ -18523,6 +19833,18 @@
         return agent.goal?.kind === "sweep" ? "cleaning up" : "running scared";
     }
   }
+  function guyAt(clientX, clientY) {
+    const agent = agentAt(clientX, clientY);
+    if (agent?.you === true || agent === void 0 && isOverYou(clientX, clientY)) {
+      return "you";
+    }
+    const worker = agent !== void 0 && agent.visitor === void 0 && agent.crew === void 0 && agent.performer === void 0 && agent.invader === void 0 && agent.heroic === void 0;
+    return worker ? agent.id : void 0;
+  }
+  canvas.addEventListener("contextmenu", (event) => {
+    const id = guyAt(event.clientX, event.clientY);
+    canvas.dataset.vscodeContext = JSON.stringify(id === void 0 ? { preventDefaultContextMenuItems: true } : { webviewSection: "officeGuy", officeGuy: id, officeGuyKept: keptLookIds.has(id), preventDefaultContextMenuItems: true });
+  }, true);
   canvas.addEventListener("mouseleave", () => {
     hoveredId = void 0;
     youHovered = false;

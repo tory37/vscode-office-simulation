@@ -36,8 +36,10 @@ The Office shows up in its own activity bar container.
 - Group gatherings: the desks slide to the sides and everyone who isn't busy joins a yoga class, a fire safety lesson,
   a card duel, a dance circle, a birthday party, an all-hands, a trivia quiz, karaoke, campfire stories, or trust falls.
 - Critters, fliers, the real sun and moon, and 36 races.
-- 20 DC hero skins any guy can wear (Superman, Batman, Wonder Woman, The Flash, Green Lantern, and more), and All DC
-  mode (the shield in the title bar, `officeSim.allDC`): the whole room suits up, each guy a different hero.
+- 55 DC hero skins any guy can wear (the Justice League, the Bat Family, the Titans, a Lantern from every corps, Mogo
+  the living planet, Constantine, Deathstroke, and more), picked under DC Hero in the character maker; right-click any
+  guy for Customize This Guy. All DC mode (the shield in the title bar, `officeSim.allDC`) suits up the whole room, each
+  guy a different hero, and the shield shuffles them.
 - Chatter styles (bubbles, tidy, a chat log, or quiet) and see-through bubbles.
 
 Every setting is listed on the [site](https://tory37.github.io/vscode-office-simulation/#settings).

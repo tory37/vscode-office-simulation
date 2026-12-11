@@ -78,10 +78,26 @@
         "icon": "$(shield)"
       },
       {
+        "command": "officeSim.customizeGuy",
+        "title": "Customize This Guy…",
+        "category": "Office"
+      },
+      {
+        "command": "officeSim.resetGuy",
+        "title": "Reset This Guy's Look",
+        "category": "Office"
+      },
+      {
+        "command": "officeSim.shuffleHeroes",
+        "title": "All DC: Shuffle Everyone's Heroes",
+        "category": "Office",
+        "icon": "$(shield)"
+      },
+      {
         "command": "officeSim.allDCOff",
         "title": "All DC Is On: Back to Street Clothes",
         "category": "Office",
-        "icon": "$(person)"
+        "icon": "$(circle-slash)"
       },
       {
         "command": "officeSim.toggleNight",
@@ -156,6 +172,23 @@
       }
     ],
     "menus": {
+      "webview/context": [
+        {
+          "command": "officeSim.customizeGuy",
+          "when": "webviewSection == 'officeGuy'",
+          "group": "1_guy@1"
+        },
+        {
+          "command": "officeSim.resetGuy",
+          "when": "webviewSection == 'officeGuy' && officeGuyKept",
+          "group": "1_guy@2"
+        },
+        {
+          "command": "officeSim.shuffleHeroes",
+          "when": "webviewSection == 'officeGuy' && config.officeSim.allDC",
+          "group": "2_dc@1"
+        }
+      ],
       "view/title": [
         {
           "command": "officeSim.triggerEvent",
@@ -203,22 +236,35 @@
           "group": "navigation@8"
         },
         {
-          "command": "officeSim.allDCOff",
+          "command": "officeSim.shuffleHeroes",
           "when": "view == officeSim.office && config.officeSim.allDC",
           "group": "navigation@8"
         },
         {
+          "command": "officeSim.allDCOff",
+          "when": "view == officeSim.office && config.officeSim.allDC",
+          "group": "navigation@9"
+        },
+        {
           "command": "officeSim.customizeYou",
           "when": "view == officeSim.office",
-          "group": "navigation@9"
+          "group": "navigation@10"
         },
         {
           "command": "officeSim.openSettings",
           "when": "view == officeSim.office",
-          "group": "navigation@10"
+          "group": "navigation@11"
         }
       ],
       "commandPalette": [
+        {
+          "command": "officeSim.customizeGuy",
+          "when": "false"
+        },
+        {
+          "command": "officeSim.resetGuy",
+          "when": "false"
+        },
         {
           "command": "officeSim.quietOn",
           "when": "!config.officeSim.quiet"
@@ -233,6 +279,10 @@
         },
         {
           "command": "officeSim.allDCOff",
+          "when": "config.officeSim.allDC"
+        },
+        {
+          "command": "officeSim.shuffleHeroes",
           "when": "config.officeSim.allDC"
         }
       ]
@@ -531,7 +581,7 @@
         "officeSim.allDC": {
           "type": "boolean",
           "default": false,
-          "markdownDescription": "All DC mode: every guy in the Office suits up as a DC hero (Superman, Batman, Wonder Woman, The Flash, Green Lantern, and 15 more), each a different one while they go round. Your guy too. A guy whose look already wears a hero keeps his. The shield button in the Office's title bar turns it on and off. Any look can wear a hero without it: pick one under **Hero** in the character maker."
+          "markdownDescription": "All DC mode: every guy in the Office suits up as a DC hero (Superman, Batman, Wonder Woman, The Flash, Green Lantern, and 50 more), each a different one while they go round. Your guy too. A guy whose look already wears a hero keeps his. The shield button in the Office's title bar turns it on; while it's on, the shield shuffles everyone's heroes and the button beside it turns it off. Any look can wear a hero without it: pick one under **Hero** in the character maker."
         },
         "officeSim.you": {
           "type": "boolean",

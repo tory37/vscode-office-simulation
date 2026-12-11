@@ -13,6 +13,7 @@ import { pixelGuyLook, portraitSvg, raceOfSeed, readLook } from "./pixelGuy";
 import { suitedUp } from "./heroRoster";
 import { HEROES } from "./pixelHeroes";
 import { isRaceId, RACES, seedWithRace } from "./pixelRaces";
+import type { GuyLooks } from "./guyLooks";
 import type { YourGuy } from "./yourGuy";
 
 const RACES_SETTING = "officeSim.races";
@@ -20,7 +21,7 @@ const RACES_SETTING = "officeSim.races";
 const racesOn = () => vscode.workspace.getConfiguration().get<boolean>(RACES_SETTING, true);
 
 // What activate() returns. Every input is checked: a bad value is ignored, never thrown on.
-export function createOfficeApi(office: OfficePanelProvider, director: OfficeDirector, yourGuy: YourGuy): OfficeSimulationApi {
+export function createOfficeApi(office: OfficePanelProvider, director: OfficeDirector, yourGuy: YourGuy, guyLooks: GuyLooks): OfficeSimulationApi {
   const openEmitter = new vscode.EventEmitter<void>();
   office.onDidBecomeReady(() => openEmitter.fire());
   return {
@@ -98,6 +99,10 @@ export function createOfficeApi(office: OfficePanelProvider, director: OfficeDir
     onDidRequestEvent: (listener, thisArgs, disposables) => {
       director.hostTakesRequests = true;
       return director.onDidRequestEvent(listener, thisArgs, disposables);
+    },
+    onDidRequestCustomize: (listener, thisArgs, disposables) => {
+      guyLooks.hostCustomizes = true;
+      return guyLooks.onDidRequestCustomize(listener, thisArgs, disposables);
     },
     onDidOpenView: openEmitter.event,
     onDidChangeYourLook: yourGuy.onDidChangeYourLook,

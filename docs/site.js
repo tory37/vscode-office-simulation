@@ -102,13 +102,25 @@
     set(patch) {
       Object.assign(this.state, patch);
       // All DC mode: deal the heroes as the extension does, your guy first.
-      this.state.heroes = this.state.allDC
-        ? SITE.dealHeroes([
-          ...(this.state.you ? [{ seed: "you", hero: this.state.you.hero }] : []),
-          ...this.state.agents.map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
-        ], this.state.heroes ?? {})
-        : null;
+      this.state.heroes = this.state.allDC ? SITE.dealHeroes(this.heroEntries(), this.state.heroes ?? {}) : null;
       this.post(this.state);
+    }
+
+    // The shield: All DC on, or while it's on, everyone a new hero.
+    shuffleHeroes() {
+      if (!this.state.allDC) {
+        this.set({ allDC: true });
+        return;
+      }
+      this.state.heroes = SITE.shuffleHeroes(this.heroEntries(), this.state.heroes ?? {});
+      this.post(this.state);
+    }
+
+    heroEntries() {
+      return [
+        ...(this.state.you ? [{ seed: "you", hero: this.state.you.hero }] : []),
+        ...this.state.agents.map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
+      ];
     }
 
     sceneEvent(kind) {
@@ -166,6 +178,8 @@
         onDidFinishEvent: (listener) => demo.on("eventEnd", (message) => listener(message.kind)),
         // The page has no Trigger Event button, so nothing asks.
         onDidRequestEvent: () => undefined,
+        // Nor a right-click menu: nobody asks to customize a guy.
+        onDidRequestCustomize: () => undefined,
       };
     }
   }

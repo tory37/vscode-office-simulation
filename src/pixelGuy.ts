@@ -191,12 +191,14 @@ export function pixelGuyFrame(base: PixelGuyLook, pose: Pose, facing: Facing, fr
     canvas = drawFront(look, race, pose, step, facing === "up");
   }
   dressed(canvas, look, pose, facing);
-  if (pose === "sleep") {
+  const hero = heroSpec(look.hero);
+  // Mogo is a planet: he naps where he hovers, with no head to drop.
+  if (pose === "sleep" && hero?.planet !== true) {
     canvas = slumped(canvas, step);
   }
   if (race.size === "short") {
     canvas = shortened(canvas);
-  } else if (race.size === "big" && !side) {
+  } else if ((race.size === "big" || hero?.bulky === true) && !side) {
     widened(canvas);
   }
   return outlined(colorize(canvas, look));
@@ -282,7 +284,7 @@ function drawFront(look: PixelGuyLook, race: RaceSpec, pose: Pose, step: number,
     canvas.rect(4, 8, 2, 2, "tie");
     canvas.set(4, 10, "tie");
   }
-  if (pose === "drink" && !isBack) {
+  if (pose === "drink" && !isBack && heroSpec(look.hero)?.planet !== true) {
     canvas.set(7, 5, "cup");
     canvas.set(7, 6, "cup");
   }
@@ -860,6 +862,20 @@ function colorize(canvas: Canvas, look: PixelGuyLook): PixelGrid {
     glove: hero.glove,
     lens: hero.lens,
     gem: hero.gem,
+    coat: hero.coat,
+    coatShade: shadeHex(hero.coat, 0.78),
+    trim: hero.trim,
+    gear: hero.gear,
+    gearLight: hero.gearLight,
+    ring: hero.ring,
+    flame: hero.flame,
+    flameCore: hero.flameCore,
+    moss: hero.moss,
+    detail: hero.detail,
+    partA: hero.partA,
+    partB: hero.partB,
+    partC: hero.partC,
+    partD: hero.partD,
   };
   return canvas.cells.map((row) => row.map((key) => (key === null ? null : colors[key])));
 }
