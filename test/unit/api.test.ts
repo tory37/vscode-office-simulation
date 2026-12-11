@@ -281,9 +281,10 @@ describe("the API", () => {
     expect(changes).toBeGreaterThan(0);
     api.setAgents([{ id: "a", status: "busy" }, { id: "b", status: "idle" }, { id: "c", status: "idle", look: { ...pixelGuyLook("c"), hero: "batman" } }]);
     const heroes = view.last("office")?.heroes as Record<string, string>;
-    expect(Object.keys(heroes).sort()).toEqual(["a", "b", "c", "you"]);
+    expect(Object.keys(heroes).sort()).toEqual(["a", "b", "c"]);
+    expect(api.heroOfSeed("you")).toBeUndefined();
     expect(heroes.c).toBe("batman");
-    expect(new Set(Object.values(heroes)).size).toBe(4);
+    expect(new Set(Object.values(heroes)).size).toBe(3);
     expect(api.lookFromSeed("a").hero).toBe(heroes.a);
     expect(api.heroOfSeed("b")).toBe(heroes.b);
     expect(api.heroes().map((hero) => hero.id)).toContain("wonderWoman");
@@ -307,10 +308,11 @@ describe("the API", () => {
     const after = view.last("office")?.heroes as Record<string, string>;
     expect(changes).toBe(1);
     expect(after.c).toBe("batman");
-    for (const seed of ["you", "a", "b"]) {
+    for (const seed of ["a", "b"]) {
       expect(after[seed]).not.toBe(before[seed]);
     }
-    expect(new Set(Object.values(after)).size).toBe(4);
+    expect(after.you).toBeUndefined();
+    expect(new Set(Object.values(after)).size).toBe(3);
     // The next update keeps the shuffled heroes.
     api.setMainGuy("busy");
     expect(view.last("office")?.heroes).toEqual(after);

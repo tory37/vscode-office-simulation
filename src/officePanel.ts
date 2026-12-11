@@ -312,9 +312,10 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     });
   }
 
-  // A seed's hero in All DC mode, or undefined while it's off. A seed not in the room yet gets one and keeps it.
+  // A seed's hero in All DC mode, or undefined while it's off or for your guy, who wears a hero only by his own look.
+  // A seed not in the room yet gets one and keeps it.
   heroFor(seed: string): HeroId | undefined {
-    return allDCOn() ? heroFromRoster(this.heroes, seed) : undefined;
+    return allDCOn() && seed !== "you" ? heroFromRoster(this.heroes, seed) : undefined;
   }
 
   // The shield: turns All DC mode on, or while it's on, deals everyone in the room a new hero (a hero picked in the
@@ -332,10 +333,11 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     }
   }
 
-  // Deals the room's heroes: your guy first, then the agents in order. Fires onDidChangeLooks when anyone's changed.
+  // Deals the room's heroes to the agents in order. Your guy is dealt none; his own hero is only held, so no one else
+  // wears it. Fires onDidChangeLooks when anyone's changed.
   private roster(you: PixelGuyLook | null): Record<string, HeroId> {
     const entries = [
-      ...(you === null ? [] : [{ seed: "you", hero: you.hero }]),
+      ...(you?.hero === undefined ? [] : [{ seed: "you", hero: you.hero }]),
       ...this.roomAgents().map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
     ];
     const random = this.shuffleRandom;

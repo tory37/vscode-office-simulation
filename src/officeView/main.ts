@@ -876,14 +876,14 @@ function forgetSprites(seed: string): void {
 // The maintenance crew's uniform: hi-vis orange, work pants, and a yellow cap.
 const CREW_UNIFORM: Partial<PixelGuyLook> = { shirt: "#F28C28", pants: "#2F3E55", shoes: "#3A2B26", accessory: "cap", accessoryColor: "#E8B931" };
 
-// The look as worn: in All DC mode your guy, the agents, and visitors suit up; the crew, performers, invaders, and
-// hosts keep their outfits.
+// The look as worn: in All DC mode the agents and visitors suit up; your guy wears a hero only by his own look, and
+// the crew, performers, invaders, and hosts keep their outfits.
 function suitedLook(seed: string, look: PixelGuyLook): PixelGuyLook {
   if (!allDC) {
     return look;
   }
   if (seed.startsWith("you|")) {
-    return suitedUp(look, roomHeroes.get("you"));
+    return look;
   }
   if (seed.startsWith("visitor|")) {
     return suitedUp(look, preferredHero(seed, new Set(roomHeroes.values())));

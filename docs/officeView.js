@@ -17769,7 +17769,7 @@
       return look;
     }
     if (seed.startsWith("you|")) {
-      return suitedUp(look, roomHeroes.get("you"));
+      return look;
     }
     if (seed.startsWith("visitor|")) {
       return suitedUp(look, preferredHero(seed, new Set(roomHeroes.values())));
