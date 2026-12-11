@@ -9,6 +9,7 @@ import { PERFORMANCE_KINDS, PERFORMANCES } from "../officePerformances";
 import { INVASION_KINDS, INVASIONS } from "../officeInvasions";
 import { GATHERING_KINDS, GATHERINGS } from "../officeGatherings";
 import { HERO_EVENT_KINDS, HERO_EVENTS } from "../officeHeroics";
+import { BRAWL_FREQUENCIES, HERO_POWERS } from "../officeBrawls";
 import { VISITOR_KINDS } from "../officeVisitors";
 import { sceneClimate, WEATHER, WEATHER_KINDS } from "../officeWeather";
 import { DEFAULT_YOUR_LOOK } from "../pixelGuy";
@@ -32,6 +33,7 @@ export const OFFICE_SITE = {
   invasionFrequencies: ["off", "rare", "normal", "often"],
   heroEvents: HERO_EVENT_KINDS.map((id) => ({ id, label: HERO_EVENTS[id].label, description: HERO_EVENTS[id].description })),
   heroEventFrequencies: ["off", "rare", "normal", "often"],
+  brawlFrequencies: [...BRAWL_FREQUENCIES],
   gatherings: GATHERING_KINDS.map((id) => ({ id, label: GATHERINGS[id].label })),
   gatheringFrequencies: ["off", "rare", "normal", "often"],
   visitorKinds: [...VISITOR_KINDS],
@@ -39,7 +41,7 @@ export const OFFICE_SITE = {
   activityLevels: ["off", "few", "some", "lots"],
   activitySwaps: ["never", "rare", "normal", "often"],
   races: RACES.map((race) => ({ id: race.id, label: race.label })),
-  heroes: HEROES.map((hero) => ({ id: hero.id, label: hero.label, team: hero.team })),
+  heroes: HEROES.map((hero) => ({ id: hero.id, label: hero.label, team: hero.team, power: HERO_POWERS[hero.id].move })),
   heroTeams: [...HERO_TEAMS],
   // All DC mode's dealing, as the extension does it: seeds in order (your guy first) to heroes.
   dealHeroes: (entries: { seed: string; hero?: HeroId }[], previous: Record<string, HeroId> = {}) =>

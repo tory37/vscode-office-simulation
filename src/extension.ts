@@ -73,6 +73,9 @@ export function activate(context: vscode.ExtensionContext): OfficeSimulationApi 
         case "visitor":
           office.broadcast({ type: "visitor", kind: trigger.department });
           return;
+        case "brawl":
+          office.broadcast({ type: "brawl" });
+          return;
       }
     }),
   );

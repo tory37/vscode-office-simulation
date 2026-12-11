@@ -12,6 +12,7 @@ import { INVASION_KINDS, INVASIONS, invasionFrequency, InvasionKindId, isInvasio
 import { GATHERING_KINDS, GATHERINGS, gatheringFrequency, GatheringKindId, isGatheringKind } from "./officeGatherings";
 import { gatheringDescription, invasionDescription, showDescription } from "./officeTriggers";
 import { HERO_EVENT_KINDS, HERO_EVENTS, heroEventFrequency, HeroEventKindId, isHeroEventKind } from "./officeHeroics";
+import { brawlFrequency } from "./officeBrawls";
 import { SkyOverride, skyNow, skyToggle } from "./officeDaylight";
 import { PixelGuyLook, readLook, yourLook } from "./pixelGuy";
 import { WEATHER, WEATHER_KINDS, WeatherSetting, weatherSetting } from "./officeWeather";
@@ -38,6 +39,7 @@ const PERFORMANCES_SETTING = "officeSim.performances";
 const INVASIONS_SETTING = "officeSim.invasions";
 const GATHERINGS_SETTING = "officeSim.gatherings";
 const HERO_EVENTS_SETTING = "officeSim.heroEvents";
+const BRAWLS_SETTING = "officeSim.brawls";
 export const QUIET_SETTING = "officeSim.quiet";
 // How long the Night button's day or night lasts before the clock takes over again.
 export const SKY_OVERRIDE_MS = 10 * 60_000;
@@ -126,7 +128,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
           this.heroes.clear();
           this.looksEmitter.fire();
         }
-        if ([ALL_DC_SETTING, SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, HERO_EVENTS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
+        if ([ALL_DC_SETTING, SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, HERO_EVENTS_SETTING, BRAWLS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
           this.postAll();
         }
       }),
@@ -436,6 +438,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     performances: string;
     invasions: string;
     heroEvents: string;
+    brawls: string;
     gatherings: string;
     quiet: boolean;
     sky: SkyOverride | null;
@@ -465,6 +468,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       performances: performanceFrequency(configuration.get<unknown>(PERFORMANCES_SETTING)),
       invasions: invasionFrequency(configuration.get<unknown>(INVASIONS_SETTING)),
       heroEvents: heroEventFrequency(configuration.get<unknown>(HERO_EVENTS_SETTING)),
+      brawls: brawlFrequency(configuration.get<unknown>(BRAWLS_SETTING)),
       gatherings: gatheringFrequency(configuration.get<unknown>(GATHERINGS_SETTING)),
       quiet: configuration.get<boolean>(QUIET_SETTING, false) === true,
       sky: this.skyOverride ?? null,

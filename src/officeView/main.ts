@@ -7,9 +7,11 @@ import { DAYTIME_SKY, NIGHT_SKY, discLit, earthIllumination, lunarSunElevation, 
 import { critterGap, critterLines, critterPoses, CritterRun, critterRunDone, planCritterRun } from "../officeCritters";
 import { FLIERS, flierGap, flierLines, flierPoses, Flight, flightDone, planFlight } from "../officeFliers";
 import {
-  activityFit, Agent, AgentInput, agentPose, callYouBack, createOffice, endShow, isAtStation, LookVariant, lookToward, officeCounts, reactToCritter, relayoutOffice, setYouStatus,
+  activityFit, Agent, AgentInput, agentPose, callYouBack, canBrawl, createOffice, endBrawl, endShow, startBrawl, isAtStation, LookVariant, lookToward, officeCounts, reactToCritter, relayoutOffice, setYouStatus,
   endGathering, endInvasion, remarkOnWeather, sendVisitorsHome, startGathering, startInvasion, startShow, stepOffice, syncOffice, syncYou, visitorAgents, visitorArrives, youAgent,
 } from "../officeSim";
+import { BrawlFrequency, brawlFrequency, brawlGap, planBrawl } from "../officeBrawls";
+import { drawBrawlEffects } from "./brawls";
 import {
   invaderClothes, INVASIONS, InvasionFrequency, invasionFrequency, invasionGap, InvasionKindId, isInvasionKind, planInvasion,
 } from "../officeInvasions";
@@ -64,6 +66,8 @@ interface OfficeMessage {
   invasions?: unknown;
   // officeSim.heroEvents: how often villains break in and the heroes come.
   heroEvents?: unknown;
+  // officeSim.brawls: how often the heroes in the room have it out.
+  brawls?: unknown;
   gatherings?: unknown;
   // Quiet: no shows, visitors, invasions, or gatherings come on their own; the buttons still start them.
   quiet?: boolean;
@@ -131,6 +135,11 @@ interface StopMessage {
 interface InvasionMessage {
   type: "invasion";
   kind?: string;
+}
+
+// Start a hero brawl now (Trigger Event), if two heroes in the room are free.
+interface BrawlMessage {
+  type: "brawl";
 }
 
 // Start a superhero event now (the Start Hero Event command): a kind, or anything else for a random one.
@@ -212,6 +221,11 @@ let invasionCount = 0;
 
 // Superhero events: how often they come and when the next one does. They share the room with invasions: one at a time.
 let heroEventsSetting: HeroEventFrequency = "normal";
+// Hero brawls: how often, when the next one is (undefined until two heroes are in the room), and how many heroes the
+// gap was rolled for.
+let brawlsSetting: BrawlFrequency = "normal";
+let nextBrawlAt: number | undefined;
+let brawlHeroes = 0;
 let nextHeroEventAt = heroEventGap(Math.random, "normal", true);
 
 // Group gatherings: how often they come and when the next one does.
@@ -376,7 +390,7 @@ new ResizeObserver(() => {
   }
 }).observe(canvas);
 
-window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEventMessage | TintMessage | PerformanceMessage | InvasionMessage | HeroEventMessage | GatheringMessage | StopMessage | VisitorMessage | SayMessage | MakerMessage>) => {
+window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEventMessage | TintMessage | PerformanceMessage | InvasionMessage | HeroEventMessage | BrawlMessage | GatheringMessage | StopMessage | VisitorMessage | SayMessage | MakerMessage>) => {
   const data = event.data;
   if (data !== null && typeof data === "object" && data.type === "maker") {
     const requestId = data.requestId;
@@ -405,6 +419,10 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
   }
   if (data !== null && typeof data === "object" && data.type === "heroEvent") {
     playHeroEvent(isHeroEventKind(data.kind) ? data.kind : undefined);
+    return;
+  }
+  if (data !== null && typeof data === "object" && data.type === "brawl") {
+    playBrawl();
     return;
   }
   if (data !== null && typeof data === "object" && data.type === "gathering") {
@@ -476,6 +494,11 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
     nextHeroEventAt = Math.min(nextHeroEventAt, state.time + heroEventGap(random, nextHeroEvents, true));
   }
   heroEventsSetting = nextHeroEvents;
+  const nextBrawls = brawlFrequency(data.brawls);
+  if (nextBrawls !== brawlsSetting) {
+    nextBrawlAt = undefined;
+  }
+  brawlsSetting = nextBrawls;
   const nextGatherings = gatheringFrequency(data.gatherings);
   if (nextGatherings !== gatheringsSetting && nextGatherings !== "off") {
     nextGatheringAt = Math.min(nextGatheringAt, state.time + gatheringGap(random, nextGatherings, true));
@@ -730,6 +753,52 @@ function stepHeroEvents(): void {
   playHeroEvent(undefined);
 }
 
+// The hero each guy in the room wears (sessions' guys and you; not visitors, the crew, or anyone who came in for
+// something), or undefined.
+function heroOf(agent: Agent): HeroId | undefined {
+  if (agent.leaving || agent.visitor !== undefined || agent.crew !== undefined || agent.performer !== undefined || agent.invader !== undefined ||
+    agent.heroic !== undefined || agent.gatherHost === true) {
+    return undefined;
+  }
+  return suitedLook(agent.seed, lookOf(agent.seed)).hero;
+}
+
+// Hero brawls aren't an event: they just happen, about as often as the setting says with two heroes in the room and
+// more often for every hero past that. Not over a show, a gathering, an invasion, a scene event, or in quiet.
+function stepBrawls(): void {
+  if (state.brawl !== undefined) {
+    return;
+  }
+  const heroes = state.agents.filter((agent) => heroOf(agent) !== undefined).length;
+  if (brawlsSetting === "off" || heroes < 2) {
+    nextBrawlAt = undefined;
+    return;
+  }
+  if (nextBrawlAt === undefined || heroes > brawlHeroes) {
+    const gap = state.time + brawlGap(random, brawlsSetting, heroes, true);
+    nextBrawlAt = nextBrawlAt === undefined ? gap : Math.min(nextBrawlAt, gap);
+  }
+  brawlHeroes = heroes;
+  if (state.time < nextBrawlAt) {
+    return;
+  }
+  if (state.show !== undefined || state.gathering !== undefined || state.invasion !== undefined || sceneEvent !== undefined || quiet) {
+    nextBrawlAt = state.time + (quiet ? 120 : 30);
+    return;
+  }
+  nextBrawlAt = state.time + (playBrawl() ? brawlGap(random, brawlsSetting, heroes) : 15);
+}
+
+// Starts a brawl among the free heroes in the room, if there are two.
+function playBrawl(): boolean {
+  const candidates = state.agents.flatMap((agent) => {
+    const hero = heroOf(agent);
+    return hero !== undefined && canBrawl(agent) ? [{ id: agent.id, hero }] : [];
+  });
+  const plan = planBrawl(random, candidates);
+  return plan !== undefined && startBrawl(state, plan, random);
+}
+
 // Starts a superhero event of this kind, or a random one, unless an invasion is on: the villains break in on their
 // base invasion's moves, and the heroes fly in a few seconds later.
 function playHeroEvent(kind: HeroEventKindId | undefined): void {
@@ -812,6 +881,7 @@ function playGathering(kind: GatheringKindId | undefined): boolean {
 // Ends whatever's playing: the show, the invasion (the room snaps back), a gathering (the desks slide back), visitors
 // (they say bye and go), and a scene event.
 function stopEverything(): void {
+  endBrawl(state, random);
   endShow(state, random);
   endGathering(state, random);
   endInvasion(state, random);
@@ -2705,6 +2775,7 @@ function draw(seconds: number): void {
   drawGatheringLights(kit, state.gathering, drawnArea(layout), seconds);
   acrossArea(layout, (areaWidth, areaHeight) => drawInvasionTint(kit, state.invasion, areaWidth, areaHeight, seconds));
   drawInvasionEffects(kit, state.invasion, state.agents, (agent) => boxes.find((box) => box.agent === agent), seconds);
+  drawBrawlEffects(kit, state.brawl, state.agents, (agent) => boxes.find((box) => box.agent === agent), seconds);
   if (overhead !== undefined) {
     drawFlight(overhead, seconds, true);
   }
@@ -3096,6 +3167,7 @@ function loop(now: number): void {
     stepShows();
     stepInvasions();
     stepHeroEvents();
+    stepBrawls();
     playRoomReactions();
     stepCritters();
     stepFliers();

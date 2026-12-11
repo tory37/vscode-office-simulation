@@ -75,7 +75,7 @@ describe("hero events", () => {
   });
 
   it("is in Trigger Event", () => {
-    expect(TRIGGER_ITEMS.filter((item) => item.group === "Heroes")).toHaveLength(HERO_EVENT_KINDS.length);
+    expect(TRIGGER_ITEMS.filter((item) => item.group === "Heroes")).toHaveLength(HERO_EVENT_KINDS.length + 1);
     expect(parseTrigger("hero:batSignal")).toEqual({ kind: "hero", hero: "batSignal" });
     expect(parseTrigger("hero:avengers")).toBeUndefined();
   });
