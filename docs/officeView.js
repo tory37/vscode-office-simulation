@@ -13442,8 +13442,8 @@
   function chatterStyle(value) {
     return CHATTER_STYLES.includes(value) ? value : "tidy";
   }
-  function bubbleLimit(cols) {
-    return Math.max(2, Math.round(cols / 4));
+  function bubbleLimit(cols, size = 100) {
+    return Math.max(2, Math.round(cols / 4 * (100 / size)));
   }
   var PROMOTE_SECONDS = 1.2;
   var RANK = { must: 2, high: 1, normal: 0 };
@@ -13493,9 +13493,18 @@
   function bubbleLook(value) {
     return BUBBLE_LOOKS.includes(value) ? value : "soft";
   }
-  function bubbleStyle(look, hovered) {
+  function bubbleStyle(look, hovered, size = 100) {
     const style = { solid: { font: 7, fill: 1 }, soft: { font: 7, fill: 0.7 }, faint: { font: 6, fill: 0.5 } }[look];
-    return hovered ? { ...style, fill: 1 } : style;
+    const sized = { ...style, font: style.font * size / 100 };
+    return hovered ? { ...sized, fill: 1 } : sized;
+  }
+  var BUBBLE_SIZE = { min: 50, max: 150, step: 5, default: 100 };
+  function bubbleSize(value) {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return BUBBLE_SIZE.default;
+    }
+    const stepped = Math.round(value / BUBBLE_SIZE.step) * BUBBLE_SIZE.step;
+    return Math.max(BUBBLE_SIZE.min, Math.min(BUBBLE_SIZE.max, stepped));
   }
   function bubbleAlpha(since, until, time) {
     return Math.max(0, Math.min(1, (time - since) / 0.15, (until - time) / 0.3));
@@ -18123,6 +18132,7 @@
     state.activityLevel = activityLevel(data.activities);
     state.activitySwaps = activitySwaps(data.activitySwaps);
     bubbleLookSetting = bubbleLook(data.bubbleLook);
+    bubbleSizeSetting = bubbleSize(data.bubbleSize);
     const nextChatter = chatterStyle(data.chatter);
     if (nextChatter !== chatterSetting) {
       chatterSetting = nextChatter;
@@ -19743,12 +19753,14 @@
   }
   var BUBBLE_WRAP = 96;
   var bubbleLookSetting = "soft";
+  var bubbleSizeSetting = 100;
   function layoutBubble(box, text, bubbleTop = box.top - 11, hovered = false) {
-    const { font, fill } = bubbleStyle(bubbleLookSetting, hovered);
+    const { font, fill } = bubbleStyle(bubbleLookSetting, hovered, bubbleSizeSetting);
+    const size = bubbleSizeSetting / 100;
     context.font = `${font}px monospace`;
-    const lines = wrapText(text, Math.min(BUBBLE_WRAP, state.layout.cols * TILE8 - 8));
+    const lines = wrapText(text, Math.min(BUBBLE_WRAP * size, state.layout.cols * TILE8 - 8));
     const textWidth = Math.max(...lines.map((line2) => Math.ceil(context.measureText(line2).width)));
-    const width2 = textWidth + 6;
+    const width2 = textWidth + bubblePad(font) * 2;
     const height2 = font + 2 + (lines.length - 1) * font;
     const left = Math.max(1, Math.min(state.layout.cols * TILE8 - width2 - 1, Math.round(box.left + FRAME_WIDTH / 2 - width2 / 2)));
     return { lines, left, top: bubbleTop + 9 - height2, width: width2, height: height2, tailX: box.left + FRAME_WIDTH / 2 - 1, tailY: bubbleTop + 9, font, fill };
@@ -19792,8 +19804,11 @@
     context.font = `${bubble.font}px monospace`;
     context.fillStyle = palette2.bubbleText;
     context.textBaseline = "top";
-    lines.forEach((line2, index) => context.fillText(line2, left + 3, top + 1.5 + index * bubble.font));
+    lines.forEach((line2, index) => context.fillText(line2, left + bubblePad(bubble.font), top + 1.5 + index * bubble.font));
     context.globalAlpha = 1;
+  }
+  function bubblePad(font) {
+    return Math.max(2, Math.round(font * 3 / 7));
   }
   function wrapText(text, maxWidth) {
     const lines = [];
@@ -19828,7 +19843,7 @@
   function drawChatter(lines, palette2, seconds) {
     const logOn = showsChatLog(chatterSetting, logRoomLines() >= 2);
     const logged = new Set(lines.filter((line2) => loggedBubbles.has(line2.key)).map((line2) => line2.id));
-    const chat = layoutChatter(lines, chatterSetting, shownLines, bubbleLimit(state.layout.cols), state.time, hoveredId, logged);
+    const chat = layoutChatter(lines, chatterSetting, shownLines, bubbleLimit(state.layout.cols, bubbleSizeSetting), state.time, hoveredId, logged);
     shownLines = chat.full;
     if (logOn) {
       lines.filter((line2) => line2.priority !== "must" && !loggedBubbles.has(line2.key) && (chatterSetting === "log" || chat.pips.has(line2.id))).forEach((line2) => {

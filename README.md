@@ -43,7 +43,7 @@ The Office shows up in its own activity bar container.
 - Hero brawls: the free heroes in the room break out into a fight now and then, more often the more heroes there are
   (`officeSim.brawls`), each with his own power: heat vision, ring constructs in every corps' color, batarangs, the
   lasso, the Canary Cry, Plastic Man's stretch, Swamp Thing's vines, Zatanna's backwards spells, the Flash's flurry.
-- Chatter styles (bubbles, tidy, a chat log, or quiet) and see-through bubbles.
+- Chatter styles (bubbles, tidy, a chat log, or quiet), see-through bubbles, and a bubble size (`officeSim.bubbleSize`).
 
 Every setting is listed on the [site](https://tory37.github.io/vscode-office-simulation/#settings).
 

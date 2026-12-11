@@ -2,7 +2,7 @@ import * as crypto from "crypto";
 import * as fs from "fs";
 import * as vscode from "vscode";
 import { activityLevel, activitySwaps } from "./officeActivities";
-import { BUBBLE_LOOKS, BubbleLook, bubbleLook, CHATTER_LABELS, CHATTER_STYLES, chatterStyle, TALK_FREQUENCIES, TalkFrequency, talkFrequency } from "./officeChatter";
+import { BUBBLE_LOOKS, BUBBLE_SIZE, BubbleLook, bubbleLook, bubbleSize, CHATTER_LABELS, CHATTER_STYLES, chatterStyle, TALK_FREQUENCIES, TalkFrequency, talkFrequency } from "./officeChatter";
 import { OFFICE_SCENES, officeSceneId } from "./officeLayout";
 import type { AgentInput, YouStatus } from "./officeSim";
 import { SCENE_EVENT_KINDS, SceneEventKind } from "./sceneEventSchedule";
@@ -48,6 +48,7 @@ const TALK_SETTING = "officeSim.talk";
 const ACTIVITIES_SETTING = "officeSim.activities";
 const ACTIVITY_SWAPS_SETTING = "officeSim.activitySwaps";
 const BUBBLE_LOOK_SETTING = "officeSim.bubbleLook";
+const BUBBLE_SIZE_SETTING = "officeSim.bubbleSize";
 // All DC mode: every guy in the room wears a DC hero.
 export const ALL_DC_SETTING = "officeSim.allDC";
 
@@ -128,7 +129,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
           this.heroes.clear();
           this.looksEmitter.fire();
         }
-        if ([ALL_DC_SETTING, SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, HERO_EVENTS_SETTING, BRAWLS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
+        if ([ALL_DC_SETTING, SCENE_SETTING, YOU_SETTING, YOUR_LOOK_SETTING, CRITTERS_SETTING, FLIERS_SETTING, DAY_NIGHT_SETTING, WEATHER_SETTING, VISITORS_SETTING, PERFORMANCES_SETTING, INVASIONS_SETTING, HERO_EVENTS_SETTING, BRAWLS_SETTING, GATHERINGS_SETTING, QUIET_SETTING, CHATTER_SETTING, TALK_SETTING, BUBBLE_LOOK_SETTING, BUBBLE_SIZE_SETTING, RACES_SETTING, ACTIVITIES_SETTING, ACTIVITY_SWAPS_SETTING].some((setting) => change.affectsConfiguration(setting))) {
           this.postAll();
         }
       }),
@@ -447,6 +448,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
     activities: string;
     activitySwaps: string;
     bubbleLook: string;
+    bubbleSize: number;
     races: boolean;
     allDC: boolean;
     heroes: Record<string, HeroId> | null;
@@ -477,6 +479,7 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
       activities: activityLevel(configuration.get<unknown>(ACTIVITIES_SETTING)),
       activitySwaps: activitySwaps(configuration.get<unknown>(ACTIVITY_SWAPS_SETTING)),
       bubbleLook: bubbleLook(configuration.get<unknown>(BUBBLE_LOOK_SETTING)),
+      bubbleSize: bubbleSize(configuration.get<unknown>(BUBBLE_SIZE_SETTING)),
       races: configuration.get<boolean>(RACES_SETTING, true),
       allDC: allDCOn(),
       heroes: allDCOn() ? this.roster(you) : null,
@@ -595,7 +598,8 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
       const current = chatterStyle(configuration.get<unknown>(CHATTER_SETTING));
       const talk = talkFrequency(configuration.get<unknown>(TALK_SETTING));
       const look = bubbleLook(configuration.get<unknown>(BUBBLE_LOOK_SETTING));
-      type Item = vscode.QuickPickItem & { style?: (typeof CHATTER_STYLES)[number]; talk?: TalkFrequency; look?: BubbleLook };
+      const size = bubbleSize(configuration.get<unknown>(BUBBLE_SIZE_SETTING));
+      type Item = vscode.QuickPickItem & { style?: (typeof CHATTER_STYLES)[number]; talk?: TalkFrequency; look?: BubbleLook; size?: number };
       const items: Item[] = [
         { label: "Style", kind: vscode.QuickPickItemKind.Separator },
         ...CHATTER_STYLES.map((id) => ({
@@ -609,6 +613,13 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
           description: BUBBLE_LOOK_LABELS[id].description,
           look: id,
         })),
+        { label: "Bubble size", kind: vscode.QuickPickItemKind.Separator },
+        ...BUBBLE_SIZE_STEPS.map((step) => ({
+          label: step === size ? `$(check) Size: ${step}%` : `Size: ${step}%`,
+          description: step === BUBBLE_SIZE.default ? "the usual" : step < BUBBLE_SIZE.default ? "smaller bubbles and text" : "bigger bubbles and text",
+          size: step,
+        })),
+        ...(BUBBLE_SIZE_STEPS.includes(size) ? [] : [{ label: `$(check) Size: ${size}%`, description: "set in Settings", size }]),
         { label: "How often they talk", kind: vscode.QuickPickItemKind.Separator },
         ...TALK_FREQUENCIES.map((id) => ({
           label: id === talk ? `$(check) ${TALK_LABELS[id].label}` : TALK_LABELS[id].label,
@@ -623,6 +634,8 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
         await configuration.update(TALK_SETTING, picked.talk, vscode.ConfigurationTarget.Global);
       } else if (picked?.look !== undefined) {
         await configuration.update(BUBBLE_LOOK_SETTING, picked.look, vscode.ConfigurationTarget.Global);
+      } else if (picked?.size !== undefined) {
+        await configuration.update(BUBBLE_SIZE_SETTING, picked.size, vscode.ConfigurationTarget.Global);
       }
     }),
     // Takes a weather setting as an argument (for a keybinding: "auto", "off", or a kind), or asks.
@@ -658,6 +671,9 @@ export function registerOfficeCommands(office: OfficePanelProvider): vscode.Disp
     }),
   ];
 }
+
+// The sizes the Chatter menu offers; Settings takes any from 50 to 150 in steps of 5.
+const BUBBLE_SIZE_STEPS: readonly number[] = [50, 60, 70, 80, 90, 100, 115, 130, 150];
 
 const BUBBLE_LOOK_LABELS: Record<BubbleLook, { label: string; description: string }> = {
   solid: { label: "Bubbles: Solid", description: "opaque bubbles" },

@@ -41,9 +41,9 @@ export interface ChatLayout {
   pips: Set<string>;
 }
 
-// Bubbles at once in tidy: about one per four tiles across, at least two.
-export function bubbleLimit(cols: number): number {
-  return Math.max(2, Math.round(cols / 4));
+// Bubbles at once in tidy: about one per four tiles across at full size, more as they get smaller, at least two.
+export function bubbleLimit(cols: number, size = 100): number {
+  return Math.max(2, Math.round((cols / 4) * (100 / size)));
 }
 
 // A pip line is promoted to a bubble only if there is time left to read it.
@@ -135,9 +135,22 @@ export function bubbleLook(value: unknown): BubbleLook {
 }
 
 // The bubble's text size in room pixels and its background's opacity.
-export function bubbleStyle(look: BubbleLook, hovered: boolean): { font: number; fill: number } {
+// size: officeSim.bubbleSize, a percent of the usual text size.
+export function bubbleStyle(look: BubbleLook, hovered: boolean, size = 100): { font: number; fill: number } {
   const style = { solid: { font: 7, fill: 1 }, soft: { font: 7, fill: 0.7 }, faint: { font: 6, fill: 0.5 } }[look];
-  return hovered ? { ...style, fill: 1 } : style;
+  const sized = { ...style, font: (style.font * size) / 100 };
+  return hovered ? { ...sized, fill: 1 } : sized;
+}
+
+// officeSim.bubbleSize: the speech bubbles and their text as a percent of the usual size, in steps of 5.
+export const BUBBLE_SIZE = { min: 50, max: 150, step: 5, default: 100 } as const;
+
+export function bubbleSize(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    return BUBBLE_SIZE.default;
+  }
+  const stepped = Math.round(value / BUBBLE_SIZE.step) * BUBBLE_SIZE.step;
+  return Math.max(BUBBLE_SIZE.min, Math.min(BUBBLE_SIZE.max, stepped));
 }
 
 // A bubble's opacity: a quick fade in, and a fade out over its last moments.

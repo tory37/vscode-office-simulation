@@ -23,7 +23,7 @@ import {
 import { personalityOf, planVisit, VisitorFrequency, visitorFrequency, VisitorKind, visitorGap, visitorReaction, visitorSmallTalk } from "../officeVisitors";
 import { YourEvent, YourReaction, yourEventSeconds, yourReaction, roomReaction, YourScreen } from "../officeYou";
 import {
-  bubbleAlpha, bubbleLimit, BubbleLook, bubbleLook, bubbleStyle, ChatLine, ChatLogEntry, ChatPriority, ChatterStyle, chatterStyle, layoutChatter, pushChatLog, showsChatLog, talkFactor, talkFrequency, visibleChatLog,
+  bubbleAlpha, bubbleLimit, BubbleLook, bubbleLook, bubbleSize, bubbleStyle, ChatLine, ChatLogEntry, ChatPriority, ChatterStyle, chatterStyle, layoutChatter, pushChatLog, showsChatLog, talkFactor, talkFrequency, visibleChatLog,
 } from "../officeChatter";
 import { preferredHero, suitedUp } from "../heroRoster";
 import { HeroId, isHeroId } from "../pixelHeroes";
@@ -78,6 +78,8 @@ interface OfficeMessage {
   activities?: unknown;
   activitySwaps?: unknown;
   bubbleLook?: unknown;
+  // officeSim.bubbleSize: a percent of the usual bubble and text size.
+  bubbleSize?: unknown;
   // False makes every guy human.
   races?: boolean;
   // All DC mode, and the hero each guy in the room wears by seed ("you" for your guy).
@@ -508,6 +510,7 @@ window.addEventListener("message", (event: MessageEvent<OfficeMessage | SceneEve
   state.activityLevel = activityLevel(data.activities);
   state.activitySwaps = activitySwaps(data.activitySwaps);
   bubbleLookSetting = bubbleLook(data.bubbleLook);
+  bubbleSizeSetting = bubbleSize(data.bubbleSize);
   const nextChatter = chatterStyle(data.chatter);
   if (nextChatter !== chatterSetting) {
     chatterSetting = nextChatter;
@@ -2321,6 +2324,7 @@ function drawYou(station: Station, reaction: YourReaction): { left: number; top:
 // Long lines wrap; the bubble grows upward so its tail stays over the guy.
 const BUBBLE_WRAP = 96;
 let bubbleLookSetting: BubbleLook = "soft";
+let bubbleSizeSetting = 100;
 
 interface Bubble {
   lines: string[];
@@ -2338,11 +2342,13 @@ interface Bubble {
 }
 
 function layoutBubble(box: { left: number; top: number }, text: string, bubbleTop = box.top - 11, hovered = false): Bubble {
-  const { font, fill } = bubbleStyle(bubbleLookSetting, hovered);
+  const { font, fill } = bubbleStyle(bubbleLookSetting, hovered, bubbleSizeSetting);
+  // The wrap width and padding go with the text size, so a bubble keeps its shape at any size.
+  const size = bubbleSizeSetting / 100;
   context.font = `${font}px monospace`;
-  const lines = wrapText(text, Math.min(BUBBLE_WRAP, state.layout.cols * TILE - 8));
+  const lines = wrapText(text, Math.min(BUBBLE_WRAP * size, state.layout.cols * TILE - 8));
   const textWidth = Math.max(...lines.map((line) => Math.ceil(context.measureText(line).width)));
-  const width = textWidth + 6;
+  const width = textWidth + bubblePad(font) * 2;
   const height = font + 2 + (lines.length - 1) * font;
   // Long lines stay inside the room; the tail stays over the guy.
   const left = Math.max(1, Math.min(state.layout.cols * TILE - width - 1, Math.round(box.left + FRAME_WIDTH / 2 - width / 2)));
@@ -2395,8 +2401,13 @@ function paintBubble(bubble: Bubble, palette: ScenePalette): void {
   context.font = `${bubble.font}px monospace`;
   context.fillStyle = palette.bubbleText;
   context.textBaseline = "top";
-  lines.forEach((line, index) => context.fillText(line, left + 3, top + 1.5 + index * bubble.font));
+  lines.forEach((line, index) => context.fillText(line, left + bubblePad(bubble.font), top + 1.5 + index * bubble.font));
   context.globalAlpha = 1;
+}
+
+// Room pixels from the bubble's edge to its text: 3 at the usual 7px text, never under 2.
+function bubblePad(font: number): number {
+  return Math.max(2, Math.round((font * 3) / 7));
 }
 
 function wrapText(text: string, maxWidth: number): string[] {
@@ -2448,7 +2459,7 @@ function logRoomLines(): number {
 function drawChatter(lines: SpokenLine[], palette: ScenePalette, seconds: number): void {
   const logOn = showsChatLog(chatterSetting, logRoomLines() >= 2);
   const logged = new Set(lines.filter((line) => loggedBubbles.has(line.key)).map((line) => line.id));
-  const chat = layoutChatter(lines, chatterSetting, shownLines, bubbleLimit(state.layout.cols), state.time, hoveredId, logged);
+  const chat = layoutChatter(lines, chatterSetting, shownLines, bubbleLimit(state.layout.cols, bubbleSizeSetting), state.time, hoveredId, logged);
   shownLines = chat.full;
   if (logOn) {
     lines
