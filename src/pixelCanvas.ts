@@ -9,7 +9,11 @@ export type PaletteKey =
   | "tie" | "tieShade"
   // A superhero's costume: cape, chest emblem and its second color, mask, belt, briefs, boots, gloves, the eyes behind a
   // mask, and a gem.
-  | "cape" | "capeShade" | "emblem" | "accent" | "mask" | "maskShade" | "belt" | "briefs" | "boot" | "glove" | "lens" | "gem";
+  | "cape" | "capeShade" | "emblem" | "accent" | "mask" | "maskShade" | "belt" | "briefs" | "boot" | "glove" | "lens" | "gem"
+  // More of it: a coat (or sleeves of their own), a second suit color, what he holds and its head, a lantern ring, hair
+  // of fire, moss, the head's touches, and four patches (Metamorpho's limbs, Mogo's land, clouds, and shine).
+  | "coat" | "coatShade" | "trim" | "gear" | "gearLight" | "ring" | "flame" | "flameCore" | "moss" | "detail" | "partA"
+  | "partB" | "partC" | "partD";
 
 export const INNER_WIDTH = 10;
 // The body is 16 rows: the head from row 0, the feet on row 15.
