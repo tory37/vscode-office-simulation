@@ -105,11 +105,11 @@ export function drawBolt(kit: Kit, strike: Strike, width: number, age: number, b
 // What shows in a window pane: more cloud as it covers over, rain running down the glass, snow, fog, sand, and the
 // flash of lightning.
 export function drawPaneWeather(kit: Kit, left: number, top: number, paneWidth: number, paneHeight: number, weather: Weather, seconds: number, cloud: string, flash: number): void {
+  kit.clip(left, top, paneWidth, paneHeight, () => paintPane(kit, left, top, paneWidth, paneHeight, weather, seconds, cloud, flash));
+}
+
+function paintPane(kit: Kit, left: number, top: number, paneWidth: number, paneHeight: number, weather: Weather, seconds: number, cloud: string, flash: number): void {
   const { rect, context } = kit;
-  context.save();
-  context.beginPath();
-  context.rect(left, top, paneWidth, paneHeight);
-  context.clip();
   if (weather.cover > 0.4) {
     context.globalAlpha = Math.min(1, (weather.cover - 0.4) / 0.5);
     rect(left, top, paneWidth, 2, cloud);
@@ -150,7 +150,6 @@ export function drawPaneWeather(kit: Kit, left: number, top: number, paneWidth: 
     rect(left, top, paneWidth, paneHeight, "#F4F6FF");
   }
   context.globalAlpha = 1;
-  context.restore();
 }
 
 // ----- Over an outdoor room -----
@@ -165,9 +164,8 @@ const LEAVES: Partial<Record<OfficeSceneId, readonly string[]>> = {
   rooftop: ["#F0F0E8", "#DADAD0", "#E8D8A0"],
 };
 
-// Puddles where the ground is wet (rippling while it rains) and patches of snow where it's settled. Over the floor,
-// under everything standing on it.
-export function drawGroundWeather(kit: Kit, ground: Ground, weather: Weather, width: number, height: number, seconds: number, sceneId: OfficeSceneId): void {
+// Puddles where the ground is wet, rippling while it rains. Over the floor, under everything standing on it.
+export function drawPuddles(kit: Kit, ground: Ground, weather: Weather, width: number, height: number, seconds: number): void {
   const { rect, context } = kit;
   if (ground.wet > 0.05) {
     const puddles = Math.floor((width * height) / 2600);
@@ -199,6 +197,11 @@ export function drawGroundWeather(kit: Kit, ground: Ground, weather: Weather, wi
     }
     context.globalAlpha = 1;
   }
+}
+
+// Patches of snow where it's settled, over the puddles.
+export function drawSnowCover(kit: Kit, ground: Ground, width: number, height: number, sceneId: OfficeSceneId): void {
+  const { rect, context } = kit;
   if (ground.snow > 0.03 && sceneId !== "snowfield") {
     // Drifts first, in patches that grow together into a blanket as it settles.
     const cell = 4;
@@ -215,7 +218,7 @@ export function drawGroundWeather(kit: Kit, ground: Ground, weather: Weather, wi
   }
 }
 
-// Rain (streaks and splashes), drizzle, sleet, hail bouncing, snow and blizzards, blowing sand, fog banks, heat
+// Rain (streaks and splashes), drizzle, sleet, hail bouncing, snow and blizzards, blowing sand, heat
 // shimmer, and leaves in the wind, over the whole room. Under the light map, so night dims it.
 export function drawPrecipitation(kit: Kit, weather: Weather, width: number, height: number, seconds: number, sceneId: OfficeSceneId): void {
   const { rect, context } = kit;
@@ -315,6 +318,12 @@ export function drawPrecipitation(kit: Kit, weather: Weather, width: number, hei
       rect(Math.floor(x), Math.floor(y), flip === 0 ? 2 : 1, flip === 0 ? 1 : 2, leaves[leaf % leaves.length]);
     }
   }
+  context.globalAlpha = 1;
+}
+
+// Fog banks drifting over the whole room, on top of the rest of the weather.
+export function drawFog(kit: Kit, weather: Weather, width: number, height: number, seconds: number): void {
+  const { rect, context } = kit;
   if (weather.fog > 0.03) {
     context.globalAlpha = weather.fog * 0.22;
     rect(0, 0, width, height, "#E4E8EC");

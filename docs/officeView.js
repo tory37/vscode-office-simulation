@@ -13340,14 +13340,14 @@
   });
   function yourIdleReaction(time, offset = 0) {
     const reaction = base(time);
-    const loop2 = ((time + offset) % 26 + 26) % 26;
-    if (loop2 >= 17 && loop2 < 21) {
+    const loop = ((time + offset) % 26 + 26) % 26;
+    if (loop >= 17 && loop < 21) {
       return { ...reaction, pose: "sit", frame: 0, screen: "idle" };
     }
-    if (loop2 >= 21 && loop2 < 24) {
+    if (loop >= 21 && loop < 24) {
       return { ...reaction, pose: "drink", facing: "down", frame: 0, seated: false, screen: "idle" };
     }
-    if (loop2 >= 24) {
+    if (loop >= 24) {
       return { ...reaction, pose: "stretch", facing: "down", frame: 0, seated: false, screen: "idle" };
     }
     return reaction;
@@ -13530,6 +13530,72 @@
   }
   function suitedUp(look, hero) {
     return look.hero !== void 0 || hero === void 0 ? look : { ...look, hero };
+  }
+
+  // src/framePacing.ts
+  var FRAME_MS = 1e3 / 30;
+  var BATTERY_FRAME_MS = 1e3 / 15;
+  var TIMER_LEAD_MS = 6;
+  var FramePacer = class {
+    // draw gets the time in seconds, and the seconds since the last frame (undefined on the first one after a start).
+    constructor(clock, draw2) {
+      this.clock = clock;
+      this.draw = draw2;
+    }
+    clock;
+    draw;
+    timer;
+    request;
+    lastFrameAt;
+    nextFrameAt = 0;
+    frameMs = FRAME_MS;
+    // Starting again while it runs replaces the frame that was coming, so there's only ever one loop.
+    start() {
+      this.stop();
+      this.requestFrame();
+    }
+    stop() {
+      if (this.timer !== void 0) {
+        this.clock.clearTimer(this.timer);
+      }
+      if (this.request !== void 0) {
+        this.clock.cancelFrame(this.request);
+      }
+      this.timer = void 0;
+      this.request = void 0;
+      this.lastFrameAt = void 0;
+      this.nextFrameAt = 0;
+    }
+    setOnBattery(onBattery) {
+      this.frameMs = onBattery ? BATTERY_FRAME_MS : FRAME_MS;
+    }
+    requestFrame() {
+      this.request = this.clock.requestFrame((now) => {
+        this.request = void 0;
+        const clockNow = this.clock.now();
+        this.nextFrameAt = Math.max(this.nextFrameAt, clockNow) + this.frameMs;
+        this.timer = this.clock.setTimer(() => {
+          this.timer = void 0;
+          this.requestFrame();
+        }, Math.max(0, this.nextFrameAt - clockNow - TIMER_LEAD_MS));
+        const seconds = now / 1e3;
+        const elapsed = this.lastFrameAt === void 0 ? void 0 : seconds - this.lastFrameAt;
+        this.lastFrameAt = seconds;
+        this.draw(seconds, elapsed);
+      });
+    }
+  };
+  async function followBattery(pacer2, getBattery2) {
+    try {
+      const battery = await getBattery2?.();
+      if (battery === void 0) {
+        return;
+      }
+      const update = () => pacer2.setOnBattery(!battery.charging);
+      battery.addEventListener("chargingchange", update);
+      update();
+    } catch {
+    }
   }
 
   // src/deskStyles.ts
@@ -15621,6 +15687,341 @@
     }
   };
 
+  // src/pixelRaster.ts
+  var FIELDS = 6;
+  var EDGE_SLACK = 1 / 1024;
+  var RectList = class {
+    values = new Float64Array(FIELDS * 16);
+    count = 0;
+    clear() {
+      this.count = 0;
+    }
+    add(x, y, width2, height2, color, alpha) {
+      const at = this.count * FIELDS;
+      if (at === this.values.length) {
+        const grown = new Float64Array(this.values.length * 2);
+        grown.set(this.values);
+        this.values = grown;
+      }
+      this.values[at] = x;
+      this.values[at + 1] = y;
+      this.values[at + 2] = width2;
+      this.values[at + 3] = height2;
+      this.values[at + 4] = color;
+      this.values[at + 5] = alpha;
+      this.count += 1;
+    }
+    equals(other) {
+      if (this.count !== other.count) {
+        return false;
+      }
+      for (let at = 0; at < this.count * FIELDS; at++) {
+        if (this.values[at] !== other.values[at]) {
+          return false;
+        }
+      }
+      return true;
+    }
+    // The device pixels the list touches inside the limits, or undefined when there are none.
+    bounds(view, limits) {
+      let left = Infinity;
+      let top = Infinity;
+      let right = -Infinity;
+      let bottom = -Infinity;
+      for (let at = 0; at < this.count * FIELDS; at += FIELDS) {
+        left = Math.min(left, this.values[at]);
+        top = Math.min(top, this.values[at + 1]);
+        right = Math.max(right, this.values[at] + this.values[at + 2]);
+        bottom = Math.max(bottom, this.values[at + 1] + this.values[at + 3]);
+      }
+      const leftEdge = Math.max(limits.left, Math.floor(deviceEdge(left, view.scale, view.x)));
+      const topEdge = Math.max(limits.top, Math.floor(deviceEdge(top, view.scale, view.y)));
+      const width2 = Math.min(limits.left + limits.width, Math.ceil(deviceEdge(right, view.scale, view.x))) - leftEdge;
+      const height2 = Math.min(limits.top + limits.height, Math.ceil(deviceEdge(bottom, view.scale, view.y))) - topEdge;
+      return width2 > 0 && height2 > 0 ? { left: leftEdge, top: topEdge, width: width2, height: height2 } : void 0;
+    }
+    // Draws the list into RGBA bytes (rows of `stride` pixels, the bounds' corner first), clearing that part first.
+    paint(view, bounds, bytes, stride) {
+      const words = new Uint32Array(bytes.buffer);
+      for (let row = 0; row < bounds.height; row++) {
+        words.fill(0, row * stride, row * stride + bounds.width);
+      }
+      for (let at = 0; at < this.count * FIELDS; at += FIELDS) {
+        const x = this.values[at];
+        const y = this.values[at + 1];
+        const left = Math.max(0, deviceEdge(x, view.scale, view.x) - bounds.left);
+        const top = Math.max(0, deviceEdge(y, view.scale, view.y) - bounds.top);
+        const right = Math.min(bounds.width, deviceEdge(x + this.values[at + 2], view.scale, view.x) - bounds.left);
+        const bottom = Math.min(bounds.height, deviceEdge(y + this.values[at + 3], view.scale, view.y) - bounds.top);
+        fillRect(bytes, words, stride, left, top, right, bottom, this.values[at + 4], this.values[at + 5]);
+      }
+    }
+  };
+  function deviceEdge(roomPixels, scale2, offset) {
+    const edge = roomPixels * scale2 + offset;
+    const whole = Math.round(edge);
+    return Math.abs(edge - whole) < EDGE_SLACK ? whole : edge;
+  }
+  function fillRect(bytes, words, stride, left, top, right, bottom, color, alpha) {
+    if (right <= left || bottom <= top) {
+      return;
+    }
+    const opacity = alpha * ((color & 255) / 255);
+    const firstColumn = Math.floor(left);
+    const lastColumn = Math.ceil(right) - 1;
+    const wholeFrom = Math.ceil(left);
+    const wholeTo = Math.floor(right);
+    const solid = littleEndian(color);
+    for (let row = Math.floor(top); row < bottom; row++) {
+      const rowOpacity = opacity * (Math.min(row + 1, bottom) - Math.max(row, top));
+      const start = row * stride;
+      if (firstColumn < wholeFrom) {
+        blend(bytes, start + firstColumn, color, rowOpacity * (Math.min(wholeFrom, right) - left));
+      }
+      if (rowOpacity >= 1) {
+        for (let column = wholeFrom; column < wholeTo; column++) {
+          words[start + column] = solid;
+        }
+      } else {
+        for (let column = wholeFrom; column < wholeTo; column++) {
+          blend(bytes, start + column, color, rowOpacity);
+        }
+      }
+      if (lastColumn >= wholeTo && lastColumn >= wholeFrom) {
+        blend(bytes, start + lastColumn, color, rowOpacity * (right - lastColumn));
+      }
+    }
+  }
+  function blend(bytes, pixel, color, opacity) {
+    if (opacity <= 0) {
+      return;
+    }
+    const at = pixel * 4;
+    const under = bytes[at + 3] / 255 * (1 - opacity);
+    const total = opacity + under;
+    const share = opacity / total;
+    bytes[at] = bytes[at] + ((color >>> 24 & 255) - bytes[at]) * share;
+    bytes[at + 1] = bytes[at + 1] + ((color >>> 16 & 255) - bytes[at + 1]) * share;
+    bytes[at + 2] = bytes[at + 2] + ((color >>> 8 & 255) - bytes[at + 2]) * share;
+    bytes[at + 3] = total * 255;
+  }
+  function littleEndian(color) {
+    return (4278190080 | (color >>> 8 & 255) << 16 | (color >>> 16 & 255) << 8 | color >>> 24 & 255) >>> 0;
+  }
+  function packColor(text) {
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(text)?.[1];
+    if (hex !== void 0) {
+      const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join("") : hex;
+      return parseInt(full.padEnd(8, "f"), 16);
+    }
+    const channels = /^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(text);
+    if (channels === null) {
+      return void 0;
+    }
+    const [red, green, blue] = channels.slice(1, 4).map((channel) => Math.min(255, Math.round(Number(channel))));
+    const opacity = Math.min(255, Math.round(Number(channels[4] ?? 1) * 255));
+    return (red << 24 | green << 16 | blue << 8 | opacity) >>> 0;
+  }
+
+  // src/officeView/piecePainter.ts
+  var SWEEP_FRAMES = 300;
+  var MAX_COLORS = 4e3;
+  var SHAKE_MARGIN = 4;
+  var PiecePainter = class {
+    constructor(context2) {
+      this.context = context2;
+    }
+    context;
+    pieces = /* @__PURE__ */ new Map();
+    colors = /* @__PURE__ */ new Map();
+    listed = new RectList();
+    isListing = false;
+    view = { scale: 1, x: 0, y: 0 };
+    viewNumber = 0;
+    limits = { left: 0, top: 0, width: 0, height: 0 };
+    frame = 0;
+    shiftX = 0;
+    clipLeft = -Infinity;
+    clipTop = -Infinity;
+    clipRight = Infinity;
+    clipBottom = Infinity;
+    // The pixels of the piece being drawn; grows to the biggest one.
+    pixels;
+    // Call once a frame, before drawing. A new zoom, place, or canvas size draws every piece again.
+    beginFrame(view) {
+      const { width: width2, height: height2 } = this.context.canvas;
+      const margin = Math.ceil(SHAKE_MARGIN * view.scale);
+      const limits = { left: -margin, top: -margin, width: width2 + margin * 2, height: height2 + margin * 2 };
+      if (view.scale !== this.view.scale || view.x !== this.view.x || view.y !== this.view.y || limits.width !== this.limits.width || limits.height !== this.limits.height) {
+        this.view = { ...view };
+        this.limits = limits;
+        this.viewNumber += 1;
+      }
+      this.frame += 1;
+      if (this.frame % SWEEP_FRAMES === 0) {
+        for (const [key, piece] of this.pieces) {
+          if (this.frame - piece.usedAt > SWEEP_FRAMES) {
+            this.pieces.delete(key);
+          }
+        }
+      }
+    }
+    // A rectangle in room pixels: listed inside a piece, straight to the canvas outside one.
+    rect = (x, y, width2, height2, color) => {
+      if (!this.isListing) {
+        this.context.fillStyle = color;
+        this.context.fillRect(x, y, width2, height2);
+        return;
+      }
+      const left = Math.max(this.clipLeft, Math.min(x, x + width2) + this.shiftX);
+      const top = Math.max(this.clipTop, Math.min(y, y + height2));
+      const right = Math.min(this.clipRight, Math.max(x, x + width2) + this.shiftX);
+      const bottom = Math.min(this.clipBottom, Math.max(y, y + height2));
+      const alpha = this.context.globalAlpha;
+      if (right > left && bottom > top && alpha > 0) {
+        this.listed.add(left, top, right - left, bottom - top, this.colorNumber(color), alpha);
+      }
+    };
+    // Draws what paint draws as one picture. paint may only use rect, clip, shift, and the canvas's globalAlpha: anything
+    // else goes straight to the canvas, under the piece.
+    piece(key, paint2) {
+      if (this.isListing) {
+        paint2();
+        return;
+      }
+      this.list(paint2);
+      const piece = this.pieceFor(key);
+      if (piece.viewNumber !== this.viewNumber || !piece.rects.equals(this.listed)) {
+        this.redraw(piece);
+      }
+      this.show(piece);
+    }
+    // A piece that only changes when source does: paint isn't even called until then.
+    stillPiece(key, source, paint2) {
+      const piece = this.pieceFor(key);
+      if (piece.viewNumber !== this.viewNumber || piece.source !== source) {
+        this.list(paint2);
+        this.redraw(piece);
+        piece.source = source;
+      }
+      this.show(piece);
+    }
+    // Keeps what paint draws inside a box, in room pixels.
+    clip = (left, top, width2, height2, paint2) => {
+      if (!this.isListing) {
+        this.context.save();
+        this.context.beginPath();
+        this.context.rect(left, top, width2, height2);
+        this.context.clip();
+        paint2();
+        this.context.restore();
+        return;
+      }
+      const outer = [this.clipLeft, this.clipTop, this.clipRight, this.clipBottom];
+      this.clipLeft = Math.max(this.clipLeft, left + this.shiftX);
+      this.clipTop = Math.max(this.clipTop, top);
+      this.clipRight = Math.min(this.clipRight, left + width2 + this.shiftX);
+      this.clipBottom = Math.min(this.clipBottom, top + height2);
+      paint2();
+      [this.clipLeft, this.clipTop, this.clipRight, this.clipBottom] = outer;
+    };
+    // Moves what paint draws right by dx room pixels.
+    shift(dx, paint2) {
+      this.shiftX += dx;
+      if (this.isListing) {
+        paint2();
+      } else {
+        this.context.save();
+        this.context.translate(dx, 0);
+        paint2();
+        this.context.restore();
+      }
+      this.shiftX -= dx;
+    }
+    // A canvas of pixel art this wide, from its colored pixels (for the guys' sprites).
+    pixelImage(rows, width2) {
+      const image = document.createElement("canvas");
+      image.width = width2;
+      image.height = rows.length;
+      const context2 = image.getContext("2d");
+      const art = new RectList();
+      rows.forEach((row, y) => row.forEach((color, x) => {
+        if (color !== null) {
+          art.add(x, y, 1, 1, this.colorNumber(color), 1);
+        }
+      }));
+      const pixels = context2.createImageData(width2, rows.length);
+      art.paint({ scale: 1, x: 0, y: 0 }, { left: 0, top: 0, width: width2, height: rows.length }, pixels.data, width2);
+      context2.putImageData(pixels, 0, 0);
+      return image;
+    }
+    list(paint2) {
+      this.listed.clear();
+      this.isListing = true;
+      try {
+        paint2();
+      } finally {
+        this.isListing = false;
+      }
+    }
+    pieceFor(key) {
+      let piece = this.pieces.get(key);
+      if (piece === void 0) {
+        const image = document.createElement("canvas");
+        image.width = 1;
+        image.height = 1;
+        const context2 = image.getContext("2d", { willReadFrequently: true });
+        piece = { image, context: context2, rects: new RectList(), source: void 0, viewNumber: -1, bounds: void 0, usedAt: this.frame };
+        this.pieces.set(key, piece);
+      }
+      piece.usedAt = this.frame;
+      return piece;
+    }
+    redraw(piece) {
+      [piece.rects, this.listed] = [this.listed, piece.rects];
+      piece.viewNumber = this.viewNumber;
+      piece.bounds = piece.rects.bounds(this.view, this.limits);
+      if (piece.bounds === void 0) {
+        return;
+      }
+      const { width: width2, height: height2 } = piece.bounds;
+      if (piece.image.width < width2 || piece.image.height < height2) {
+        piece.image.width = Math.max(piece.image.width, width2);
+        piece.image.height = Math.max(piece.image.height, height2);
+      }
+      if (this.pixels === void 0 || this.pixels.width < width2 || this.pixels.height < height2) {
+        this.pixels = this.context.createImageData(Math.max(this.pixels?.width ?? 0, width2), Math.max(this.pixels?.height ?? 0, height2));
+      }
+      piece.rects.paint(this.view, piece.bounds, this.pixels.data, this.pixels.width);
+      piece.context.putImageData(this.pixels, 0, 0, 0, 0, width2, height2);
+    }
+    // The picture is already in device pixels, so it lands on them one to one.
+    show(piece) {
+      if (piece.bounds === void 0) {
+        return;
+      }
+      const { left, top, width: width2, height: height2 } = piece.bounds;
+      const { scale: scale2, x, y } = this.view;
+      this.context.drawImage(piece.image, 0, 0, width2, height2, (left - x) / scale2 - this.shiftX, (top - y) / scale2, width2 / scale2, height2 / scale2);
+    }
+    colorNumber(color) {
+      let packed = this.colors.get(color);
+      if (packed === void 0) {
+        packed = packColor(color) ?? this.canvasColor(color);
+        if (this.colors.size > MAX_COLORS) {
+          this.colors.clear();
+        }
+        this.colors.set(color, packed);
+      }
+      return packed;
+    }
+    // A theme color in any other form, as the canvas reads it.
+    canvasColor(color) {
+      this.context.fillStyle = color;
+      return packColor(this.context.fillStyle) ?? 0;
+    }
+  };
+
   // src/officeView/shows.ts
   var TILE4 = 16;
   var FRAME4 = 12;
@@ -16635,7 +17036,7 @@
     const levels = weatherLevels(stage.kind);
     return { ...levels, wind: levels.wind * stage.windSign };
   }
-  function blend(first, second, amount) {
+  function blend2(first, second, amount) {
     const result = { ...first };
     for (const key of LEVEL_KEYS) {
       result[key] = first[key] + (second[key] - first[key]) * amount;
@@ -16665,9 +17066,9 @@
     const next = runs[index + 1];
     const half = BLEND_MS / 2;
     if (previous !== void 0 && time - stage.start < half) {
-      levels = blend(levelsOf(previous), levels, smooth(0.5 + (time - stage.start) / BLEND_MS));
+      levels = blend2(levelsOf(previous), levels, smooth(0.5 + (time - stage.start) / BLEND_MS));
     } else if (next !== void 0 && stage.end - time < half) {
-      levels = blend(levels, levelsOf(next), smooth(0.5 - (stage.end - time) / BLEND_MS));
+      levels = blend2(levels, levelsOf(next), smooth(0.5 - (stage.end - time) / BLEND_MS));
     }
     let rainbow = 0;
     if ((stage.kind === "clear" || stage.kind === "cloudy") && previous !== void 0 && WET.has(previous.kind)) {
@@ -16877,11 +17278,10 @@
     }
   }
   function drawPaneWeather(kit2, left, top, paneWidth, paneHeight, weather2, seconds, cloud, flash2) {
+    kit2.clip(left, top, paneWidth, paneHeight, () => paintPane(kit2, left, top, paneWidth, paneHeight, weather2, seconds, cloud, flash2));
+  }
+  function paintPane(kit2, left, top, paneWidth, paneHeight, weather2, seconds, cloud, flash2) {
     const { rect: rect2, context: context2 } = kit2;
-    context2.save();
-    context2.beginPath();
-    context2.rect(left, top, paneWidth, paneHeight);
-    context2.clip();
     if (weather2.cover > 0.4) {
       context2.globalAlpha = Math.min(1, (weather2.cover - 0.4) / 0.5);
       rect2(left, top, paneWidth, 2, cloud);
@@ -16921,7 +17321,6 @@
       rect2(left, top, paneWidth, paneHeight, "#F4F6FF");
     }
     context2.globalAlpha = 1;
-    context2.restore();
   }
   var LEAVES = {
     forest: ["#C8742E", "#E0A23A", "#7FA84A", "#A0522D"],
@@ -16932,7 +17331,7 @@
     snowfield: ["#FFFFFF", "#DDE8F2"],
     rooftop: ["#F0F0E8", "#DADAD0", "#E8D8A0"]
   };
-  function drawGroundWeather(kit2, ground2, weather2, width2, height2, seconds, sceneId2) {
+  function drawPuddles(kit2, ground2, weather2, width2, height2, seconds) {
     const { rect: rect2, context: context2 } = kit2;
     if (ground2.wet > 0.05) {
       const puddles = Math.floor(width2 * height2 / 2600);
@@ -16963,6 +17362,9 @@
       }
       context2.globalAlpha = 1;
     }
+  }
+  function drawSnowCover(kit2, ground2, width2, height2, sceneId2) {
+    const { rect: rect2, context: context2 } = kit2;
     if (ground2.snow > 0.03 && sceneId2 !== "snowfield") {
       const cell = 4;
       for (let y = TILE6; y < height2; y += cell) {
@@ -17073,6 +17475,10 @@
         rect2(Math.floor(x), Math.floor(y), flip === 0 ? 2 : 1, flip === 0 ? 1 : 2, leaves[leaf % leaves.length]);
       }
     }
+    context2.globalAlpha = 1;
+  }
+  function drawFog(kit2, weather2, width2, height2, seconds) {
+    const { rect: rect2, context: context2 } = kit2;
     if (weather2.fog > 0.03) {
       context2.globalAlpha = weather2.fog * 0.22;
       rect2(0, 0, width2, height2, "#E4E8EC");
@@ -17824,13 +18230,9 @@
     if (sceneId2 !== "rooftop" || light2.stars < 0.15) {
       return;
     }
-    const { rect: rect2, context: context2 } = kit2;
-    context2.save();
-    context2.beginPath();
-    context2.rect(0, 0, roomWidth, 13);
-    context2.clip();
+    const { rect: rect2, clip, context: context2 } = kit2;
     context2.globalAlpha = Math.min(1, light2.stars * 1.6);
-    for (const tower of skylineTowers(roomWidth)) {
+    clip(0, 0, roomWidth, 13, () => skylineTowers(roomWidth).forEach((tower) => {
       const step = tower.near ? 2 : 3;
       for (let y = tower.top + 2; y < 13; y += step) {
         for (let x = tower.left + 1; x < tower.left + tower.width - 1; x += step) {
@@ -17839,8 +18241,8 @@
           }
         }
       }
-    }
-    context2.restore();
+    }));
+    context2.globalAlpha = 1;
   }
 
   // src/officeView/main.ts
@@ -17853,7 +18255,9 @@
   var statusLabel = document.getElementById("status");
   var sceneLabel = document.getElementById("scene");
   var tooltip = document.getElementById("tooltip");
-  var kit = { rect, glow, context };
+  var painter3 = new PiecePainter(context);
+  var { rect } = painter3;
+  var kit = { rect, glow, clip: painter3.clip, context };
   var sceneId = "office";
   var latestInputs = [];
   var hasSynced = false;
@@ -17912,6 +18316,8 @@
   var skyOverride;
   var skyCache;
   var light = sceneLight("office", DAYTIME_SKY);
+  var steadyLight;
+  var steadyLightKey = "";
   var lightMap;
   var weatherChoice = "auto";
   var weather = steadyWeather("clear");
@@ -18014,6 +18420,7 @@
     canvas.height = Math.round(height * pixelRatio);
     if (width > 0 && height > 0) {
       fitLayout();
+      draw(state.time);
     }
   }).observe(canvas);
   window.addEventListener("message", (event) => {
@@ -18559,25 +18966,12 @@
     }
     const worn = suitedLook(seed, lookOf(seed));
     const look = variant === void 0 ? worn : variantLook(worn, variant);
-    const image = document.createElement("canvas");
-    image.width = FRAME_WIDTH;
-    image.height = FRAME_HEIGHT;
-    const imageContext = image.getContext("2d");
-    pixelGuyFrame(look, pose, facing, frame).forEach((row, y) => row.forEach((color, x) => {
-      if (color !== null) {
-        imageContext.fillStyle = color;
-        imageContext.fillRect(x, y, 1, 1);
-      }
-    }));
+    const image = painter3.pixelImage(pixelGuyFrame(look, pose, facing, frame), FRAME_WIDTH);
     if (spriteCache.size > 4e3) {
       spriteCache.clear();
     }
     spriteCache.set(key, image);
     return image;
-  }
-  function rect(x, y, w, h, color) {
-    context.fillStyle = color;
-    context.fillRect(x, y, w, h);
   }
   var noise3 = (value) => {
     const wave = Math.sin(value * 12.9898) * 43758.5453;
@@ -18588,10 +18982,7 @@
   }
   function acrossArea(layout, paint2) {
     const area = drawnArea(layout);
-    context.save();
-    context.translate(area.left, 0);
-    paint2(area.width, area.height);
-    context.restore();
+    painter3.shift(area.left, () => paint2(area.width, area.height));
   }
   function drawFloor(layout, palette2) {
     for (let y = 1; y < layout.rows + BLEED; y++) {
@@ -18668,13 +19059,11 @@
     }
   }
   function drawWall(layout, palette2, seconds) {
-    const area = drawnArea(layout);
-    const width2 = area.width;
-    context.save();
-    context.beginPath();
-    context.rect(area.left, 0, width2, TILE8);
-    context.clip();
-    context.translate(area.left, 0);
+    painter3.piece("backRow", () => acrossArea(layout, (width2) => painter3.clip(0, 0, width2, TILE8, () => drawBackRow(layout, palette2, width2, seconds))));
+    painter3.piece("luckyCat", () => drawLuckyCat(rect, TILE8 + 8, 1, seconds, /* @__PURE__ */ new Date(), currentEvent() !== void 0));
+    painter3.piece("door", () => drawDoor(layout.door, palette2));
+  }
+  function drawBackRow(layout, palette2, width2, seconds) {
     switch (palette2.backdrop) {
       case "windows":
       case "panels":
@@ -18709,9 +19098,6 @@
         }
         drawBackdrop(kit, palette2, width2, seconds, light, (left, top, paneWidth, paneHeight) => drawPaneWeather(kit, left, top, paneWidth, paneHeight, weather, seconds, light.cloud, flash));
     }
-    context.restore();
-    drawLuckyCat(rect, TILE8 + 8, 1, seconds, /* @__PURE__ */ new Date(), currentEvent() !== void 0);
-    drawDoor(layout.door, palette2);
   }
   function drawWindow(left, top, palette2, seconds) {
     rect(left, top, 14, 10, palette2.windowFrame);
@@ -19196,12 +19582,10 @@
     rect(left + 8, top + 8, 1, 1, "rgba(255,255,255,0.5)");
   }
   function drawYourScreen(left, top, screen, progress, palette2, seconds, width2 = 12, height2 = 7) {
-    context.save();
-    context.beginPath();
-    context.rect(left, top, width2, height2);
-    context.clip();
-    const glow2 = paintScreen(left, top, screen, progress, palette2, seconds, width2, height2);
-    context.restore();
+    let glow2 = palette2.screenIdle;
+    painter3.clip(left, top, width2, height2, () => {
+      glow2 = paintScreen(left, top, screen, progress, palette2, seconds, width2, height2);
+    });
     return glow2;
   }
   function paintScreen(left, top, screen, progress, palette2, seconds, width2, height2) {
@@ -19631,7 +20015,7 @@
     context.restore();
     const headX = centerX + (headLeft ? -6 : 6);
     if (!resting && (state.invasion?.phase !== "aftermath" || agent.scare?.woke !== true)) {
-      drawDizzy(kit, headX, floorY - 9, seconds + agent.x);
+      painter3.piece(`dizzy|${agent.id}`, () => drawDizzy(kit, headX, floorY - 9, seconds + agent.x));
     }
     return { agent, left: centerX - FRAME_WIDTH / 2, top: floorY - 9 };
   }
@@ -19652,43 +20036,47 @@
     const bob = pose.pose === "walk" && pose.frame % 2 === 1 || dancing ? -1 : 0;
     const performer = agent.performer;
     const gearBox = { left: box.left, top: box.top + bob };
-    if (performer !== void 0) {
-      drawGear(kit, performer.role, gearBox, pose.facing, "behind", show, seconds, agent.mode === "perform");
-    }
-    drawInvaderGear(kit, agent, gearBox, pose.facing, pose.frame, "behind");
+    painter3.piece(`behind|${agent.id}`, () => {
+      if (performer !== void 0) {
+        drawGear(kit, performer.role, gearBox, pose.facing, "behind", show, seconds, agent.mode === "perform");
+      }
+      drawInvaderGear(kit, agent, gearBox, pose.facing, pose.frame, "behind");
+    });
     const fading = agent.mode === "beam" && agent.invader !== void 0 ? Math.max(0, Math.min(1, agent.invader.exiting ? (agent.modeUntil - seconds) / 1 : 1 - (agent.modeUntil - seconds) / 1.2)) : void 0;
     const opacity = agent.invader === void 0 ? 1 : INVASIONS[agent.invader.kind].opacity ?? 1;
     context.globalAlpha = opacity * (fading ?? (agent.leaving && agent.visitor === void 0 && performer === void 0 && agent.invader === void 0 ? 0.7 : 1));
     context.drawImage(sprite(agent.seed, pose.pose, pose.facing, pose.frame, agent.variant), box.left, box.top + bob - HEAD_ROOM);
     context.globalAlpha = 1;
-    if (performer !== void 0) {
-      drawGear(kit, performer.role, gearBox, pose.facing, "front", show, seconds, agent.mode === "perform");
-    }
-    drawInvaderGear(kit, agent, gearBox, pose.facing, pose.frame, "front");
-    if (agent.gatherHost === true) {
-      drawHostGear(kit, agent, state.gathering, gearBox, pose.facing, seconds);
-    }
-    if (agent.mode === "sweep" && agent.path.length === 0) {
-      drawBroom(kit, gearBox, pose.facing, pose.frame);
-    } else if (agent.mode === "dust") {
-      drawDust(kit, gearBox, seconds);
-    }
-    if (pose.pose === "eat" && agent.snack !== void 0) {
-      drawSnack(kit, agent.snack, gearBox, pose.facing, pose.frame % 2);
-    }
-    if (agent.goal?.kind === "activity" && agent.mode === "play" && agent.path.length === 0) {
-      drawHeld2(kit, agent.goal.activity, gearBox, pose.facing, pose.frame);
-    }
-    const crew = agent.crew;
-    const settingDown = crew?.phase === "build" && crew.job?.kind === "deliver";
-    const item = crew?.job?.item;
-    if (crew !== void 0 && crew.carrying !== void 0 && item !== void 0 && !settingDown) {
-      drawCarriedActivity(kit, item, box, HEAD_ROOM, bob);
-    } else if (crew !== void 0 && (crew.carrying !== void 0 || crew.chair) && !settingDown) {
-      drawCarried(box, crew.carrying === void 0 ? void 0 : deskStyleOf(crew.carrying), bob, SCENE_PALETTES[sceneId]);
-    } else if (umbrellasUp && !pose.seated && performer === void 0 && agent.invader === void 0 && agent.gatherHost !== true && crew === void 0 && agent.mode !== "play" && agent.mode !== "sweep") {
-      drawUmbrella(kit, gearBox, agent.seed, weather.wind);
-    }
+    painter3.piece(`front|${agent.id}`, () => {
+      if (performer !== void 0) {
+        drawGear(kit, performer.role, gearBox, pose.facing, "front", show, seconds, agent.mode === "perform");
+      }
+      drawInvaderGear(kit, agent, gearBox, pose.facing, pose.frame, "front");
+      if (agent.gatherHost === true) {
+        drawHostGear(kit, agent, state.gathering, gearBox, pose.facing, seconds);
+      }
+      if (agent.mode === "sweep" && agent.path.length === 0) {
+        drawBroom(kit, gearBox, pose.facing, pose.frame);
+      } else if (agent.mode === "dust") {
+        drawDust(kit, gearBox, seconds);
+      }
+      if (pose.pose === "eat" && agent.snack !== void 0) {
+        drawSnack(kit, agent.snack, gearBox, pose.facing, pose.frame % 2);
+      }
+      if (agent.goal?.kind === "activity" && agent.mode === "play" && agent.path.length === 0) {
+        drawHeld2(kit, agent.goal.activity, gearBox, pose.facing, pose.frame);
+      }
+      const crew = agent.crew;
+      const settingDown = crew?.phase === "build" && crew.job?.kind === "deliver";
+      const item = crew?.job?.item;
+      if (crew !== void 0 && crew.carrying !== void 0 && item !== void 0 && !settingDown) {
+        drawCarriedActivity(kit, item, box, HEAD_ROOM, bob);
+      } else if (crew !== void 0 && (crew.carrying !== void 0 || crew.chair) && !settingDown) {
+        drawCarried(box, crew.carrying === void 0 ? void 0 : deskStyleOf(crew.carrying), bob, SCENE_PALETTES[sceneId]);
+      } else if (umbrellasUp && !pose.seated && performer === void 0 && agent.invader === void 0 && agent.gatherHost !== true && crew === void 0 && agent.mode !== "play" && agent.mode !== "sweep") {
+        drawUmbrella(kit, gearBox, agent.seed, weather.wind);
+      }
+    });
     return box;
   }
   var deskSlides = /* @__PURE__ */ new Map();
@@ -19788,18 +20176,20 @@
     }
     context.globalAlpha = 1;
   }
-  function paintBubble(bubble, palette2) {
+  function paintBubble(bubble, pieceKey, palette2) {
     const { lines, left, top, width: width2, height: height2 } = bubble;
-    context.globalAlpha = bubble.alpha ?? 1;
     const base2 = bubble.alpha ?? 1;
-    context.globalAlpha = base2 * Math.min(1, bubble.fill + 0.25);
-    rect(left, top, width2, 1, palette2.bubbleEdge);
-    rect(left, top + height2 - 1, width2, 1, palette2.bubbleEdge);
-    rect(left, top + 1, 1, height2 - 2, palette2.bubbleEdge);
-    rect(left + width2 - 1, top + 1, 1, height2 - 2, palette2.bubbleEdge);
-    rect(bubble.tailX, bubble.tailY, 2, 1, palette2.bubbleEdge);
-    context.globalAlpha = base2 * bubble.fill;
-    rect(left + 1, top + 1, width2 - 2, height2 - 2, palette2.bubble);
+    painter3.piece(pieceKey, () => {
+      context.globalAlpha = base2 * Math.min(1, bubble.fill + 0.25);
+      rect(left, top, width2, 1, palette2.bubbleEdge);
+      rect(left, top + height2 - 1, width2, 1, palette2.bubbleEdge);
+      rect(left, top + 1, 1, height2 - 2, palette2.bubbleEdge);
+      rect(left + width2 - 1, top + 1, 1, height2 - 2, palette2.bubbleEdge);
+      rect(bubble.tailX, bubble.tailY, 2, 1, palette2.bubbleEdge);
+      context.globalAlpha = base2 * bubble.fill;
+      rect(left + 1, top + 1, width2 - 2, height2 - 2, palette2.bubble);
+      context.globalAlpha = 1;
+    });
     context.globalAlpha = base2;
     context.font = `${bubble.font}px monospace`;
     context.fillStyle = palette2.bubbleText;
@@ -19851,14 +20241,14 @@
         chatLog = pushChatLog(chatLog, { id: line2.seed, text: line2.text, at: state.time });
       });
     }
-    lines.filter((line2) => chat.pips.has(line2.id)).forEach((line2) => paintPip(line2, palette2, seconds));
+    lines.filter((line2) => chat.pips.has(line2.id)).forEach((line2) => painter3.piece(`pip|${line2.id}`, () => paintPip(line2, palette2, seconds)));
     const bubbles = lines.filter((line2) => chat.full.has(line2.id)).map((line2) => ({
       ...layoutBubble(line2.box, line2.text, line2.bubbleTop, line2.id === hoveredId),
       alpha: line2.id === hoveredId ? 1 : bubbleAlpha(line2.since, line2.until, state.time)
     }));
     spreadBubbles(bubbles);
     bubbles.forEach((bubble) => paintBubbleStem(bubble, palette2));
-    bubbles.forEach((bubble) => paintBubble(bubble, palette2));
+    bubbles.forEach((bubble, index) => paintBubble(bubble, `bubble|${index}`, palette2));
   }
   function paintPip(line2, palette2, seconds) {
     const left = Math.round(line2.box.left + FRAME_WIDTH / 2 - 4);
@@ -19979,6 +20369,7 @@
   }
   var boxes = [];
   var youArea;
+  var shakeSide = 1;
   function draw(seconds) {
     const pixelRatio = window.devicePixelRatio || 1;
     context.setTransform(1, 0, 0, 1, 0, 0);
@@ -19989,8 +20380,10 @@
     const atStation = you !== void 0 && isAtStation(you) && you.scare === void 0;
     const deskReaction = yourReaction(event, seconds);
     const reaction = atStation || event !== void 0 ? deskReaction : { ...deskReaction, screen: "idle", shake: 0 };
-    const shake = reaction.shake * (Math.floor(seconds * 30) % 2 === 0 ? 1 : -1) * scale;
-    context.setTransform(pixelRatio * scale, 0, 0, pixelRatio * scale, pixelRatio * (originX + shake), pixelRatio * originY);
+    shakeSide = -shakeSide;
+    const shake = Math.round(reaction.shake * scale * pixelRatio) * shakeSide;
+    const view = { scale: pixelRatio * scale, x: pixelRatio * originX, y: pixelRatio * originY };
+    context.setTransform(view.scale, 0, 0, view.scale, view.x + shake, view.y);
     context.imageSmoothingEnabled = false;
     const palette2 = SCENE_PALETTES[sceneId];
     const layout = state.layout;
@@ -19998,14 +20391,17 @@
     updateWeather();
     light = weatherLight(sceneId, sceneLight(sceneId, currentSky()), weather, flash);
     umbrellasUp = OUTDOOR_SCENES.has(sceneId) && umbrellaWeather(weather);
-    drawFloor(layout, palette2);
+    painter3.beginFrame(view);
+    const roomKey = `${sceneId}|${layout.cols}|${layout.rows}`;
+    painter3.stillPiece("floor", roomKey, () => drawFloor(layout, palette2));
     drawWall(layout, palette2, seconds);
     const gathering = state.gathering;
     if (gathering !== void 0) {
-      drawGatheringFloor(kit, gathering);
+      painter3.piece("gatheringFloor", () => drawGatheringFloor(kit, gathering));
     }
     if (OUTDOOR_SCENES.has(sceneId)) {
-      acrossArea(layout, (areaWidth, areaHeight) => drawGroundWeather(kit, ground, weather, areaWidth, areaHeight, seconds, sceneId));
+      painter3.piece("puddles", () => acrossArea(layout, (areaWidth, areaHeight) => drawPuddles(kit, ground, weather, areaWidth, areaHeight, seconds)));
+      painter3.stillPiece("snowCover", `${roomKey}|${ground.snow}`, () => acrossArea(layout, (areaWidth, areaHeight) => drawSnowCover(kit, ground, areaWidth, areaHeight, sceneId)));
     }
     const owners = /* @__PURE__ */ new Map();
     state.agents.forEach((agent) => {
@@ -20021,20 +20417,20 @@
       }
       const { desk, dx } = slidDesk(`desk${index}`, spot, seconds);
       const style = deskStyleOf(seed);
-      layers.push({ depth: desk.desk.y + 0.4, paint: () => {
+      layers.push({ depth: desk.desk.y + 0.4, key: `desk|${index}`, paint: () => {
         drawDesk(desk, owners.get(index), palette2, seconds, index, eventColor, style);
         if (dx !== 0) {
           drawSlideDust(kit, desk.desk.x, desk.desk.y, dx, seconds);
         }
       } });
-      layers.push({ depth: desk.seat.y + 0.7, paint: () => drawChairBack(desk.seat, palette2) });
+      layers.push({ depth: desk.seat.y + 0.7, key: `chair|${index}`, paint: () => drawChairBack(desk.seat, palette2) });
     });
     for (const member of state.agents) {
       const job = member.crew?.job;
       const desk = job === void 0 ? void 0 : layout.desks[job.deskIndex];
       if (member.crew?.phase === "build" && job?.kind === "deliver" && job.item === void 0 && desk !== void 0) {
         const style = deskStyleOf(job.seed);
-        layers.push({ depth: desk.desk.y + 0.4, paint: () => drawDesk(desk, void 0, palette2, seconds, job.deskIndex, eventColor, style) });
+        layers.push({ depth: desk.desk.y + 0.4, key: `newDesk|${job.deskIndex}`, paint: () => drawDesk(desk, void 0, palette2, seconds, job.deskIndex, eventColor, style) });
       }
     }
     const activityAt = (kind, index, playing, key) => {
@@ -20044,34 +20440,34 @@
       }
       const row = fit.blocked[0]?.y ?? fit.seats[0].y - 1;
       const depth = fit.blocked.length > 0 ? row + 0.4 : row + 1.3;
-      layers.push({ depth, paint: () => drawActivity(kit, kind, fit, playing, seconds, key) });
+      layers.push({ depth, key, paint: () => drawActivity(kit, kind, fit, playing, seconds, index) });
     };
     (state.activities ?? []).forEach((activity) => {
       const playing = state.agents.some((agent) => agent.goal?.kind === "activity" && agent.goal.activityId === activity.id && agent.mode === "play" && agent.path.length === 0);
-      activityAt(activity.kind, activity.index, playing, activity.index);
+      activityAt(activity.kind, activity.index, playing, `activity|${activity.index}`);
     });
     for (const member of state.agents) {
       const job = member.crew?.job;
       if (member.crew?.phase === "build" && job?.kind === "deliver" && job.item !== void 0) {
-        activityAt(job.item, job.deskIndex, false, job.deskIndex);
+        activityAt(job.item, job.deskIndex, false, `newActivity|${job.deskIndex}`);
       }
     }
     layout.props.forEach((prop, index) => {
-      layers.push({ depth: prop.at.y + (prop.kind === "couch" ? 0.3 : 0.8), paint: () => drawProp(prop, palette2, seconds, index) });
+      layers.push({ depth: prop.at.y + (prop.kind === "couch" ? 0.3 : 0.8), key: `prop|${index}`, paint: () => drawProp(prop, palette2, seconds, index) });
       if (prop.kind === "couch") {
-        layers.push({ depth: prop.at.y + 0.7, paint: () => drawCouchBack(prop, palette2) });
+        layers.push({ depth: prop.at.y + 0.7, key: `couchBack|${index}`, paint: () => drawCouchBack(prop, palette2) });
       }
     });
     let youBox;
     if (station !== void 0 && you !== void 0) {
       const { desk: slid, dx } = slidDesk("station", station, seconds);
-      layers.push({ depth: station.desk.y + 0.4, paint: () => {
+      layers.push({ depth: station.desk.y + 0.4, key: "station", paint: () => {
         drawStation(slid, reaction, palette2, seconds);
         if (dx !== 0) {
           drawSlideDust(kit, slid.desk.x + (dx > 0 ? 0 : 1), slid.desk.y, dx, seconds);
         }
       } });
-      layers.push({ depth: station.seat.y + 0.7, paint: () => drawChairBack(slid.seat, palette2, TILE8 / 2) });
+      layers.push({ depth: station.seat.y + 0.7, key: "yourChair", paint: () => drawChairBack(slid.seat, palette2, TILE8 / 2) });
       if (atStation) {
         layers.push({ depth: station.seat.y + 0.5, paint: () => {
           youBox = drawYou(station, reaction);
@@ -20091,7 +20487,7 @@
       show.spots.forEach((spot, index) => {
         const role = roles[index];
         if (role !== void 0) {
-          layers.push({ depth: spot.y + 0.55, paint: () => drawSetPiece(kit, role, spot, show, seconds) });
+          layers.push({ depth: spot.y + 0.55, key: `setPiece|${index}`, paint: () => drawSetPiece(kit, role, spot, show, seconds) });
         }
       });
       if (show.food.length > 0 && show.phase !== "arriving") {
@@ -20099,54 +20495,63 @@
           const owner = owners.get(index);
           const desk = layout.desks[index];
           if (owner !== void 0 && owner.status === "working" && desk !== void 0) {
-            layers.push({ depth: desk.desk.y + 0.45, paint: () => drawDeskPlate(kit, show.food[index % show.food.length], desk.desk.x, desk.desk.y) });
+            layers.push({ depth: desk.desk.y + 0.45, key: `plate|${index}`, paint: () => drawDeskPlate(kit, show.food[index % show.food.length], desk.desk.x, desk.desk.y) });
           }
         });
       }
     }
-    for (const piece of gathering === void 0 ? [] : gatheringPieces(gathering)) {
-      layers.push({ depth: piece.depth, paint: () => piece.paint(kit, seconds) });
-    }
+    (gathering === void 0 ? [] : gatheringPieces(gathering)).forEach((piece, index) => {
+      layers.push({ depth: piece.depth, key: `gathering|${index}`, paint: () => piece.paint(kit, seconds) });
+    });
     for (const piece of state.invasion?.debris ?? []) {
-      layers.push({ depth: piece.y + 0.2, paint: () => drawDebris(kit, piece) });
+      layers.push({ depth: piece.y + 0.2, key: `debris|${piece.id}`, paint: () => drawDebris(kit, piece) });
     }
     const run = critterRun;
     if (run !== void 0) {
-      layers.push({ depth: run.row + 0.6, paint: () => drawCritters(run, palette2, seconds) });
+      layers.push({ depth: run.row + 0.6, key: "critters", paint: () => drawCritters(run, palette2, seconds) });
     }
     const overhead = flight;
     if (overhead !== void 0) {
-      layers.push({ depth: -1, paint: () => drawFlightShadows(overhead, palette2, seconds) });
+      layers.push({ depth: -1, key: "flightShadows", paint: () => drawFlightShadows(overhead, palette2, seconds) });
     }
-    layers.sort((first, second) => first.depth - second.depth).forEach((layer) => layer.paint());
+    for (const { key, paint: paint2 } of layers.sort((first, second) => first.depth - second.depth)) {
+      if (key === void 0) {
+        paint2();
+      } else {
+        painter3.piece(key, paint2);
+      }
+    }
     boxes = nextBoxes;
     if (overhead !== void 0) {
-      drawFlight(overhead, seconds, false);
+      painter3.piece("flight", () => drawFlight(overhead, seconds, false));
     }
-    acrossArea(layout, (areaWidth, areaHeight) => {
+    painter3.piece("air", () => acrossArea(layout, (areaWidth, areaHeight) => {
       drawWeather(kit, sceneId, areaWidth, areaHeight, seconds);
       if (OUTDOOR_SCENES.has(sceneId)) {
         drawPrecipitation(kit, weather, areaWidth, areaHeight, seconds, sceneId);
       } else if (sceneId === "cave" && ground.wet > 0.15) {
         drawDrips(kit, ground.wet, areaWidth, areaHeight, seconds);
       }
-    });
+    }));
+    if (OUTDOOR_SCENES.has(sceneId)) {
+      acrossArea(layout, (areaWidth, areaHeight) => drawFog(kit, weather, areaWidth, areaHeight, seconds));
+    }
     drawLighting(layout, owners, atStation || event !== void 0, seconds);
     if (OUTDOOR_SCENES.has(sceneId)) {
       acrossArea(layout, (areaWidth, areaHeight) => drawFlash(kit, flash, 0.3, areaWidth, areaHeight));
     } else if (sceneId === "office" || sceneId === "library") {
       acrossArea(layout, (areaWidth, areaHeight) => drawFlash(kit, flash, 0.1, areaWidth, areaHeight));
     }
-    acrossArea(layout, (areaWidth) => drawAfterLight(kit, sceneId, areaWidth, light));
+    painter3.piece("afterLight", () => acrossArea(layout, (areaWidth) => drawAfterLight(kit, sceneId, areaWidth, light)));
     drawShowLights(seconds);
     drawGatheringLights(kit, state.gathering, drawnArea(layout), seconds);
     acrossArea(layout, (areaWidth, areaHeight) => drawInvasionTint(kit, state.invasion, areaWidth, areaHeight, seconds));
     drawInvasionEffects(kit, state.invasion, state.agents, (agent) => boxes.find((box) => box.agent === agent), seconds);
     drawBrawlEffects(kit, state.brawl, state.agents, (agent) => boxes.find((box) => box.agent === agent), seconds);
     if (overhead !== void 0) {
-      drawFlight(overhead, seconds, true);
+      painter3.piece("glowingFlight", () => drawFlight(overhead, seconds, true));
     }
-    acrossArea(layout, (areaWidth) => drawFireflies(areaWidth, seconds));
+    painter3.piece("fireflies", () => acrossArea(layout, (areaWidth) => drawFireflies(areaWidth, seconds)));
     const lines = [];
     boxes.forEach((box) => {
       if (box.agent.mode === "sleep" && box.agent.path.length === 0 && box.agent.bubble === void 0) {
@@ -20154,7 +20559,7 @@
       }
       const crowned = box.agent.id === focusedId;
       if (crowned) {
-        drawCrown(box, seconds);
+        painter3.piece("crown", () => drawCrown(box, seconds));
       }
       const bubble = box.agent.bubble;
       if (bubble !== void 0) {
@@ -20209,34 +20614,18 @@
       }
     }
     showEffects.step(show, performers, roomWidth, seconds, random);
-    showEffects.draw(kit, seconds);
+    painter3.piece("showParticles", () => showEffects.draw(kit, seconds));
   }
   function drawLighting(layout, owners, stationOn, seconds) {
     if (light.darkness < 0.01) {
       return;
     }
     const area = drawnArea(layout);
-    lightMap ??= document.createElement("canvas");
-    if (lightMap.width !== area.width || lightMap.height !== area.height) {
-      lightMap.width = area.width;
-      lightMap.height = area.height;
-    }
-    const map = lightMap.getContext("2d");
-    map.setTransform(1, 0, 0, 1, 0, 0);
-    map.globalCompositeOperation = "source-over";
-    map.fillStyle = light.ambient;
-    map.fillRect(0, 0, area.width, area.height);
-    map.fillStyle = "#FFFFFF";
-    paintOpenSky(map, layout);
-    map.setTransform(1, 0, 0, 1, -area.left, 0);
-    map.globalCompositeOperation = "lighter";
     const strength = Math.min(1, light.darkness / 0.6);
-    const pool = (x, y, radius, color, alpha) => {
-      const gradient = map.createRadialGradient(x, y, 0, x, y, radius);
-      gradient.addColorStop(0, rgba(color, alpha * strength));
-      gradient.addColorStop(1, rgba(color, 0));
-      map.fillStyle = gradient;
-      map.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    const steady = [];
+    const flickering = [];
+    const pool = (x, y, radius, color, alpha, flickers = false) => {
+      (flickers ? flickering : steady).push({ x, y, radius, color, alpha: alpha * strength });
     };
     layout.desks.forEach((desk, index) => {
       if (!state.placed.has(index)) {
@@ -20271,7 +20660,7 @@
       const top = prop.at.y * TILE8;
       switch (prop.kind) {
         case "campfire":
-          pool(left + 8, top + 9, 38 + Math.sin(seconds * 9) * 2 + noise3(Math.floor(seconds * 6) + index) * 3, "#FFB060", 0.85);
+          pool(left + 8, top + 9, 38 + Math.sin(seconds * 9) * 2 + noise3(Math.floor(seconds * 6) + index) * 3, "#FFB060", 0.85, true);
           return;
         case "vending":
           pool(left + 6, top, 14, "#A8C0FF", 0.4);
@@ -20302,14 +20691,49 @@
     if (show !== void 0 && stageLevel > 0 && PERFORMANCES[show.kind].effect !== "spotlight") {
       const spots = show.spots;
       const middleX = (Math.min(...spots.map((spot) => spot.x)) + Math.max(...spots.map((spot) => spot.x))) / 2;
-      pool(middleX * TILE8 + 8, show.stage.y * TILE8 + 6, 26 + spots.length * 6, "#FFE2B0", 0.75 * stageLevel);
+      pool(middleX * TILE8 + 8, show.stage.y * TILE8 + 6, 26 + spots.length * 6, "#FFE2B0", 0.75 * stageLevel, stageLevel < 1);
+    }
+    const key = `${sceneId}|${area.width}|${area.height}|${light.ambient}|${steady.map(({ x, y, radius, color, alpha }) => `${x},${y},${radius},${color},${alpha}`).join("|")}`;
+    steadyLight ??= document.createElement("canvas");
+    if (key !== steadyLightKey) {
+      steadyLightKey = key;
+      const map = lightContext(steadyLight, area);
+      map.fillStyle = light.ambient;
+      map.fillRect(0, 0, area.width, area.height);
+      map.fillStyle = "#FFFFFF";
+      map.beginPath();
+      paintOpenSky(map, layout);
+      map.fill();
+      addPools(map, steady, area.left);
+    }
+    let lit = steadyLight;
+    if (flickering.length > 0) {
+      lit = lightMap ??= document.createElement("canvas");
+      const map = lightContext(lit, area);
+      map.drawImage(steadyLight, 0, 0);
+      addPools(map, flickering, area.left);
+    }
+    context.globalCompositeOperation = "multiply";
+    context.drawImage(lit, area.left, 0);
+    context.globalCompositeOperation = "source-over";
+  }
+  function lightContext(canvas2, area) {
+    if (canvas2.width !== area.width || canvas2.height !== area.height) {
+      canvas2.width = area.width;
+      canvas2.height = area.height;
+    }
+    return canvas2.getContext("2d", { willReadFrequently: true });
+  }
+  function addPools(map, pools, left) {
+    map.globalCompositeOperation = "lighter";
+    for (const { x, y, radius, color, alpha } of pools) {
+      const gradient = map.createRadialGradient(x - left, y, 0, x - left, y, radius);
+      gradient.addColorStop(0, rgba(color, alpha));
+      gradient.addColorStop(1, rgba(color, 0));
+      map.fillStyle = gradient;
+      map.fillRect(x - left - radius, y - radius, radius * 2, radius * 2);
     }
     map.globalCompositeOperation = "source-over";
-    map.setTransform(1, 0, 0, 1, 0, 0);
-    context.save();
-    context.globalCompositeOperation = "multiply";
-    context.drawImage(lightMap, area.left, 0);
-    context.restore();
   }
   function palette() {
     return SCENE_PALETTES[sceneId];
@@ -20319,29 +20743,29 @@
     const backdrop = palette().backdrop;
     if (backdropHasSky(backdrop)) {
       for (let x = 0; x < roomWidth; x++) {
-        map.fillRect(x, 0, 1, skyBottom(backdrop, x));
+        map.rect(x, 0, 1, skyBottom(backdrop, x));
       }
       return;
     }
     switch (backdrop) {
       case "windows":
         for (let x = 3; x < layout.cols - 1; x += 5) {
-          map.fillRect((x + BLEED) * TILE8 + 2, 3, 12, 8);
+          map.rect((x + BLEED) * TILE8 + 2, 3, 12, 8);
         }
         return;
       case "bookcases":
         for (let x = 3; x * TILE8 < roomWidth - TILE8; x += LIBRARY_WINDOW_EVERY) {
-          map.fillRect(x * TILE8 + 2, 2, 12, 10);
+          map.rect(x * TILE8 + 2, 2, 12, 10);
         }
         return;
       case "sky":
         for (let x = 0; x < roomWidth; x += 2) {
-          map.fillRect(x, 0, 2, hillTop(x));
+          map.rect(x, 0, 2, hillTop(x));
         }
         return;
       case "space":
         for (let x = 0; x < roomWidth; x += 3) {
-          map.fillRect(x, 0, 3, ridgeTop(x));
+          map.rect(x, 0, 3, ridgeTop(x));
         }
         return;
     }
@@ -20374,13 +20798,8 @@
   function drawCritters(run, palette2, seconds) {
     const layout = state.layout;
     const area = drawnArea(layout);
-    context.save();
-    context.beginPath();
-    context.rect(area.left, 0, area.width, area.height);
-    context.clip();
     const flies = run.row >= layout.rows;
-    critterPoses(run, seconds).forEach((pose) => drawCritter(rect, pose, run.groundY, flies ? void 0 : palette2.shadow));
-    context.restore();
+    painter3.clip(area.left, 0, area.width, area.height, () => critterPoses(run, seconds).forEach((pose) => drawCritter(rect, pose, run.groundY, flies ? void 0 : palette2.shadow)));
   }
   function fliersNight() {
     return OUTDOOR_SCENES.has(sceneId) ? light.stars > 0.3 : void 0;
@@ -20408,26 +20827,22 @@
       reactToCritter(state, at, flierLines(pose.kind), flightWatchers, random).forEach((id) => flightWatchers.add(id));
     }
   }
-  function clipToRoom() {
+  function clipToRoom(paint2) {
     const area = drawnArea(state.layout);
-    context.save();
-    context.beginPath();
-    context.rect(area.left, 0, area.width, area.height);
-    context.clip();
+    painter3.clip(area.left, 0, area.width, area.height, paint2);
   }
   function drawFlightShadows(current, palette2, seconds) {
-    clipToRoom();
-    for (const pose of flierPoses(current, seconds)) {
-      if (FLIERS[pose.kind].shadow === true) {
-        drawFlierShadow(rect, context, pose, current.shadowY, palette2.shadow);
+    clipToRoom(() => {
+      for (const pose of flierPoses(current, seconds)) {
+        if (FLIERS[pose.kind].shadow === true) {
+          drawFlierShadow(rect, context, pose, current.shadowY, palette2.shadow);
+        }
       }
-    }
-    context.restore();
+    });
   }
   function drawFlight(current, seconds, glowing) {
-    clipToRoom();
     const poses = flierPoses(current, seconds);
-    poses.forEach((pose, index) => {
+    clipToRoom(() => poses.forEach((pose, index) => {
       const spec = FLIERS[pose.kind];
       if (spec.glow === true !== glowing) {
         return;
@@ -20441,8 +20856,7 @@
         drawFlierTrail(rect, context, points3, spec.trail);
       }
       drawFlier(rect, context, pose);
-    });
-    context.restore();
+    }));
   }
   var invasionOn;
   function noticeInvasionEnd() {
@@ -20481,13 +20895,15 @@
     hostLines.add(agent.bubble);
   }
   var hostLines = /* @__PURE__ */ new WeakSet();
-  var frameHandle = 0;
-  var lastTime;
-  function loop(now) {
-    frameHandle = requestAnimationFrame(loop);
-    const seconds = now / 1e3;
-    if (lastTime !== void 0) {
-      stepOffice(state, seconds - lastTime, random);
+  var pacer = new FramePacer({
+    now: () => performance.now(),
+    setTimer: (callback, milliseconds) => window.setTimeout(callback, milliseconds),
+    clearTimer: (handle) => window.clearTimeout(handle),
+    requestFrame: (callback) => requestAnimationFrame(callback),
+    cancelFrame: (handle) => cancelAnimationFrame(handle)
+  }, (_now, elapsed) => {
+    if (elapsed !== void 0) {
+      stepOffice(state, elapsed, random);
       stepVisitors();
       stepShows();
       stepInvasions();
@@ -20501,19 +20917,20 @@
       noticeInvasionEnd();
       noticeGatheringEnd();
     }
-    lastTime = seconds;
     if (width > 0 && height > 0) {
       draw(state.time);
     }
-  }
+  });
   document.addEventListener("visibilitychange", () => {
-    cancelAnimationFrame(frameHandle);
-    lastTime = void 0;
-    if (!document.hidden) {
-      frameHandle = requestAnimationFrame(loop);
+    if (document.hidden) {
+      pacer.stop();
+    } else {
+      pacer.start();
     }
   });
-  frameHandle = requestAnimationFrame(loop);
+  pacer.start();
+  var { getBattery } = navigator;
+  void followBattery(pacer, getBattery?.bind(navigator));
   function agentAt(clientX, clientY) {
     const bounds = canvas.getBoundingClientRect();
     const roomX = (clientX - bounds.left - originX) / scale;

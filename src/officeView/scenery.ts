@@ -11,6 +11,8 @@ type Rect = (x: number, y: number, w: number, h: number, color: string) => void;
 export interface Kit {
   rect: Rect;
   glow: (centerX: number, centerY: number, radius: number, color: string, alpha: number) => void;
+  // Keeps what paint draws inside a box.
+  clip: (left: number, top: number, width: number, height: number, paint: () => void) => void;
   context: CanvasRenderingContext2D;
 }
 
@@ -756,13 +758,9 @@ export function drawAfterLight(kit: Kit, sceneId: OfficeSceneId, roomWidth: numb
   if (sceneId !== "rooftop" || light.stars < 0.15) {
     return;
   }
-  const { rect, context } = kit;
-  context.save();
-  context.beginPath();
-  context.rect(0, 0, roomWidth, 13);
-  context.clip();
+  const { rect, clip, context } = kit;
   context.globalAlpha = Math.min(1, light.stars * 1.6);
-  for (const tower of skylineTowers(roomWidth)) {
+  clip(0, 0, roomWidth, 13, () => skylineTowers(roomWidth).forEach((tower) => {
     const step = tower.near ? 2 : 3;
     for (let y = tower.top + 2; y < 13; y += step) {
       for (let x = tower.left + 1; x < tower.left + tower.width - 1; x += step) {
@@ -771,6 +769,6 @@ export function drawAfterLight(kit: Kit, sceneId: OfficeSceneId, roomWidth: numb
         }
       }
     }
-  }
-  context.restore();
+  }));
+  context.globalAlpha = 1;
 }

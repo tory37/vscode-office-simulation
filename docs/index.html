@@ -439,7 +439,7 @@
     <div class="diagram" role="img" aria-label="The extension side sends settings, agents, events, shows, invasions, hero events, gatherings, visitors, and lines to the webview; the webview sends back ready, clicks, and when shows, invasions, hero events, gatherings, and events start and end.">
       <div class="box"><strong>Extension side</strong>Reads <code>officeSim.*</code> settings, registers the view and commands, and exposes the API other extensions call.</div>
       <div class="arrows"><span>office · sceneEvent · tint · performance · invasion · heroEvent · gathering · visitor · say →</span><span>← ready · click · showStart · showEnd · invasionStart · invasionEnd · heroEventStart · heroEventEnd · gatheringStart · gatheringEnd · eventEnd</span></div>
-      <div class="box"><strong>Webview</strong>Sizes the room to fill the view, steps the sim each frame, and draws it back to front at a whole-pixel zoom. Pauses while hidden.</div>
+      <div class="box"><strong>Webview</strong>Sizes the room to fill the view, steps the sim each frame, and draws it back to front at a whole-pixel zoom. Draws 30 times a second, 15 on battery, and only redraws the parts that changed. Pauses while hidden.</div>
     </div>
 
     <h3>The room</h3>
