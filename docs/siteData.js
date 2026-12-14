@@ -2184,6 +2184,43 @@ var OFFICE_SITE_MODULE = (() => {
     }
   ];
   var HERO_BY_ID = new Map(HEROES.map((hero) => [hero.id, hero]));
+  var HERO_PIECES = ["suit", "head", "chest", "back", "coat", "belt", "hands", "boots", "held"];
+  var HERO_PIECE_LABELS = {
+    suit: "Suit",
+    head: "Mask",
+    chest: "Emblem",
+    back: "On his back",
+    coat: "Coat and sleeves",
+    belt: "Belt",
+    hands: "Gloves and ring",
+    boots: "Boots",
+    held: "In hand"
+  };
+  function hasPiece(hero, piece, suited = true) {
+    switch (piece) {
+      case "suit":
+        return suited;
+      case "head":
+        return hero.planet !== true && (suited || (hero.masks ?? []).length > 0 || (hero.head ?? []).length > 0 || hero.gem !== void 0);
+      case "chest":
+        return hero.emblem !== void 0 && hero.planet !== true;
+      case "back":
+        return hero.back !== void 0;
+      case "coat":
+        return hero.coat !== void 0 || hero.sleeves !== void 0 || hero.shortSleeves === true;
+      case "belt":
+        return hero.belt !== void 0 || hero.briefs !== void 0 || hero.lasso === true;
+      case "hands":
+        return hero.gloves !== void 0 || hero.cuffs !== void 0 || hero.ring !== void 0;
+      case "boots":
+        return hero.boots !== void 0;
+      case "held":
+        return hero.held !== void 0;
+    }
+  }
+  function pieceSources(piece, suited = true) {
+    return HEROES.filter((hero) => hasPiece(hero, piece, suited)).map((hero) => hero.id);
+  }
 
   // src/officeBrawls.ts
   var BRAWL_FREQUENCIES = ["off", "rare", "normal", "often"];
@@ -4093,6 +4130,8 @@ var OFFICE_SITE_MODULE = (() => {
     races: RACES.map((race) => ({ id: race.id, label: race.label })),
     heroes: HEROES.map((hero) => ({ id: hero.id, label: hero.label, team: hero.team, power: HERO_POWERS[hero.id].move })),
     heroTeams: [...HERO_TEAMS],
+    // The hero pieces the maker offers, and how many heroes each can come from (over his own clothes; the suit only over a costume).
+    heroPieces: HERO_PIECES.map((id) => ({ id, label: HERO_PIECE_LABELS[id], heroes: pieceSources(id, id === "suit").length })),
     // All DC mode's dealing, as the extension does it: seeds in order (your guy first) to heroes.
     dealHeroes: (entries, previous = {}) => Object.fromEntries([...assignHeroes(new Map(Object.entries(previous)), entries)].filter(([seed]) => entries.some((entry) => entry.seed === seed))),
     // The shield while All DC is on: a new deal, a hero a look wears held.

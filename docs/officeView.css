@@ -194,6 +194,45 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
+.maker-kit {
+  border-top: 1px solid var(--vscode-editorWidget-border, #2a2f40);
+  padding-top: 6px;
+}
+.maker-kit-summary {
+  cursor: pointer;
+  padding: 4px 0;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--vscode-foreground, #e6e8ef);
+}
+.maker-kit-summary:focus-visible {
+  outline: 2px solid var(--vscode-focusBorder, #f2b04b);
+  outline-offset: 1px;
+}
+.maker-hint {
+  color: var(--vscode-descriptionForeground, #9aa1b5);
+}
+.maker-kit-color {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.maker-kit-color-label {
+  flex: 0 0 64px;
+  color: var(--vscode-descriptionForeground, #9aa1b5);
+}
+.maker-kit-swatches {
+  gap: 3px;
+}
+.maker-kit-swatches .maker-swatch {
+  width: 16px;
+  height: 16px;
+}
+.maker-kit-swatches .maker-custom {
+  width: 22px;
+  height: 18px;
+}
 .maker-actions {
   display: flex;
   gap: 6px;

@@ -4152,6 +4152,234 @@
   function isHeroId(value) {
     return typeof value === "string" && HERO_BY_ID.has(value);
   }
+  var HERO_PIECES = ["suit", "head", "chest", "back", "coat", "belt", "hands", "boots", "held"];
+  var HERO_PIECE_LABELS = {
+    suit: "Suit",
+    head: "Mask",
+    chest: "Emblem",
+    back: "On his back",
+    coat: "Coat and sleeves",
+    belt: "Belt",
+    hands: "Gloves and ring",
+    boots: "Boots",
+    held: "In hand"
+  };
+  var KIT_COLOR_LABELS = {
+    shirt: "Shirt",
+    pants: "Pants",
+    skin: "Skin",
+    hair: "Hair",
+    mask: "Mask",
+    lens: "Eyes",
+    emblem: "Emblem",
+    accent: "Accent",
+    cape: "Cape",
+    coat: "Coat",
+    trim: "Trim",
+    belt: "Belt",
+    briefs: "Briefs",
+    gloves: "Gloves",
+    ring: "Ring",
+    boots: "Boots",
+    gear: "Handle",
+    gearLight: "Head"
+  };
+  var PIECE_FIELDS = {
+    suit: ["shirt", "pants", "sleeveless", "bareChest", "scales", "fishnets", "legStripes", "moss", "patches", "bulky", "stretchy", "tie"],
+    head: ["masks", "mask", "lens", "skin", "hair", "hairStyle", "eyes", "head", "detail", "gem", "accessory", "accessoryColor", "beard"],
+    chest: ["emblem", "emblemColor", "accent"],
+    back: ["back", "cape"],
+    coat: ["coat", "coatColor", "sleeves", "puffy", "shortSleeves"],
+    belt: ["belt", "beltStripes", "lasso", "briefs"],
+    hands: ["gloves", "cuffs", "ring"],
+    boots: ["boots", "shoes"],
+    held: ["held", "gear", "gearLight"]
+  };
+  var OWN_HEAD_FIELDS = ["masks", "mask", "lens", "hair", "hairStyle", "head", "detail", "gem"];
+  var SHARED_FIELDS = [
+    { field: "emblemColor", pieces: ["chest", "head", "back", "coat"] },
+    { field: "accent", pieces: ["chest", "head", "back", "coat"] },
+    { field: "trim", pieces: ["coat", "suit", "belt", "head"] },
+    { field: "gear", pieces: ["held", "back", "belt", "head", "suit"] },
+    { field: "gearLight", pieces: ["held", "back", "head"] }
+  ];
+  function hasPiece(hero, piece, suited = true) {
+    switch (piece) {
+      case "suit":
+        return suited;
+      case "head":
+        return hero.planet !== true && (suited || (hero.masks ?? []).length > 0 || (hero.head ?? []).length > 0 || hero.gem !== void 0);
+      case "chest":
+        return hero.emblem !== void 0 && hero.planet !== true;
+      case "back":
+        return hero.back !== void 0;
+      case "coat":
+        return hero.coat !== void 0 || hero.sleeves !== void 0 || hero.shortSleeves === true;
+      case "belt":
+        return hero.belt !== void 0 || hero.briefs !== void 0 || hero.lasso === true;
+      case "hands":
+        return hero.gloves !== void 0 || hero.cuffs !== void 0 || hero.ring !== void 0;
+      case "boots":
+        return hero.boots !== void 0;
+      case "held":
+        return hero.held !== void 0;
+    }
+  }
+  function pieceSources(piece, suited = true) {
+    return HEROES.filter((hero) => hasPiece(hero, piece, suited)).map((hero) => hero.id);
+  }
+  function pieceColors(hero, piece, suited = true) {
+    switch (piece) {
+      case "suit":
+        return !suited ? [] : [...hero.bareChest === true ? [] : ["shirt"], "pants", ...hero.legStripes === true ? ["trim"] : []];
+      case "head":
+        return [...suited ? ["skin", "hair"] : [], ...(hero.masks ?? []).length > 0 ? ["mask", "lens"] : []];
+      case "chest":
+        return hero.emblem === void 0 ? [] : ["emblem", "accent"];
+      case "back":
+        return hero.back === void 0 || hero.back === "quiver" ? [] : hero.back === "sword" ? ["gear", "gearLight"] : ["cape"];
+      case "coat":
+        return hero.coat === void 0 && hero.sleeves === void 0 ? [] : ["coat", ...hero.coat === "robe" ? ["trim"] : []];
+      case "belt":
+        return [
+          ...hero.belt !== void 0 ? ["belt"] : [],
+          ...hero.briefs !== void 0 ? ["briefs"] : [],
+          ...hero.beltStripes === true ? ["trim"] : []
+        ];
+      case "hands":
+        return [...hero.gloves !== void 0 || hero.cuffs !== void 0 ? ["gloves"] : [], ...hero.ring !== void 0 ? ["ring"] : []];
+      case "boots":
+        return hero.boots === void 0 ? [] : ["boots"];
+      case "held":
+        return hero.held === void 0 ? [] : ["gear", "gearLight"];
+    }
+  }
+  function kitColor(hero, key) {
+    const colors = heroColors(hero);
+    const values = {
+      shirt: hero.shirt,
+      pants: hero.pants,
+      skin: hero.skin,
+      hair: hero.hair,
+      mask: colors.mask,
+      lens: colors.lens,
+      emblem: colors.emblem,
+      accent: colors.accent,
+      cape: colors.cape,
+      coat: colors.coat,
+      trim: colors.trim,
+      belt: colors.belt,
+      briefs: colors.briefs,
+      gloves: colors.glove,
+      ring: colors.ring,
+      boots: colors.boot,
+      gear: colors.gear,
+      gearLight: colors.gearLight
+    };
+    return values[key];
+  }
+  var PIECE_COLOR_KEYS = {
+    suit: ["shirt", "pants"],
+    head: ["skin", "hair", "mask", "lens"],
+    chest: ["emblem", "accent"],
+    back: ["cape"],
+    coat: ["coat", "trim"],
+    belt: ["belt", "briefs"],
+    hands: ["gloves", "ring"],
+    boots: ["boots"],
+    held: ["gear", "gearLight"]
+  };
+  function kitWorn(kit2) {
+    return kit2 !== void 0 && HERO_PIECES.some((piece) => piece !== "suit" && kit2.pieces[piece] !== void 0 && kit2.pieces[piece] !== "none");
+  }
+  var mixed = /* @__PURE__ */ new Map();
+  function mixHero(base2, kit2) {
+    const key = `${base2 ?? ""}|${JSON.stringify(kit2.pieces)}|${JSON.stringify(kit2.colors)}`;
+    const known = mixed.get(key);
+    if (known !== void 0) {
+      return known;
+    }
+    const suited = base2 !== void 0;
+    const baseSpec = base2 === void 0 ? void 0 : HERO_BY_ID.get(base2);
+    const sourceOf = (piece) => {
+      const id = kit2.pieces[piece] ?? base2;
+      const source = id === void 0 || id === "none" ? void 0 : HERO_BY_ID.get(id);
+      return source !== void 0 && hasPiece(source, piece, suited) ? source : void 0;
+    };
+    const suit = sourceOf("suit") ?? baseSpec;
+    const hero = {
+      id: base2 ?? kit2.powers ?? "superman",
+      label: baseSpec?.label ?? "Hero",
+      team: baseSpec?.team ?? "More Heroes",
+      shirt: suit?.shirt ?? BLACK,
+      pants: suit?.pants ?? BLACK,
+      shoes: suit?.shoes ?? BLACK
+    };
+    for (const piece of HERO_PIECES) {
+      const source = sourceOf(piece);
+      const fields = piece === "head" && !suited ? OWN_HEAD_FIELDS : PIECE_FIELDS[piece];
+      for (const field of fields) {
+        if (source?.[field] !== void 0) {
+          hero[field] = source[field];
+        }
+      }
+    }
+    if (!suited && (hero.masks ?? []).length === 0 && (hero.head ?? []).length === 0) {
+      delete hero.hairStyle;
+    }
+    for (const { field, pieces } of SHARED_FIELDS) {
+      const giver = pieces.map(sourceOf).find((source) => source?.[field] !== void 0);
+      if (giver !== void 0) {
+        hero[field] = giver[field];
+      }
+    }
+    const colors = kit2.colors;
+    const set = (field, color, onlyIfThere = false) => {
+      if (color !== void 0 && (!onlyIfThere || hero[field] !== void 0)) {
+        hero[field] = color;
+      }
+    };
+    if (suited) {
+      set("shirt", colors.shirt);
+      set("pants", colors.pants);
+      set("skin", colors.skin);
+      set("hair", colors.hair);
+    }
+    set("mask", colors.mask);
+    set("lens", colors.lens);
+    set("emblemColor", colors.emblem);
+    set("accent", colors.accent);
+    set("cape", colors.cape);
+    set("coatColor", colors.coat, true);
+    set("sleeves", colors.coat, true);
+    set("trim", colors.trim);
+    set("belt", colors.belt, true);
+    set("briefs", colors.briefs, true);
+    set("gloves", colors.gloves, true);
+    set("cuffs", colors.gloves, true);
+    set("ring", colors.ring, true);
+    set("boots", colors.boots, true);
+    set("gear", colors.gear);
+    set("gearLight", colors.gearLight);
+    if (colors.boots !== void 0 && hero.boots !== void 0) {
+      hero.shoes = colors.boots;
+    }
+    const spec = hero;
+    if (mixed.size >= 200) {
+      mixed.clear();
+    }
+    mixed.set(key, spec);
+    return spec;
+  }
+  function lookHero(look) {
+    if (look.hero !== void 0) {
+      return look.heroKit === void 0 ? HERO_BY_ID.get(look.hero) : mixHero(look.hero, look.heroKit);
+    }
+    return kitWorn(look.heroKit) ? mixHero(void 0, look.heroKit) : void 0;
+  }
+  function heroPowers(look) {
+    return look.hero ?? look.heroKit?.powers;
+  }
   var HUMAN_SKINS = ["#F9D4B4", "#EDB98A", "#D08B5B", "#AE5D29", "#8D4A28", "#614335"];
   var HUMAN_HAIRS = ["#2C1B12", "#5A3825", "#A0522D", "#D9A441", "#E8D9A0", "#2E2E2E", "#B8B8B8"];
   function colorHash(text) {
@@ -4201,6 +4429,21 @@
     }
     if (hero.accessoryColor !== void 0) {
       worn.accessoryColor = hero.accessoryColor;
+    }
+    return worn;
+  }
+  function geared(look, hero) {
+    const worn = { ...look };
+    if (hero.hairStyle !== void 0) {
+      worn.hairStyle = hero.hairStyle;
+    }
+    if (hero.boots !== void 0) {
+      worn.shoes = hero.shoes;
+      worn.shorts = false;
+      worn.flipFlops = false;
+    }
+    if (hero.coat !== void 0 || hero.sleeves !== void 0) {
+      worn.sleeveless = false;
     }
     return worn;
   }
@@ -6415,7 +6658,7 @@
       canvas2 = drawFront(look, race, pose, step, facing === "up");
     }
     dressed(canvas2, look, pose, facing);
-    const hero = heroSpec(look.hero);
+    const hero = lookHero(look);
     if (pose === "sleep" && hero?.planet !== true) {
       canvas2 = slumped(canvas2, step);
     }
@@ -6427,12 +6670,15 @@
     return outlined(colorize(canvas2, look));
   }
   function wornLook(look) {
-    const hero = heroSpec(look.hero);
-    return hero === void 0 ? look : costumed(look, hero);
+    const hero = lookHero(look);
+    if (hero === void 0) {
+      return look;
+    }
+    return look.hero !== void 0 ? costumed(look, hero) : geared(look, hero);
   }
   function drawRace(canvas2, look, race, pose, step, side) {
     race.draw?.(canvas2, { side, pose, step, seated: isSeatedPose(pose), hairStyle: look.hairStyle });
-    const hero = heroSpec(look.hero);
+    const hero = lookHero(look);
     if (hero !== void 0) {
       drawHero(canvas2, hero, { side, pose, step, seated: isSeatedPose(pose) });
     }
@@ -6494,7 +6740,7 @@
       canvas2.rect(4, 8, 2, 2, "tie");
       canvas2.set(4, 10, "tie");
     }
-    if (pose === "drink" && !isBack && heroSpec(look.hero)?.planet !== true) {
+    if (pose === "drink" && !isBack && lookHero(look)?.planet !== true) {
       canvas2.set(7, 5, "cup");
       canvas2.set(7, 6, "cup");
     }
@@ -6992,7 +7238,7 @@
   }
   function colorize(canvas2, look) {
     const [markA, markB, markC] = look.marks ?? defaultMarks(raceSpec(look.race));
-    const hero = heroColors(heroSpec(look.hero));
+    const hero = heroColors(lookHero(look));
     const colors = {
       skin: look.skin,
       skinShade: shadeHex(look.skin, 0.82),
@@ -13529,7 +13775,7 @@
     return HERO_IDS[start];
   }
   function suitedUp(look, hero) {
-    return look.hero !== void 0 || hero === void 0 ? look : { ...look, hero };
+    return look.hero !== void 0 || kitWorn(look.heroKit) || hero === void 0 ? look : { ...look, hero };
   }
 
   // src/framePacing.ts
@@ -14977,9 +15223,98 @@
   function randomHero(random2) {
     return HEROES[Math.min(HEROES.length - 1, Math.floor(random2() * HEROES.length))].id;
   }
+  function kitPieceOptions(look) {
+    const suited = look.hero !== void 0;
+    const hero = lookHero(look);
+    return HERO_PIECES.filter((piece) => suited || piece !== "suit").map((piece) => ({
+      piece,
+      label: HERO_PIECE_LABELS[piece],
+      current: look.heroKit?.pieces[piece] ?? "own",
+      sources: pieceSources(piece, suited).map((id) => ({ id, label: heroSpec(id)?.label ?? id })),
+      colors: hero === void 0 ? [] : pieceColors(hero, piece, suited).flatMap((key) => {
+        const value = kitColor(hero, key) ?? (key === "skin" ? look.skin : key === "hair" ? look.hair : void 0);
+        return value === void 0 ? [] : [{ key, label: gearLabel(hero, piece, key) ?? KIT_COLOR_LABELS[key], value }];
+      })
+    }));
+  }
+  function gearLabel(hero, piece, key) {
+    const names = piece === "back" && hero.back === "sword" ? ["Hilt", "Blade"] : piece === "held" && hero.held === "hammer" ? ["Handle", "Head"] : piece === "held" && hero.held === "staff" ? ["Staff", "Top"] : void 0;
+    return names === void 0 ? void 0 : key === "gear" ? names[0] : key === "gearLight" ? names[1] : void 0;
+  }
+  var KIT_SWATCHES = [
+    "#D21F26",
+    "#F28C28",
+    "#F2C230",
+    "#2F9E48",
+    "#2CB5A8",
+    "#2456C6",
+    "#1C2E6B",
+    "#6A2C91",
+    "#F4F4F8",
+    "#C9CED6",
+    "#17181C",
+    "#7A4A24"
+  ];
+  function withKit(look, kit2) {
+    const next = { ...look };
+    if (Object.keys(kit2.pieces).length === 0 && Object.keys(kit2.colors).length === 0 && kit2.powers === void 0) {
+      delete next.heroKit;
+    } else {
+      next.heroKit = kit2;
+    }
+    return next;
+  }
+  function kitOf(look) {
+    return { pieces: { ...look.heroKit?.pieces }, colors: { ...look.heroKit?.colors }, ...look.heroKit?.powers === void 0 ? {} : { powers: look.heroKit.powers } };
+  }
+  function changeKitPiece(look, piece, pick5) {
+    const kit2 = kitOf(look);
+    if (pick5 === "own") {
+      delete kit2.pieces[piece];
+    } else {
+      kit2.pieces[piece] = pick5;
+    }
+    for (const key of PIECE_COLOR_KEYS[piece]) {
+      delete kit2.colors[key];
+    }
+    return withKit(look, kit2);
+  }
+  function changeKitColor(look, key, color) {
+    const kit2 = kitOf(look);
+    kit2.colors[key] = color;
+    return withKit(look, kit2);
+  }
+  function changeKitPowers(look, powers) {
+    const kit2 = kitOf(look);
+    if (powers === "none") {
+      delete kit2.powers;
+    } else {
+      kit2.powers = powers;
+    }
+    return withKit(look, kit2);
+  }
+  function clearKit(look) {
+    const next = { ...look };
+    delete next.heroKit;
+    return next;
+  }
+  function randomKit(look, random2) {
+    const suited = look.hero !== void 0;
+    const pick5 = (items) => items[Math.min(items.length - 1, Math.floor(random2() * items.length))];
+    const kit2 = { pieces: {}, colors: {} };
+    for (const piece of HERO_PIECES.filter((each) => suited || each !== "suit")) {
+      const always = piece === "suit" || piece === "head" || piece === "chest";
+      kit2.pieces[piece] = always || random2() < 0.6 ? pick5(pieceSources(piece, suited)) : "none";
+    }
+    if (!suited) {
+      kit2.powers = pick5(HEROES).id;
+    }
+    return withKit(look, kit2);
+  }
 
   // src/officeView/maker.ts
   var open;
+  var kitOpen = false;
   var PREVIEW = [
     { pose: "stand", facing: "down", seconds: 1.4, fps: 1 },
     { pose: "walk", facing: "down", seconds: 1.6, fps: 6 },
@@ -15009,7 +15344,10 @@
     const fields = element("div", "maker-fields");
     body.append(preview, fields);
     const actions = element("div", "maker-actions");
-    const randomize = button("Randomize", () => update(changeHero(randomLook(Math.random), look.hero === void 0 ? "none" : randomHero(Math.random))));
+    const randomize = button("Randomize", () => update(changeHero(
+      { ...randomLook(Math.random), ...look.heroKit === void 0 ? {} : { heroKit: look.heroKit } },
+      look.hero === void 0 ? "none" : randomHero(Math.random)
+    )));
     const cancel = button("Cancel", () => closeMaker(void 0));
     const save = button("Save", () => closeMaker(look));
     save.classList.add("primary");
@@ -15026,9 +15364,14 @@
     function update(next) {
       look = next;
       const scroll = fields.scrollTop;
+      const focused = document.activeElement instanceof HTMLElement && fields.contains(document.activeElement) ? document.activeElement.dataset.key : void 0;
       renderFields(fields, look, update);
       fields.scrollTop = scroll;
+      if (focused !== void 0) {
+        fields.querySelector(`[data-key="${focused}"]`)?.focus();
+      }
     }
+    kitOpen = look.heroKit !== void 0;
     update(look);
     const started = performance.now();
     const draw2 = (now) => {
@@ -15065,6 +15408,7 @@
       item.selected = option.id === current;
       race.append(item);
     }
+    race.dataset.key = "race";
     race.addEventListener("change", () => update(pickMakerRace(look, race.value, Math.random)));
     fields.append(section("Race", race));
     if (current === DC_RACE) {
@@ -15078,12 +15422,13 @@
           pick5.setAttribute("aria-pressed", String(hero.id === look.hero));
           const portrait = document.createElement("canvas");
           portrait.className = "maker-hero-canvas";
-          drawStanding(portrait, changeHero(look, hero.id));
+          drawStanding(portrait, clearKit(changeHero(look, hero.id)));
           pick5.append(portrait, element("span", "maker-hero-name", hero.label));
           grid.append(pick5);
         }
         fields.append(section(group.team, grid));
       }
+      fields.append(kitFields(look, update));
       return;
     }
     fields.append(section("Skin", swatches(options.skins, look.skin, (skin) => set({ skin }))));
@@ -15122,6 +15467,71 @@
       });
       fields.append(markSection);
     }
+    fields.append(kitFields(look, update));
+  }
+  function kitFields(look, update) {
+    const suited = look.hero !== void 0;
+    const details = document.createElement("details");
+    details.className = "maker-kit";
+    details.open = kitOpen;
+    details.addEventListener("toggle", () => {
+      kitOpen = details.open;
+    });
+    const summary = document.createElement("summary");
+    summary.className = "maker-kit-summary";
+    summary.textContent = suited ? "Swap hero pieces" : "Hero pieces";
+    summary.dataset.key = "kit";
+    details.append(summary);
+    const hint = suited ? `Swap any piece of ${heroSpec(look.hero)?.label ?? "the costume"} for another hero's, or take it off.` : "Put on any hero's mask, emblem, cape, and more over your own clothes, and color them your way.";
+    const tools = element("div", "maker-chips");
+    const random2 = button("Random pieces", () => update(randomKit(look, Math.random)));
+    random2.dataset.key = "kit-random";
+    const clear = button(suited ? "As the hero comes" : "Take all off", () => update(clearKit(look)));
+    clear.dataset.key = "kit-clear";
+    tools.append(random2, clear);
+    details.append(section("", element("div", "maker-hint", hint), tools));
+    if (!suited) {
+      const powers = select(
+        "kit-powers",
+        [{ value: "none", label: "None (stays out of brawls)" }, ...HEROES.map((hero) => ({ value: hero.id, label: hero.label }))],
+        look.heroKit?.powers ?? "none",
+        (value) => update(changeKitPowers(look, value))
+      );
+      details.append(section("Powers", powers));
+    }
+    const own = suited ? `${heroSpec(look.hero)?.label ?? "Hero"}'s own` : "None";
+    for (const option of kitPieceOptions(look)) {
+      const picks = [
+        { value: "own", label: own },
+        ...suited ? [{ value: "none", label: "None" }] : [],
+        ...option.sources.map((source) => ({ value: source.id, label: source.label }))
+      ];
+      const pick5 = select(`kit-${option.piece}`, picks, option.current, (value) => update(changeKitPiece(look, option.piece, value)));
+      const part = section(option.label, pick5);
+      for (const color of option.colors) {
+        const row = element("div", "maker-kit-color");
+        const colors = swatches(KIT_SWATCHES, color.value, (value) => update(changeKitColor(look, color.key, value)));
+        colors.classList.add("maker-kit-swatches");
+        row.append(element("span", "maker-kit-color-label", color.label), colors);
+        part.append(row);
+      }
+      details.append(part);
+    }
+    return details;
+  }
+  function select(key, options, current, onPick) {
+    const node = document.createElement("select");
+    node.className = "maker-select";
+    node.dataset.key = key;
+    for (const option of options) {
+      const item = document.createElement("option");
+      item.value = option.value;
+      item.textContent = option.label;
+      item.selected = option.value === current;
+      node.append(item);
+    }
+    node.addEventListener("change", () => onPick(node.value));
+    return node;
   }
   function drawPreview(canvas2, look, seconds) {
     const pixelRatio = window.devicePixelRatio || 1;
@@ -15192,7 +15602,7 @@
   }
   function section(title, ...children) {
     const node = element("div", "maker-section");
-    node.append(label(title), ...children);
+    node.append(...title === "" ? [] : [label(title)], ...children);
     return node;
   }
   function swatches(colors, current, onPick) {
@@ -18762,7 +19172,7 @@
     if (agent.leaving || agent.visitor !== void 0 || agent.crew !== void 0 || agent.performer !== void 0 || agent.invader !== void 0 || agent.heroic !== void 0 || agent.gatherHost === true) {
       return void 0;
     }
-    return suitedLook(agent.seed, lookOf(agent.seed)).hero;
+    return heroPowers(suitedLook(agent.seed, lookOf(agent.seed)));
   }
   function stepBrawls() {
     if (state.brawl !== void 0) {

@@ -26,7 +26,7 @@ import {
   bubbleAlpha, bubbleLimit, BubbleLook, bubbleLook, bubbleSize, bubbleStyle, ChatLine, ChatLogEntry, ChatPriority, ChatterStyle, chatterStyle, layoutChatter, pushChatLog, showsChatLog, talkFactor, talkFrequency, visibleChatLog,
 } from "../officeChatter";
 import { preferredHero, suitedUp } from "../heroRoster";
-import { HeroId, isHeroId } from "../pixelHeroes";
+import { heroPowers, HeroId, isHeroId } from "../pixelHeroes";
 import { Battery, followBattery, FramePacer } from "../framePacing";
 import { Facing, FRAME_HEIGHT, FRAME_WIDTH, HEAD_ROOM, lookWithRace, pixelGuyFrame, pixelGuyLook, PixelGuyLook, Pose } from "../pixelGuy";
 import { DeskStyle, deskStyleFor } from "../deskStyles";
@@ -773,7 +773,7 @@ function heroOf(agent: Agent): HeroId | undefined {
     agent.heroic !== undefined || agent.gatherHost === true) {
     return undefined;
   }
-  return suitedLook(agent.seed, lookOf(agent.seed)).hero;
+  return heroPowers(suitedLook(agent.seed, lookOf(agent.seed)));
 }
 
 // Hero brawls aren't an event: they just happen, about as often as the setting says with two heroes in the room and

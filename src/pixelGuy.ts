@@ -3,7 +3,7 @@
 // draws, and the portrait is an SVG for the session row with a state badge in its corner.
 
 import { Canvas, HEAD_ROOM, isStepping, INNER_HEIGHT, INNER_WIDTH, mixHex, PaletteKey, shadeHex } from "./pixelCanvas";
-import { costumed, drawHero, heroColors, HeroId, heroSpec, isHeroId } from "./pixelHeroes";
+import { costumed, drawHero, geared, heroColors, HeroId, HeroKit, isHeroId, lookHero, readHeroKit } from "./pixelHeroes";
 import { isRaceId, pickedRace, RACE_IDS, RaceId, RaceSide, raceSpec, RaceSpec, seedWithoutRace } from "./pixelRaces";
 
 export { HEAD_ROOM, mixHex, shadeHex };
@@ -46,6 +46,8 @@ export interface PixelGuyLook {
   // A DC superhero's costume, worn over the rest of the look when he's drawn (pixelHeroes). Taking it off gives the
   // look underneath back.
   hero?: HeroId;
+  // Hero pieces, each from any hero, in colors of their own: over his own clothes, or swapped in over the hero's.
+  heroKit?: HeroKit;
 }
 
 // A frame: rows of CSS colors, or null where the pixel is empty. Every frame is FRAME_WIDTH by FRAME_HEIGHT.
@@ -191,7 +193,7 @@ export function pixelGuyFrame(base: PixelGuyLook, pose: Pose, facing: Facing, fr
     canvas = drawFront(look, race, pose, step, facing === "up");
   }
   dressed(canvas, look, pose, facing);
-  const hero = heroSpec(look.hero);
+  const hero = lookHero(look);
   // Mogo is a planet: he naps where he hovers, with no head to drop.
   if (pose === "sleep" && hero?.planet !== true) {
     canvas = slumped(canvas, step);
@@ -204,15 +206,18 @@ export function pixelGuyFrame(base: PixelGuyLook, pose: Pose, facing: Facing, fr
   return outlined(colorize(canvas, look));
 }
 
-// The look as drawn: with a hero's costume on, when he wears one.
+// The look as drawn: with a hero's costume on, when he wears one, or his hero pieces.
 export function wornLook(look: PixelGuyLook): PixelGuyLook {
-  const hero = heroSpec(look.hero);
-  return hero === undefined ? look : costumed(look, hero);
+  const hero = lookHero(look);
+  if (hero === undefined) {
+    return look;
+  }
+  return look.hero !== undefined ? costumed(look, hero) : geared(look, hero);
 }
 
 function drawRace(canvas: Canvas, look: PixelGuyLook, race: RaceSpec, pose: Pose, step: number, side: RaceSide): void {
   race.draw?.(canvas, { side, pose, step, seated: isSeatedPose(pose), hairStyle: look.hairStyle });
-  const hero = heroSpec(look.hero);
+  const hero = lookHero(look);
   if (hero !== undefined) {
     drawHero(canvas, hero, { side, pose, step, seated: isSeatedPose(pose) });
   }
@@ -284,7 +289,7 @@ function drawFront(look: PixelGuyLook, race: RaceSpec, pose: Pose, step: number,
     canvas.rect(4, 8, 2, 2, "tie");
     canvas.set(4, 10, "tie");
   }
-  if (pose === "drink" && !isBack && heroSpec(look.hero)?.planet !== true) {
+  if (pose === "drink" && !isBack && lookHero(look)?.planet !== true) {
     canvas.set(7, 5, "cup");
     canvas.set(7, 6, "cup");
   }
@@ -824,7 +829,7 @@ function drawSideAccessory(canvas: Canvas, accessory: Accessory): void {
 
 function colorize(canvas: Canvas, look: PixelGuyLook): PixelGrid {
   const [markA, markB, markC] = look.marks ?? defaultMarks(raceSpec(look.race));
-  const hero = heroColors(heroSpec(look.hero));
+  const hero = heroColors(lookHero(look));
   const colors: Record<PaletteKey, string> = {
     skin: look.skin,
     skinShade: shadeHex(look.skin, 0.82),
@@ -1006,6 +1011,10 @@ export function yourLook(setting: unknown): PixelGuyLook {
   if (isHeroId(fields.hero)) {
     look.hero = fields.hero;
   }
+  const kit = readHeroKit(fields.heroKit);
+  if (kit !== undefined) {
+    look.heroKit = kit;
+  }
   const marks = fields.marks;
   if (look.race !== undefined && Array.isArray(marks) && marks.length === 3 && marks.every((mark) => typeof mark === "string" && /^#[0-9a-f]{6}$/i.test(mark))) {
     look.marks = [marks[0], marks[1], marks[2]];
@@ -1058,6 +1067,13 @@ export function readLook(value: unknown, fallback: PixelGuyLook): PixelGuyLook {
     look.hero = fields.hero;
   } else if (fields.hero === null || fields.hero === "none") {
     delete look.hero;
+  }
+  // A kit puts hero pieces on; null takes them all off.
+  const kit = readHeroKit(fields.heroKit);
+  if (kit !== undefined) {
+    look.heroKit = kit;
+  } else if (fields.heroKit === null) {
+    delete look.heroKit;
   }
   return look;
 }

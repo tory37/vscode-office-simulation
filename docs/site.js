@@ -96,7 +96,8 @@
     }
 
     post(message) {
-      if (this.ready) {
+      // A frame scrolled away can still say it's ready on its way out.
+      if (this.ready && this.frame !== undefined) {
         this.frame.contentWindow.postMessage(message, "*");
       }
     }
@@ -120,8 +121,9 @@
 
     heroEntries() {
       return [
-        ...(this.state.you ? [{ seed: "you", hero: this.state.you.hero }] : []),
-        ...this.state.agents.map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
+        // A look's hero, or the powers of his own hero pieces, is held.
+        ...(this.state.you ? [{ seed: "you", hero: this.state.you.hero ?? this.state.you.heroKit?.powers }] : []),
+        ...this.state.agents.map((agent) => ({ seed: agent.seed, hero: agent.look?.hero ?? agent.look?.heroKit?.powers })),
       ];
     }
 

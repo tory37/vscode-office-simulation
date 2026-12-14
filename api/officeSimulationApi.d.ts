@@ -161,4 +161,16 @@ export interface OfficeLook {
   tie?: string;
   // A DC hero id from heroes(), worn over the rest of the look. Missing means no costume.
   hero?: string;
+  // Hero pieces, each from any hero in heroes(): worn over the guy's own clothes, or over his hero's costume in place
+  // of its own ("none" takes one off). Colors are #rrggbb over the pieces' own; powers is the hero he fights like.
+  heroKit?: OfficeHeroKit;
+}
+
+export interface OfficeHeroKit {
+  // suit (only over a costume), head, chest, back, coat, belt, hands, boots, held: a hero id or "none".
+  pieces?: { [piece: string]: string };
+  // shirt, pants, skin, hair (over a costume), mask, lens, emblem, accent, cape, coat, trim, belt, briefs, gloves,
+  // ring, boots, gear, gearLight.
+  colors?: { [color: string]: string };
+  powers?: string;
 }
