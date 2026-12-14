@@ -3,7 +3,10 @@
 
 import { Accessory, HairStyle, LOOK_PALETTES, lookWithRace, PixelGuyLook, pixelGuyLook } from "./pixelGuy";
 import { RACES, raceSpec, RaceId } from "./pixelRaces";
-import { HERO_TEAMS, HEROES, HeroId, HeroTeam } from "./pixelHeroes";
+import {
+  HERO_PIECE_LABELS, HERO_PIECES, HERO_TEAMS, HEROES, HeroId, HeroKit, HeroPiece, heroSpec, HeroSpec, HeroTeam, KIT_COLOR_LABELS, KitColor, kitColor,
+  lookHero, PIECE_COLOR_KEYS, pieceColors, pieceSources,
+} from "./pixelHeroes";
 
 export const EYE_COLORS = ["#1A1A2E", "#3D8BFD", "#4CAF50", "#8D5524", "#7E57C2", "#E53935", "#F2C94C", "#9E9E9E"];
 export const MARK_COLORS = ["#FFFFFF", "#1A1A22", "#E8B931", "#C0392B", "#2E86AB", "#4CB944", "#7950F2", "#F06595"];
@@ -140,4 +143,112 @@ export function pickMakerRace(look: PixelGuyLook, race: MakerRace, random: () =>
 
 export function randomHero(random: () => number): HeroId {
   return HEROES[Math.min(HEROES.length - 1, Math.floor(random() * HEROES.length))].id;
+}
+
+// Hero pieces in the maker: one row per piece, each a pick of the heroes who have it, and its colors. Over a costume
+// the suit is a piece too, and a piece not picked is the costume's own; over his own clothes it's none.
+export interface KitPieceOption {
+  piece: HeroPiece;
+  label: string;
+  // The pick: a hero id, "none", or "own" (the costume's own piece, or none without a costume).
+  current: HeroId | "none" | "own";
+  sources: readonly { id: HeroId; label: string }[];
+  colors: readonly { key: KitColor; label: string; value: string }[];
+}
+
+export function kitPieceOptions(look: PixelGuyLook): KitPieceOption[] {
+  const suited = look.hero !== undefined;
+  const hero = lookHero(look);
+  return HERO_PIECES.filter((piece) => suited || piece !== "suit").map((piece) => ({
+    piece,
+    label: HERO_PIECE_LABELS[piece],
+    current: look.heroKit?.pieces[piece] ?? "own",
+    sources: pieceSources(piece, suited).map((id) => ({ id, label: heroSpec(id)?.label ?? id })),
+    colors: hero === undefined ? [] : pieceColors(hero, piece, suited).flatMap((key) => {
+      const value = kitColor(hero, key) ?? (key === "skin" ? look.skin : key === "hair" ? look.hair : undefined);
+      return value === undefined ? [] : [{ key, label: gearLabel(hero, piece, key) ?? KIT_COLOR_LABELS[key], value }];
+    }),
+  }));
+}
+
+// What a sword's, a hammer's, or a staff's two colors are called.
+function gearLabel(hero: HeroSpec, piece: HeroPiece, key: KitColor): string | undefined {
+  const names = piece === "back" && hero.back === "sword" ? ["Hilt", "Blade"]
+    : piece === "held" && hero.held === "hammer" ? ["Handle", "Head"]
+      : piece === "held" && hero.held === "staff" ? ["Staff", "Top"] : undefined;
+  return names === undefined ? undefined : key === "gear" ? names[0] : key === "gearLight" ? names[1] : undefined;
+}
+
+// The colors the maker offers for hero pieces (any other from the picker beside them).
+export const KIT_SWATCHES = [
+  "#D21F26", "#F28C28", "#F2C230", "#2F9E48", "#2CB5A8", "#2456C6", "#1C2E6B", "#6A2C91", "#F4F4F8", "#C9CED6",
+  "#17181C", "#7A4A24",
+];
+
+// The kit with a change, or none at all once it's empty.
+function withKit(look: PixelGuyLook, kit: HeroKit): PixelGuyLook {
+  const next = { ...look };
+  if (Object.keys(kit.pieces).length === 0 && Object.keys(kit.colors).length === 0 && kit.powers === undefined) {
+    delete next.heroKit;
+  } else {
+    next.heroKit = kit;
+  }
+  return next;
+}
+
+function kitOf(look: PixelGuyLook): HeroKit {
+  return { pieces: { ...look.heroKit?.pieces }, colors: { ...look.heroKit?.colors }, ...(look.heroKit?.powers === undefined ? {} : { powers: look.heroKit.powers }) };
+}
+
+// Picks a piece's hero ("own" for the costume's own, or none without one). The piece's colors go back to his.
+export function changeKitPiece(look: PixelGuyLook, piece: HeroPiece, pick: HeroId | "none" | "own"): PixelGuyLook {
+  const kit = kitOf(look);
+  if (pick === "own") {
+    delete kit.pieces[piece];
+  } else {
+    kit.pieces[piece] = pick;
+  }
+  for (const key of PIECE_COLOR_KEYS[piece]) {
+    delete kit.colors[key];
+  }
+  return withKit(look, kit);
+}
+
+export function changeKitColor(look: PixelGuyLook, key: KitColor, color: string): PixelGuyLook {
+  const kit = kitOf(look);
+  kit.colors[key] = color;
+  return withKit(look, kit);
+}
+
+// Whose powers he fights with when he isn't wearing a costume (the costume's hero gives them otherwise).
+export function changeKitPowers(look: PixelGuyLook, powers: HeroId | "none"): PixelGuyLook {
+  const kit = kitOf(look);
+  if (powers === "none") {
+    delete kit.powers;
+  } else {
+    kit.powers = powers;
+  }
+  return withKit(look, kit);
+}
+
+// Takes every hero piece off: his own clothes, or the costume as it comes.
+export function clearKit(look: PixelGuyLook): PixelGuyLook {
+  const next = { ...look };
+  delete next.heroKit;
+  return next;
+}
+
+// Random hero pieces: most pieces from a random hero, a few left off, in their own colors, and random powers.
+export function randomKit(look: PixelGuyLook, random: () => number): PixelGuyLook {
+  const suited = look.hero !== undefined;
+  const pick = <Item>(items: readonly Item[]) => items[Math.min(items.length - 1, Math.floor(random() * items.length))];
+  const kit: HeroKit = { pieces: {}, colors: {} };
+  for (const piece of HERO_PIECES.filter((each) => suited || each !== "suit")) {
+    const always = piece === "suit" || piece === "head" || piece === "chest";
+    kit.pieces[piece] = always || random() < 0.6 ? pick(pieceSources(piece, suited)) : "none";
+  }
+  if (!suited) {
+    kit.powers = pick(HEROES).id;
+  }
+  return withKit(look, kit);
 }

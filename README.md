@@ -40,6 +40,9 @@ The Office shows up in its own activity bar container.
   the living planet, Constantine, Deathstroke, and more), picked under DC Hero in the character maker; right-click any
   guy for Customize This Guy. All DC mode (the shield in the title bar, `officeSim.allDC`) suits up everyone but your guy, each
   a different hero, and the shield shuffles them. Your guy is a hero only by his own look (DC Hero in the maker).
+- Homemade heroes: Hero pieces in the character maker put any hero's mask, emblem, cape, coat, belt, gloves and ring,
+  boots, or hammer on any guy over his own clothes, in colors of your own, with the powers he brawls with; over a DC
+  hero they swap out his own pieces.
 - Hero brawls: the free heroes in the room break out into a fight now and then, more often the more heroes there are
   (`officeSim.brawls`), each with his own power: heat vision, ring constructs in every corps' color, batarangs, the
   lasso, the Canary Cry, Plastic Man's stretch, Swamp Thing's vines, Zatanna's backwards spells, the Flash's flurry.

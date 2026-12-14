@@ -17,7 +17,7 @@ import { SkyOverride, skyNow, skyToggle } from "./officeDaylight";
 import { PixelGuyLook, readLook, yourLook } from "./pixelGuy";
 import { WEATHER, WEATHER_KINDS, WeatherSetting, weatherSetting } from "./officeWeather";
 import { assignHeroes, heroFromRoster, shuffleHeroes } from "./heroRoster";
-import type { HeroId } from "./pixelHeroes";
+import { heroPowers, HeroId } from "./pixelHeroes";
 
 export const OFFICE_PANEL_VIEW_ID = "officeSim.office";
 // True while another extension hosts the Office in its own view; the Office's own view hides.
@@ -340,8 +340,8 @@ export class OfficePanelProvider implements vscode.WebviewViewProvider, vscode.D
   // wears it. Fires onDidChangeLooks when anyone's changed.
   private roster(you: PixelGuyLook | null): Record<string, HeroId> {
     const entries = [
-      ...(you?.hero === undefined ? [] : [{ seed: "you", hero: you.hero }]),
-      ...this.roomAgents().map((agent) => ({ seed: agent.seed, hero: agent.look?.hero })),
+      ...(you === null || heroPowers(you) === undefined ? [] : [{ seed: "you", hero: heroPowers(you) }]),
+      ...this.roomAgents().map((agent) => ({ seed: agent.seed, hero: agent.look === undefined ? undefined : heroPowers(agent.look) })),
     ];
     const random = this.shuffleRandom;
     this.shuffleRandom = undefined;

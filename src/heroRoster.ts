@@ -3,7 +3,7 @@
 // guy whose look already has a hero (from the character maker) keeps that one and holds it.
 
 import { hashSeed, PixelGuyLook } from "./pixelGuy";
-import { HERO_IDS, HeroId } from "./pixelHeroes";
+import { HERO_IDS, HeroId, kitWorn } from "./pixelHeroes";
 import { seedWithoutRace } from "./pixelRaces";
 
 // Who the roster has kept besides the guys in the room: enough for a sidebar of portraits.
@@ -120,7 +120,7 @@ export function heroFromRoster(roster: Map<string, HeroId>, seed: string): HeroI
   return hero;
 }
 
-// A look in All DC mode: its own hero if it has one, else the one given.
+// A look in All DC mode: its own hero if it has one, or its own hero pieces, else the one given.
 export function suitedUp(look: PixelGuyLook, hero: HeroId | undefined): PixelGuyLook {
-  return look.hero !== undefined || hero === undefined ? look : { ...look, hero };
+  return look.hero !== undefined || kitWorn(look.heroKit) || hero === undefined ? look : { ...look, hero };
 }

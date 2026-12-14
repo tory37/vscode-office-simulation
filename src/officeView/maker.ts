@@ -2,8 +2,12 @@
 // through his poses. The extension opens it with a "maker" message and gets the look back in "makerDone" (or null
 // when cancelled). Styles are in maker.css; nothing here sets a style attribute, so the webview's CSP holds.
 
-import { ACCESSORY_LABELS, changeHero, DC_RACE, HAIR_STYLE_LABELS, makerOptions, makerRace, MakerRace, pickMakerRace, randomHero, randomLook } from "../characterMaker";
+import {
+  ACCESSORY_LABELS, changeHero, changeKitColor, changeKitPiece, changeKitPowers, clearKit, DC_RACE, HAIR_STYLE_LABELS, KIT_SWATCHES,
+  kitPieceOptions, makerOptions, makerRace, MakerRace, pickMakerRace, randomHero, randomKit, randomLook,
+} from "../characterMaker";
 import { Accessory, Facing, FRAME_HEIGHT, FRAME_WIDTH, PixelGuyLook, pixelGuyFrame, Pose } from "../pixelGuy";
+import { HeroId, HEROES, HeroPiece, heroSpec } from "../pixelHeroes";
 
 export interface MakerRequest {
   look: PixelGuyLook;
@@ -17,6 +21,8 @@ interface OpenMaker {
 }
 
 let open: OpenMaker | undefined;
+// Whether the hero pieces are shown, kept while the fields are drawn again.
+let kitOpen = false;
 
 // The preview's loop: a few seconds of each, turning as he goes.
 const PREVIEW: readonly { pose: Pose; facing: Facing; seconds: number; fps: number }[] = [
@@ -54,9 +60,10 @@ export function openMaker(request: MakerRequest, done: (look: PixelGuyLook | und
   const fields = element("div", "maker-fields");
   body.append(preview, fields);
   const actions = element("div", "maker-actions");
-  // A DC hero gets a random hero (over a random look); anyone else a random look.
+  // A DC hero gets a random hero (over a random look); anyone else a random look. Hero pieces stay on.
   const randomize = button("Randomize", () =>
-    update(changeHero(randomLook(Math.random), look.hero === undefined ? "none" : randomHero(Math.random))));
+    update(changeHero({ ...randomLook(Math.random), ...(look.heroKit === undefined ? {} : { heroKit: look.heroKit }) },
+      look.hero === undefined ? "none" : randomHero(Math.random))));
   const cancel = button("Cancel", () => closeMaker(undefined));
   const save = button("Save", () => closeMaker(look));
   save.classList.add("primary");
@@ -74,9 +81,15 @@ export function openMaker(request: MakerRequest, done: (look: PixelGuyLook | und
   function update(next: PixelGuyLook): void {
     look = next;
     const scroll = fields.scrollTop;
+    // The control that had focus gets it back once the fields are drawn again.
+    const focused = document.activeElement instanceof HTMLElement && fields.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
     renderFields(fields, look, update);
     fields.scrollTop = scroll;
+    if (focused !== undefined) {
+      (fields.querySelector(`[data-key="${focused}"]`) as HTMLElement | null)?.focus();
+    }
   }
+  kitOpen = look.heroKit !== undefined;
   update(look);
 
   const started = performance.now();
@@ -118,6 +131,7 @@ function renderFields(fields: HTMLElement, look: PixelGuyLook, update: (look: Pi
     item.selected = option.id === current;
     race.append(item);
   }
+  race.dataset.key = "race";
   race.addEventListener("change", () => update(pickMakerRace(look, race.value as MakerRace, Math.random)));
   fields.append(section("Race", race));
 
@@ -133,12 +147,14 @@ function renderFields(fields: HTMLElement, look: PixelGuyLook, update: (look: Pi
         pick.setAttribute("aria-pressed", String(hero.id === look.hero));
         const portrait = document.createElement("canvas");
         portrait.className = "maker-hero-canvas";
-        drawStanding(portrait, changeHero(look, hero.id));
+        // Each as he comes, without the pieces swapped in.
+        drawStanding(portrait, clearKit(changeHero(look, hero.id)));
         pick.append(portrait, element("span", "maker-hero-name", hero.label));
         grid.append(pick);
       }
       fields.append(section(group.team, grid));
     }
+    fields.append(kitFields(look, update));
     return;
   }
 
@@ -175,6 +191,74 @@ function renderFields(fields: HTMLElement, look: PixelGuyLook, update: (look: Pi
     });
     fields.append(markSection);
   }
+  fields.append(kitFields(look, update));
+}
+
+// Hero pieces: each from any hero, with its colors. Over his own clothes they make him a hero of his own; over a DC
+// hero's costume they swap out its own pieces.
+function kitFields(look: PixelGuyLook, update: (look: PixelGuyLook) => void): HTMLElement {
+  const suited = look.hero !== undefined;
+  const details = document.createElement("details");
+  details.className = "maker-kit";
+  details.open = kitOpen;
+  details.addEventListener("toggle", () => {
+    kitOpen = details.open;
+  });
+  const summary = document.createElement("summary");
+  summary.className = "maker-kit-summary";
+  summary.textContent = suited ? "Swap hero pieces" : "Hero pieces";
+  summary.dataset.key = "kit";
+  details.append(summary);
+  const hint = suited
+    ? `Swap any piece of ${heroSpec(look.hero)?.label ?? "the costume"} for another hero's, or take it off.`
+    : "Put on any hero's mask, emblem, cape, and more over your own clothes, and color them your way.";
+  const tools = element("div", "maker-chips");
+  const random = button("Random pieces", () => update(randomKit(look, Math.random)));
+  random.dataset.key = "kit-random";
+  const clear = button(suited ? "As the hero comes" : "Take all off", () => update(clearKit(look)));
+  clear.dataset.key = "kit-clear";
+  tools.append(random, clear);
+  details.append(section("", element("div", "maker-hint", hint), tools));
+  if (!suited) {
+    const powers = select("kit-powers", [{ value: "none", label: "None (stays out of brawls)" }, ...HEROES.map((hero) => ({ value: hero.id, label: hero.label }))],
+      look.heroKit?.powers ?? "none", (value) => update(changeKitPowers(look, value as HeroId | "none")));
+    details.append(section("Powers", powers));
+  }
+  const own = suited ? `${heroSpec(look.hero)?.label ?? "Hero"}'s own` : "None";
+  for (const option of kitPieceOptions(look)) {
+    const picks = [
+      { value: "own", label: own },
+      ...(suited ? [{ value: "none", label: "None" }] : []),
+      ...option.sources.map((source) => ({ value: source.id, label: source.label })),
+    ];
+    const pick = select(`kit-${option.piece}`, picks, option.current, (value) =>
+      update(changeKitPiece(look, option.piece as HeroPiece, value as HeroId | "none" | "own")));
+    const part = section(option.label, pick);
+    for (const color of option.colors) {
+      const row = element("div", "maker-kit-color");
+      const colors = swatches(KIT_SWATCHES, color.value, (value) => update(changeKitColor(look, color.key, value)));
+      colors.classList.add("maker-kit-swatches");
+      row.append(element("span", "maker-kit-color-label", color.label), colors);
+      part.append(row);
+    }
+    details.append(part);
+  }
+  return details;
+}
+
+function select(key: string, options: readonly { value: string; label: string }[], current: string, onPick: (value: string) => void): HTMLSelectElement {
+  const node = document.createElement("select");
+  node.className = "maker-select";
+  node.dataset.key = key;
+  for (const option of options) {
+    const item = document.createElement("option");
+    item.value = option.value;
+    item.textContent = option.label;
+    item.selected = option.value === current;
+    node.append(item);
+  }
+  node.addEventListener("change", () => onPick(node.value));
+  return node;
 }
 
 function drawPreview(canvas: HTMLCanvasElement, look: PixelGuyLook, seconds: number): void {
@@ -252,7 +336,7 @@ function label(text: string): HTMLElement {
 
 function section(title: string, ...children: HTMLElement[]): HTMLElement {
   const node = element("div", "maker-section");
-  node.append(label(title), ...children);
+  node.append(...(title === "" ? [] : [label(title)]), ...children);
   return node;
 }
 

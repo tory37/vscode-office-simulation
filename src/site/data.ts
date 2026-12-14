@@ -14,7 +14,7 @@ import { VISITOR_KINDS } from "../officeVisitors";
 import { sceneClimate, WEATHER, WEATHER_KINDS } from "../officeWeather";
 import { DEFAULT_YOUR_LOOK } from "../pixelGuy";
 import { RACES } from "../pixelRaces";
-import { HERO_TEAMS, HEROES, HeroId } from "../pixelHeroes";
+import { HERO_PIECE_LABELS, HERO_PIECES, HERO_TEAMS, HEROES, HeroId, pieceSources } from "../pixelHeroes";
 import { assignHeroes, shuffleHeroes } from "../heroRoster";
 import { EVENT_VARIANTS, SCENE_EVENT_KINDS } from "../sceneEventSchedule";
 
@@ -43,6 +43,8 @@ export const OFFICE_SITE = {
   races: RACES.map((race) => ({ id: race.id, label: race.label })),
   heroes: HEROES.map((hero) => ({ id: hero.id, label: hero.label, team: hero.team, power: HERO_POWERS[hero.id].move })),
   heroTeams: [...HERO_TEAMS],
+  // The hero pieces the maker offers, and how many heroes each can come from (over his own clothes; the suit only over a costume).
+  heroPieces: HERO_PIECES.map((id) => ({ id, label: HERO_PIECE_LABELS[id], heroes: pieceSources(id, id === "suit").length })),
   // All DC mode's dealing, as the extension does it: seeds in order (your guy first) to heroes.
   dealHeroes: (entries: { seed: string; hero?: HeroId }[], previous: Record<string, HeroId> = {}) =>
     Object.fromEntries([...assignHeroes(new Map(Object.entries(previous)), entries)].filter(([seed]) => entries.some((entry) => entry.seed === seed))),

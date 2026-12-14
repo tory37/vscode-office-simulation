@@ -414,6 +414,280 @@ export function isHeroId(value: unknown): value is HeroId {
   return typeof value === "string" && HERO_BY_ID.has(value as HeroId);
 }
 
+// Hero pieces: a mask, an emblem, a cape, a coat, a belt, gloves and a ring, boots, or what he holds, each from any
+// hero, in colors of your own. Worn over a guy's own clothes they make him a hero of his own (any race); over a hero's
+// costume each one swaps out the hero's own piece ("none" takes it off), and there the suit can come from another
+// hero too. Powers are the hero whose moves he fights with in a brawl; a costume's hero gives them otherwise.
+export const HERO_PIECES = ["suit", "head", "chest", "back", "coat", "belt", "hands", "boots", "held"] as const;
+export type HeroPiece = typeof HERO_PIECES[number];
+
+export const HERO_PIECE_LABELS: Record<HeroPiece, string> = {
+  suit: "Suit", head: "Mask", chest: "Emblem", back: "On his back", coat: "Coat and sleeves", belt: "Belt",
+  hands: "Gloves and ring", boots: "Boots", held: "In hand",
+};
+
+// The colors a kit can set, each over the pieces' own. Shirt, pants, skin, and hair only count over a costume: over
+// his own clothes they're the look's own.
+export const KIT_COLORS = [
+  "shirt", "pants", "skin", "hair", "mask", "lens", "emblem", "accent", "cape", "coat", "trim", "belt", "briefs",
+  "gloves", "ring", "boots", "gear", "gearLight",
+] as const;
+export type KitColor = typeof KIT_COLORS[number];
+
+export const KIT_COLOR_LABELS: Record<KitColor, string> = {
+  shirt: "Shirt", pants: "Pants", skin: "Skin", hair: "Hair", mask: "Mask", lens: "Eyes", emblem: "Emblem",
+  accent: "Accent", cape: "Cape", coat: "Coat", trim: "Trim", belt: "Belt", briefs: "Briefs", gloves: "Gloves",
+  ring: "Ring", boots: "Boots", gear: "Handle", gearLight: "Head",
+};
+
+export interface HeroKit {
+  // The hero each piece comes from, or "none" to leave it off. A piece not named is the costume's own, or none
+  // without a costume.
+  pieces: Partial<Record<HeroPiece, HeroId | "none">>;
+  // Colors over the pieces' own.
+  colors: Partial<Record<KitColor, string>>;
+  // Whose powers he has without a costume, so he joins hero brawls; none keeps him out of them.
+  powers?: HeroId;
+}
+
+// What each piece brings from its hero. Without a costume the head brings only the mask's own (and the hair style a
+// mask needs), and the suit nothing: the look keeps its own skin, hair, eyes, and clothes.
+const PIECE_FIELDS: Record<HeroPiece, readonly (keyof HeroSpec)[]> = {
+  suit: ["shirt", "pants", "sleeveless", "bareChest", "scales", "fishnets", "legStripes", "moss", "patches", "bulky", "stretchy", "tie"],
+  head: ["masks", "mask", "lens", "skin", "hair", "hairStyle", "eyes", "head", "detail", "gem", "accessory", "accessoryColor", "beard"],
+  chest: ["emblem", "emblemColor", "accent"],
+  back: ["back", "cape"],
+  coat: ["coat", "coatColor", "sleeves", "puffy", "shortSleeves"],
+  belt: ["belt", "beltStripes", "lasso", "briefs"],
+  hands: ["gloves", "cuffs", "ring"],
+  boots: ["boots", "shoes"],
+  held: ["held", "gear", "gearLight"],
+};
+const OWN_HEAD_FIELDS: readonly (keyof HeroSpec)[] = ["masks", "mask", "lens", "hair", "hairStyle", "head", "detail", "gem"];
+
+// Colors more than one piece draws with: the first piece in the list that has a hero with the color gives it.
+const SHARED_FIELDS: readonly { field: keyof HeroSpec; pieces: readonly HeroPiece[] }[] = [
+  { field: "emblemColor", pieces: ["chest", "head", "back", "coat"] },
+  { field: "accent", pieces: ["chest", "head", "back", "coat"] },
+  { field: "trim", pieces: ["coat", "suit", "belt", "head"] },
+  { field: "gear", pieces: ["held", "back", "belt", "head", "suit"] },
+  { field: "gearLight", pieces: ["held", "back", "head"] },
+];
+
+// Whether a hero has a piece to give: over a costume (suited) every hero but Mogo has a head and a suit; over a guy's
+// own clothes the head is a mask, a gem, or a head of his own, and there's no suit.
+export function hasPiece(hero: HeroSpec, piece: HeroPiece, suited = true): boolean {
+  switch (piece) {
+    case "suit":
+      return suited;
+    case "head":
+      return hero.planet !== true && (suited || (hero.masks ?? []).length > 0 || (hero.head ?? []).length > 0 || hero.gem !== undefined);
+    case "chest":
+      return hero.emblem !== undefined && hero.planet !== true;
+    case "back":
+      return hero.back !== undefined;
+    case "coat":
+      return hero.coat !== undefined || hero.sleeves !== undefined || hero.shortSleeves === true;
+    case "belt":
+      return hero.belt !== undefined || hero.briefs !== undefined || hero.lasso === true;
+    case "hands":
+      return hero.gloves !== undefined || hero.cuffs !== undefined || hero.ring !== undefined;
+    case "boots":
+      return hero.boots !== undefined;
+    case "held":
+      return hero.held !== undefined;
+  }
+}
+
+// The heroes a piece can come from, in the heroes' order.
+export function pieceSources(piece: HeroPiece, suited = true): HeroId[] {
+  return HEROES.filter((hero) => hasPiece(hero, piece, suited)).map((hero) => hero.id);
+}
+
+// The colors a piece's color rows show, for the hero as mixed.
+export function pieceColors(hero: HeroSpec, piece: HeroPiece, suited = true): KitColor[] {
+  switch (piece) {
+    case "suit":
+      return !suited ? [] : [...(hero.bareChest === true ? [] : ["shirt" as const]), "pants", ...(hero.legStripes === true ? ["trim" as const] : [])];
+    case "head":
+      return [...(suited ? ["skin", "hair"] as const : []), ...((hero.masks ?? []).length > 0 ? ["mask", "lens"] as const : [])];
+    case "chest":
+      return hero.emblem === undefined ? [] : ["emblem", "accent"];
+    case "back":
+      return hero.back === undefined || hero.back === "quiver" ? [] : hero.back === "sword" ? ["gear", "gearLight"] : ["cape"];
+    case "coat":
+      return hero.coat === undefined && hero.sleeves === undefined ? [] : ["coat", ...(hero.coat === "robe" ? ["trim" as const] : [])];
+    case "belt":
+      return [
+        ...(hero.belt !== undefined ? ["belt" as const] : []),
+        ...(hero.briefs !== undefined ? ["briefs" as const] : []),
+        ...(hero.beltStripes === true ? ["trim" as const] : []),
+      ];
+    case "hands":
+      return [...(hero.gloves !== undefined || hero.cuffs !== undefined ? ["gloves" as const] : []), ...(hero.ring !== undefined ? ["ring" as const] : [])];
+    case "boots":
+      return hero.boots === undefined ? [] : ["boots"];
+    case "held":
+      return hero.held === undefined ? [] : ["gear", "gearLight"];
+  }
+}
+
+// A kit color's value on a mixed hero, or undefined where the guy keeps his own (skin and hair).
+export function kitColor(hero: HeroSpec, key: KitColor): string | undefined {
+  const colors = heroColors(hero);
+  const values: Record<KitColor, string | undefined> = {
+    shirt: hero.shirt, pants: hero.pants, skin: hero.skin, hair: hero.hair, mask: colors.mask, lens: colors.lens,
+    emblem: colors.emblem, accent: colors.accent, cape: colors.cape, coat: colors.coat, trim: colors.trim,
+    belt: colors.belt, briefs: colors.briefs, gloves: colors.glove, ring: colors.ring, boots: colors.boot,
+    gear: colors.gear, gearLight: colors.gearLight,
+  };
+  return values[key];
+}
+
+// The colors that go with each piece: a new hero for the piece clears them, so it comes in his colors.
+export const PIECE_COLOR_KEYS: Record<HeroPiece, readonly KitColor[]> = {
+  suit: ["shirt", "pants"],
+  head: ["skin", "hair", "mask", "lens"],
+  chest: ["emblem", "accent"],
+  back: ["cape"],
+  coat: ["coat", "trim"],
+  belt: ["belt", "briefs"],
+  hands: ["gloves", "ring"],
+  boots: ["boots"],
+  held: ["gear", "gearLight"],
+};
+
+// Whether a kit has any piece on, without a costume under it.
+export function kitWorn(kit: HeroKit | undefined): boolean {
+  return kit !== undefined && HERO_PIECES.some((piece) => piece !== "suit" && kit.pieces[piece] !== undefined && kit.pieces[piece] !== "none");
+}
+
+const mixed = new Map<string, HeroSpec>();
+
+// The hero a kit makes, over a costume's hero or over nothing: each piece's fields from its own hero, the shared
+// colors from the piece that draws with them, then the kit's colors over the lot. Never a planet.
+export function mixHero(base: HeroId | undefined, kit: HeroKit): HeroSpec {
+  const key = `${base ?? ""}|${JSON.stringify(kit.pieces)}|${JSON.stringify(kit.colors)}`;
+  const known = mixed.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const suited = base !== undefined;
+  const baseSpec = base === undefined ? undefined : HERO_BY_ID.get(base);
+  const sourceOf = (piece: HeroPiece): HeroSpec | undefined => {
+    const id = kit.pieces[piece] ?? base;
+    const source = id === undefined || id === "none" ? undefined : HERO_BY_ID.get(id);
+    return source !== undefined && hasPiece(source, piece, suited) ? source : undefined;
+  };
+  const suit = sourceOf("suit") ?? baseSpec;
+  const hero: Record<string, unknown> = {
+    id: base ?? kit.powers ?? "superman", label: baseSpec?.label ?? "Hero", team: baseSpec?.team ?? "More Heroes",
+    shirt: suit?.shirt ?? BLACK, pants: suit?.pants ?? BLACK, shoes: suit?.shoes ?? BLACK,
+  };
+  for (const piece of HERO_PIECES) {
+    const source = sourceOf(piece);
+    const fields = piece === "head" && !suited ? OWN_HEAD_FIELDS : PIECE_FIELDS[piece];
+    for (const field of fields) {
+      if (source?.[field] !== undefined) {
+        hero[field] = source[field];
+      }
+    }
+  }
+  if (!suited && (hero.masks as readonly HeroMask[] | undefined ?? []).length === 0 && (hero.head as readonly HeroHead[] | undefined ?? []).length === 0) {
+    // A gem alone leaves his hair as it is.
+    delete hero.hairStyle;
+  }
+  for (const { field, pieces } of SHARED_FIELDS) {
+    const giver = pieces.map(sourceOf).find((source) => source?.[field] !== undefined);
+    if (giver !== undefined) {
+      hero[field] = giver[field];
+    }
+  }
+  const colors = kit.colors;
+  const set = (field: keyof HeroSpec, color: string | undefined, onlyIfThere = false) => {
+    if (color !== undefined && (!onlyIfThere || hero[field] !== undefined)) {
+      hero[field] = color;
+    }
+  };
+  if (suited) {
+    set("shirt", colors.shirt);
+    set("pants", colors.pants);
+    set("skin", colors.skin);
+    set("hair", colors.hair);
+  }
+  set("mask", colors.mask);
+  set("lens", colors.lens);
+  set("emblemColor", colors.emblem);
+  set("accent", colors.accent);
+  set("cape", colors.cape);
+  set("coatColor", colors.coat, true);
+  set("sleeves", colors.coat, true);
+  set("trim", colors.trim);
+  set("belt", colors.belt, true);
+  set("briefs", colors.briefs, true);
+  set("gloves", colors.gloves, true);
+  set("cuffs", colors.gloves, true);
+  set("ring", colors.ring, true);
+  set("boots", colors.boots, true);
+  set("gear", colors.gear);
+  set("gearLight", colors.gearLight);
+  if (colors.boots !== undefined && hero.boots !== undefined) {
+    hero.shoes = colors.boots;
+  }
+  const spec = hero as unknown as HeroSpec;
+  if (mixed.size >= 200) {
+    mixed.clear();
+  }
+  mixed.set(key, spec);
+  return spec;
+}
+
+// The hero a look wears: a costume's hero, with his kit's pieces swapped in, or the pieces alone over his own
+// clothes, or undefined.
+export function lookHero(look: { hero?: HeroId; heroKit?: HeroKit }): HeroSpec | undefined {
+  if (look.hero !== undefined) {
+    return look.heroKit === undefined ? HERO_BY_ID.get(look.hero) : mixHero(look.hero, look.heroKit);
+  }
+  return kitWorn(look.heroKit) ? mixHero(undefined, look.heroKit as HeroKit) : undefined;
+}
+
+// Whose powers a look fights with: the costume's hero, else the kit's powers.
+export function heroPowers(look: { hero?: HeroId; heroKit?: HeroKit }): HeroId | undefined {
+  return look.hero ?? look.heroKit?.powers;
+}
+
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+// A kit from outside (a setting, an extension, the maker), a field at a time: a piece that isn't "none" or a hero with
+// that piece, a color that isn't #rrggbb, or powers that aren't a hero are dropped. Undefined when it isn't an object.
+export function readHeroKit(value: unknown): HeroKit | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return undefined;
+  }
+  const fields = value as Record<string, unknown>;
+  const kit: HeroKit = { pieces: {}, colors: {} };
+  const pieces = typeof fields.pieces === "object" && fields.pieces !== null ? fields.pieces as Record<string, unknown> : {};
+  for (const piece of HERO_PIECES) {
+    const id = pieces[piece];
+    if (id === "none") {
+      kit.pieces[piece] = "none";
+    } else if (isHeroId(id) && hasPiece(HERO_BY_ID.get(id) as HeroSpec, piece)) {
+      kit.pieces[piece] = id;
+    }
+  }
+  const colors = typeof fields.colors === "object" && fields.colors !== null ? fields.colors as Record<string, unknown> : {};
+  for (const key of KIT_COLORS) {
+    const color = colors[key];
+    if (typeof color === "string" && HEX_COLOR.test(color)) {
+      kit.colors[key] = color;
+    }
+  }
+  if (isHeroId(fields.powers)) {
+    kit.powers = fields.powers;
+  }
+  return kit;
+}
+
 const HUMAN_SKINS = ["#F9D4B4", "#EDB98A", "#D08B5B", "#AE5D29", "#8D4A28", "#614335"];
 const HUMAN_HAIRS = ["#2C1B12", "#5A3825", "#A0522D", "#D9A441", "#E8D9A0", "#2E2E2E", "#B8B8B8"];
 
@@ -488,6 +762,24 @@ export function costumed<Look extends Wearer>(look: Look, hero: HeroSpec): Look 
   }
   if (hero.accessoryColor !== undefined) {
     worn.accessoryColor = hero.accessoryColor;
+  }
+  return worn;
+}
+
+// The look as drawn with hero pieces over his own clothes: he keeps his race, skin, hair, eyes, and clothes; a mask
+// brings the hair style it needs, boots cover bare shins and toes, and a coat or sleeves cover bare arms.
+export function geared<Look extends Wearer>(look: Look, hero: HeroSpec): Look {
+  const worn: Look = { ...look };
+  if (hero.hairStyle !== undefined) {
+    worn.hairStyle = hero.hairStyle;
+  }
+  if (hero.boots !== undefined) {
+    worn.shoes = hero.shoes;
+    worn.shorts = false;
+    worn.flipFlops = false;
+  }
+  if (hero.coat !== undefined || hero.sleeves !== undefined) {
+    worn.sleeveless = false;
   }
   return worn;
 }

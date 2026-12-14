@@ -750,6 +750,103 @@
               "pattern": "^#[0-9a-fA-F]{6}$",
               "default": "#1E1E1E",
               "description": "Accessory color."
+            },
+            "marks": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "The race's three mark colors (horns, scales, wings)."
+            },
+            "hero": {
+              "type": "string",
+              "enum": [
+                "superman",
+                "batman",
+                "wonderWoman",
+                "flash",
+                "greenLantern",
+                "aquaman",
+                "cyborg",
+                "martianManhunter",
+                "greenArrow",
+                "shazam",
+                "robin",
+                "nightwing",
+                "supergirl",
+                "batgirl",
+                "hawkman",
+                "zatanna",
+                "raven",
+                "starfire",
+                "beastBoy",
+                "blueBeetle",
+                "hawkgirl",
+                "blackCanary",
+                "atom",
+                "firestorm",
+                "vixen",
+                "huntress",
+                "batwoman",
+                "redHood",
+                "superboy",
+                "powerGirl",
+                "steel",
+                "kidFlash",
+                "wonderGirl",
+                "atrocitus",
+                "larfleeze",
+                "sinestro",
+                "saintWalker",
+                "indigoOne",
+                "starSapphire",
+                "blackHand",
+                "whiteLantern",
+                "mogo",
+                "constantine",
+                "swampThing",
+                "doctorFate",
+                "boosterGold",
+                "plasticMan",
+                "blackLightning",
+                "static",
+                "misterMiracle",
+                "bigBarda",
+                "captainAtom",
+                "stargirl",
+                "metamorpho",
+                "deathstroke"
+              ],
+              "description": "A DC hero's costume, worn over the rest of the look."
+            },
+            "heroKit": {
+              "type": "object",
+              "description": "Hero pieces, each from any hero: worn over your own clothes, or over your hero's costume in place of its own (\"none\" takes one off). Made in the character maker's Hero pieces.",
+              "properties": {
+                "pieces": {
+                  "type": "object",
+                  "description": "suit, head, chest, back, coat, belt, hands, boots, held: a hero id, or \"none\".",
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                },
+                "colors": {
+                  "type": "object",
+                  "description": "#rrggbb colors over the pieces' own: shirt, pants, skin, hair, mask, lens, emblem, accent, cape, coat, trim, belt, briefs, gloves, ring, boots, gear, gearLight.",
+                  "additionalProperties": {
+                    "type": "string",
+                    "pattern": "^#[0-9a-fA-F]{6}$"
+                  }
+                },
+                "powers": {
+                  "type": "string",
+                  "description": "A hero id: the hero whose powers you fight with in a hero brawl."
+                }
+              },
+              "additionalProperties": false
             }
           },
           "additionalProperties": false
